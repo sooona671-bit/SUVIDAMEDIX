@@ -57,8 +57,8 @@ export function About({ content }: { content: AboutContent }) {
               ))}
             </div>
             <div className="mt-7 flex flex-wrap gap-3">
-              <PrimaryButton href="#booking">Book an Appointment</PrimaryButton>
-              <SecondaryButton href="#doctors">Meet Our Doctors</SecondaryButton>
+              <PrimaryButton href="/#booking">Book an Appointment</PrimaryButton>
+              <SecondaryButton href="/#doctors">Meet Our Doctors</SecondaryButton>
             </div>
           </div>
           <div className="relative mx-auto w-full max-w-2xl lg:ml-auto">

@@ -93,7 +93,7 @@ export default async function DoctorProfilePage({
               <div className="sticky bottom-5 mt-5">
                 <PrimaryButton
                   href={`/?doctorId=${doctor.id}#booking`}
-                  className="w-full py-4 text-sm"
+                  className="w-full"
                 >
                   <CalendarDays className="h-5 w-5" />
                   Book an appointment with this doctor

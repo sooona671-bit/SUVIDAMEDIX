@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { ClinicSettings, Location } from "@/lib/content";
+import { PrimaryButton } from "@/components/ui/Buttons";
 
 const fallback: ClinicSettings = {
   clinic_name: "Suvida Medix",
@@ -102,10 +103,44 @@ export function ContactDetails({
       : null);
 
   return (
-    <section
-      id="contact"
-      className="scroll-mt-20 border-t border-slate-200 bg-white py-20"
-    >
+    <>
+      <section id="locations" className="border-t border-slate-200 bg-white py-16">
+        <div className="mx-auto max-w-[1440px] px-6 lg:px-14">
+          <div className="mb-5">
+            <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
+              Visit us
+            </p>
+            <h2 className="mt-2 text-2xl font-bold text-[var(--theme-text)]">
+              Our Locations
+            </h2>
+          </div>
+          {locations.length === 1 ? (
+            <div className="grid gap-5 lg:grid-cols-2">
+              <LocationCard location={locations[0]} wide />
+              {mapUrl && <LocationMap src={mapUrl} />}
+            </div>
+          ) : (
+            <>
+              {locations.length > 0 && (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {locations.map((location) => (
+                    <LocationCard key={location.id} location={location} />
+                  ))}
+                </div>
+              )}
+              {mapUrl && (
+                <div className="mt-5">
+                  <LocationMap src={mapUrl} />
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </section>
+      <section
+        id="contact"
+        className="border-t border-slate-200 bg-white py-20"
+      >
       <div className="mx-auto max-w-[1440px] px-6 lg:px-14">
         <div className="mb-10 max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
@@ -137,12 +172,9 @@ export function ContactDetails({
                 </p>
               )}
             </div>
-            <a
-              href={`tel:${digits(emergency)}`}
-              className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-red-600 px-7 py-3 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-red-700"
-            >
+            <PrimaryButton href={`tel:${digits(emergency)}`}>
               Call Now
-            </a>
+            </PrimaryButton>
           </div>
         )}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -224,39 +256,9 @@ export function ContactDetails({
           </div>
         </div>
 
-        <div id="locations" className="scroll-mt-20 mt-16">
-          <div className="mb-5">
-            <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
-              Visit us
-            </p>
-            <h3 className="mt-2 text-2xl font-bold text-[var(--theme-text)]">
-              Our Locations
-            </h3>
-          </div>
-          {locations.length === 1 ? (
-            <div className="grid gap-5 lg:grid-cols-2">
-              <LocationCard location={locations[0]} wide />
-              {mapUrl && <LocationMap src={mapUrl} />}
-            </div>
-          ) : (
-            <>
-              {locations.length > 0 && (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {locations.map((location) => (
-                    <LocationCard key={location.id} location={location} />
-                  ))}
-                </div>
-              )}
-              {mapUrl && (
-                <div className="mt-5">
-                  <LocationMap src={mapUrl} />
-                </div>
-              )}
-            </>
-          )}
-        </div>
       </div>
-    </section>
+      </section>
+    </>
   );
 }
 

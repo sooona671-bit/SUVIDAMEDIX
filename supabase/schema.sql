@@ -66,7 +66,7 @@ alter table public.locations enable row level security;
 alter table public.appointments enable row level security;
 alter table public.site_settings enable row level security;
 
-create policy "Public can read active doctors" on public.doctors for select to anon, authenticated using (is_active = true);
+create policy "Public can read active doctors" on public.doctors for select to anon, authenticated using (is_active = true or lower(auth.jwt() ->> 'email') = 'suvidamedix@gmail.com');
 create policy "Public can read specialties" on public.specialties for select to anon, authenticated using (true);
 create policy "Public can read locations" on public.locations for select to anon, authenticated using (true);
 create policy "Public can read site settings" on public.site_settings for select to anon, authenticated using (true);
@@ -92,8 +92,8 @@ insert into public.site_settings (
   stat_3_value, stat_3_label, stat_4_value, stat_4_label
 ) values (
   '00000000-0000-0000-0000-000000000001',
-  E'HEALTHCARE\nDESIGNED\nAROUND YOU',
-  'From routine checkups to specialized treatment, Suvida Medix brings experienced physicians across multiple medical specialties together under one roof—making expert care easier, faster, and more connected.',
+  E'CARE THAT\nFEELS LIKE\nFAMILY',
+  'At Suvida Medix, every patient is treated like one of our own. Experienced doctors, honest advice and modern care, all under one roof and always close to home.',
   '/images/hero-doctors.png',
   '20K+', 'Patients Served Successfully',
   '30+', 'Board-Certified Specialists',
@@ -131,7 +131,9 @@ insert into public.locations (id, name, address, hours, phone, email) values
 on conflict (id) do update set name = excluded.name, address = excluded.address, hours = excluded.hours, phone = excluded.phone, email = excluded.email;
 -- Admin (logged-in) full access
 create policy "Admin manage doctors" on public.doctors
-  for all to authenticated using (true) with check (true);
+  for all to authenticated
+  using (lower(auth.jwt() ->> 'email') = 'suvidamedix@gmail.com')
+  with check (lower(auth.jwt() ->> 'email') = 'suvidamedix@gmail.com');
 
 create policy "Admin manage specialties" on public.specialties
   for all to authenticated using (true) with check (true);

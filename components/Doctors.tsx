@@ -4,7 +4,7 @@ import Image from "next/image";
 import { ArrowLeft, ArrowRight, CalendarDays, UserRound } from "lucide-react";
 import Autoplay from "embla-carousel-autoplay";
 import useEmblaCarousel from "embla-carousel-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { MouseEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { Doctor } from "@/lib/content";
 import { doctorSlug } from "@/lib/doctors";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
@@ -45,17 +45,24 @@ function DoctorPhoto({ doctor }: { doctor: Doctor }) {
   );
 }
 
-function openBooking(department: string | null | undefined) {
+function openBooking(doctor: Doctor) {
   window.dispatchEvent(
-    new CustomEvent("booking:prefill-specialty", { detail: department ?? "" }),
+    new CustomEvent("booking:prefill-specialty", {
+      detail: {
+        department: doctor.department ?? "",
+        doctorId: doctor.id,
+      },
+    }),
   );
 }
 
 export function Doctors({ doctors }: { doctors: Doctor[] }) {
-  const featured = doctors.some((doctor) => doctor.is_featured)
-    ? doctors.filter((doctor) => doctor.is_featured)
-    : doctors;
-  const hasSlider = featured.length > 2;
+  const featured = [...doctors].sort(
+    (a, b) =>
+      Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)) ||
+      a.display_order - b.display_order,
+  );
+  const hasSlider = featured.length > 3;
   const autoplay = useMemo(
     () =>
       Autoplay({
@@ -122,13 +129,22 @@ export function Doctors({ doctors }: { doctors: Doctor[] }) {
           </p>
         ) : null}
         <div className="mt-5 flex gap-2">
-          <SecondaryButton href={`/doctors/${doctorSlug(doctor)}`} className="min-h-0 flex-1 px-3 py-2.5 normal-case tracking-normal">
+          <SecondaryButton href={`/doctors/${doctorSlug(doctor)}`} className="flex-1 px-3">
             View Profile
           </SecondaryButton>
           <PrimaryButton
-            href="#booking"
-            onClick={() => openBooking(doctor.department)}
-            className="min-h-0 flex-1 gap-1 px-3 py-2.5 normal-case tracking-normal"
+            href={`/?doctorId=${encodeURIComponent(doctor.id)}#booking`}
+            onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+              if (window.location.pathname !== "/") return;
+              event.preventDefault();
+              window.history.pushState(
+                null,
+                "",
+                `/?doctorId=${encodeURIComponent(doctor.id)}#booking`,
+              );
+              openBooking(doctor);
+            }}
+            className="flex-1 gap-1 px-3"
           >
             <CalendarDays className="h-3.5 w-3.5" />
             Book Consultation

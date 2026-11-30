@@ -138,9 +138,9 @@ function getServerClient() {
 }
 
 const fallbackSettings: SiteSettings = {
-  hero_headline: "HEALTHCARE\nDESIGNED\nAROUND YOU",
+  hero_headline: "CARE THAT\nFEELS LIKE\nFAMILY",
   hero_subtext:
-    "From routine checkups to specialized treatment, Suvida Medix brings experienced physicians across multiple medical specialties together under one roof—making expert care easier, faster, and more connected.",
+    "At Suvida Medix, every patient is treated like one of our own. Experienced doctors, honest advice and modern care, all under one roof and always close to home.",
   features_heading: "Everything you need for Better health—in one place.",
   features_subtext:
     "Healthcare shouldn’t require visiting multiple clinics, repeating your medical history, or waiting weeks for answers. Suvida connects specialists, diagnostics, and follow-up care into one coordinated experience.",

@@ -1,6 +1,13 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import {
+  FormEvent,
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import Image from "next/image";
 import {
   ArrowDown,
@@ -34,9 +41,11 @@ import {
   type AboutContent,
   type AboutWhyItem,
 } from "@/lib/content";
+import { notifyDoctorsUpdated } from "@/components/PublicDataRefresh";
 import { specialtyIconOptions } from "@/lib/specialty-icons";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { FeatureCardsAdmin } from "@/components/admin/FeatureCardsAdmin";
+import { Brand } from "@/components/Brand";
 
 type Tab =
   | "appointments"
@@ -252,6 +261,14 @@ function dateLabel(value: string | null) {
 function timeLabel(value: string | null) {
   return value ? value.slice(0, 5) : "Not set";
 }
+function formatDoctorTime(value: string | null | undefined) {
+  if (!value) return "Not set";
+  const [hours, minutes] = value.split(":").map(Number);
+  if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return value;
+  const period = hours >= 12 ? "PM" : "AM";
+  const displayHour = hours % 12 || 12;
+  return `${displayHour}:${String(minutes).padStart(2, "0")} ${period}`;
+}
 function dayIsAvailable(days: string | null | undefined, date: string) {
   if (!days) return true;
   const order = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -352,6 +369,7 @@ export default function AdminDashboard() {
   const [clinic, setClinic] = useState<ClinicSettings>(emptyClinic);
   const [settings, setSettings] = useState<SiteSettings>(emptySettings);
   const [about, setAbout] = useState<AboutContent>(defaultAboutContent);
+  const [savingDoctor, setSavingDoctor] = useState(false);
   const [userEmail, setUserEmail] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
   const [loading, setLoading] = useState(true);
@@ -560,8 +578,11 @@ export default function AdminDashboard() {
       !editingDoctor?.name ||
       !editingDoctor.title ||
       !editingDoctor.department
-    )
+    ) {
+      const error = "Name, title, and department are required.";
+      console.error("[Admin] Doctor save validation failed:", error);
       return flash("error", "Name, title, and department are required.");
+    }
     const slug = (editingDoctor.slug || editingDoctor.name || "")
       .toLowerCase()
       .replace(/^dr\.?\s+/, "")
@@ -594,16 +615,60 @@ export default function AdminDashboard() {
       is_featured: editingDoctor.is_featured ?? false,
       is_available: editingDoctor.is_available ?? true,
     };
-    const client = createSupabaseBrowserClient();
-    const result = editingDoctor.id
-      ? await client.from("doctors").update(payload).eq("id", editingDoctor.id)
-      : await client.from("doctors").insert(payload);
-    if (result.error) flash("error", "Could not save doctor.");
-    else {
+    setSavingDoctor(true);
+    try {
+      const client = createSupabaseBrowserClient();
+      const result = editingDoctor.id
+        ? await client
+            .from("doctors")
+            .update(payload)
+            .eq("id", editingDoctor.id)
+            .select("id")
+            .maybeSingle()
+        : await client.from("doctors").insert(payload).select("id").single();
+      if (result.error) throw new Error(result.error.message);
+      if (!result.data)
+        throw new Error(
+          "No doctor row was updated. Check that the signed-in account has doctor edit permission.",
+        );
       setEditingDoctor(null);
-      flash("success", "Doctor saved successfully.");
-      void loadData(true);
+      await loadData(true);
+      try {
+        notifyDoctorsUpdated();
+        flash("success", "Doctor saved");
+      } catch (error) {
+        console.error("[Admin] Public doctor data refresh signal failed:", error);
+        flash(
+          "error",
+          `Doctor saved, but public page refresh failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    } catch (error) {
+      console.error("[Admin] Doctor save failed:", error);
+      flash(
+        "error",
+        `Could not save doctor: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    } finally {
+      setSavingDoctor(false);
     }
+  };
+  const uploadDoctorImage = async (file: File) => {
+    if (!file.type.startsWith("image/"))
+      throw new Error("Choose a valid image file.");
+    if (file.size > 2 * 1024 * 1024)
+      throw new Error("Choose an image smaller than 2MB.");
+    const extension = file.name.split(".").pop() || "jpg";
+    const path = `doctors/${crypto.randomUUID()}.${extension}`;
+    const client = createSupabaseBrowserClient();
+    const result = await client.storage
+      .from("images")
+      .upload(path, file, { upsert: false, contentType: file.type });
+    if (result.error) throw new Error(result.error.message);
+    const publicUrl = client.storage.from("images").getPublicUrl(path).data
+      .publicUrl;
+    if (!publicUrl) throw new Error("Supabase did not return a public photo URL.");
+    return publicUrl;
   };
   const uploadImage = async (file: File, folder: string) => {
     const extension = file.name.split(".").pop() || "jpg";
@@ -874,13 +939,7 @@ export default function AdminDashboard() {
     <div className="min-h-screen bg-slate-50 text-slate-800">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-slate-200 bg-white p-5 lg:flex">
         <div className="px-3 py-4">
-          <Image
-            src="/images/logo.png"
-            alt="Suvida Medix logo"
-            width={220}
-            height={80}
-            className="h-12 w-auto object-contain"
-          />
+          <Brand imageClassName="h-11 w-11" />
           <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[.2em] text-slate-400">
             Admin Console
           </span>
@@ -928,7 +987,7 @@ export default function AdminDashboard() {
           {notice && (
             <div
               role="status"
-              className={`mb-6 rounded-xl border px-4 py-3 text-sm ${notice.type === "success" ? "border-teal-200 bg-teal-50 text-teal-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}
+              className={`mb-6 rounded-xl border px-4 py-3 text-sm ${notice.type === "success" ? "border-green-200 bg-green-50 text-green-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}
             >
               {notice.text}
             </div>
@@ -973,7 +1032,8 @@ export default function AdminDashboard() {
                   toggle={toggleDoctor}
                   remove={remove}
                   move={move}
-                  upload={uploadImage}
+                  upload={uploadDoctorImage}
+                  saving={savingDoctor}
                 />
               )}
               {tab === "hero" && (
@@ -1803,12 +1863,49 @@ function CalendarView({
   );
 }
 
+function doctorInitials(name: string) {
+  const parts = name
+    .replace(/^dr\.?\s*/i, "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return (
+    parts.length > 1
+      ? `${parts[0][0]}${parts[parts.length - 1][0]}`
+      : parts[0]?.[0] || "?"
+  ).toUpperCase();
+}
+
+function DoctorThumbnail({ doctor }: { doctor: Doctor }) {
+  const [failed, setFailed] = useState(!doctor.photo_url);
+  return (
+    <div
+      key={`${doctor.id}-${doctor.photo_url || "no-photo"}`}
+      className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-sm font-bold text-slate-600"
+    >
+      {doctor.photo_url && !failed ? (
+        <Image
+          src={doctor.photo_url}
+          alt={`${doctor.name} photo`}
+          fill
+          sizes="56px"
+          className="object-cover"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        doctorInitials(doctor.name)
+      )}
+    </div>
+  );
+}
+
 function Doctors({
   doctors,
   specialties,
   editing,
   setEditing,
   save,
+  saving,
   toggle,
   remove,
   move,
@@ -1817,8 +1914,9 @@ function Doctors({
   doctors: Doctor[];
   specialties: Specialty[];
   editing: Partial<Doctor> | null;
-  setEditing: (value: Partial<Doctor> | null) => void;
-  save: (event: FormEvent<HTMLFormElement>) => void;
+  setEditing: Dispatch<SetStateAction<Partial<Doctor> | null>>;
+  save: (event: FormEvent<HTMLFormElement>) => Promise<void>;
+  saving: boolean;
   toggle: (doctor: Doctor) => void;
   remove: (table: "doctors" | "specialties", id: string, name: string) => void;
   move: (
@@ -1827,8 +1925,10 @@ function Doctors({
     index: number,
     direction: -1 | 1,
   ) => void;
-  upload: (file: File, folder: string) => Promise<string | null>;
+  upload: (file: File) => Promise<string>;
 }) {
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   return (
     <Card>
       <SectionTitle
@@ -1836,7 +1936,10 @@ function Doctors({
         description="Manage doctors and their appointment availability."
         action={
           <button
-            onClick={() => setEditing(emptyDoctor())}
+            onClick={() => {
+              setUploadError("");
+              setEditing(emptyDoctor());
+            }}
             className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -1944,28 +2047,46 @@ function Doctors({
             />
             <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-teal-700">
               <Upload className="h-4 w-4" />
-              Upload photo
+              {uploading ? "Uploading..." : "Upload photo"}
               <input
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
                 className="hidden"
+                disabled={uploading}
                 onChange={async (event) => {
                   const file = event.target.files?.[0];
-                  if (file) {
-                    if (file.size > 2 * 1024 * 1024) {
-                      window.alert(
-                        "Please choose a square image smaller than 2MB.",
-                      );
-                      return;
-                    }
-                    const url = await upload(file, "doctors");
-                    if (url) setEditing({ ...editing, photo_url: url });
+                  event.target.value = "";
+                  if (!file) return;
+                  setUploadError("");
+                  setUploading(true);
+                  try {
+                    const url = await upload(file);
+                    setEditing((current) =>
+                      current ? { ...current, photo_url: url } : current,
+                    );
+                  } catch (error) {
+                    console.error("[Admin] Doctor photo upload failed:", error);
+                    setUploadError(
+                      `Photo upload failed: ${error instanceof Error ? error.message : String(error)}`,
+                    );
+                  } finally {
+                    setUploading(false);
                   }
                 }}
               />
             </label>
+            {uploading && (
+              <p role="status" className="mt-2 text-xs text-slate-500">
+                Uploading photo...
+              </p>
+            )}
+            {uploadError && (
+              <p role="alert" className="mt-2 text-xs text-rose-700">
+                {uploadError}
+              </p>
+            )}
             {editing.photo_url && (
-              <div className="relative mt-3 h-32 w-32 overflow-hidden rounded-xl bg-slate-100">
+              <div className="relative mt-3 h-32 w-32 overflow-hidden rounded-full bg-slate-100">
                 <Image
                   src={editing.photo_url}
                   alt="Doctor preview"
@@ -1978,7 +2099,11 @@ function Doctors({
             {editing.photo_url && (
               <button
                 type="button"
-                onClick={() => setEditing({ ...editing, photo_url: "" })}
+                onClick={() =>
+                  setEditing((current) =>
+                    current ? { ...current, photo_url: "" } : current,
+                  )
+                }
                 className="mt-2 text-xs font-semibold text-rose-600"
               >
                 Remove photo
@@ -2204,9 +2329,10 @@ function Doctors({
           <div className="flex gap-3 md:col-span-2">
             <button
               type="submit"
+              disabled={saving || uploading}
               className="rounded-full bg-teal-600 px-5 py-2.5 text-xs font-bold text-white"
             >
-              Save doctor
+              {saving ? "Saving..." : "Save doctor"}
             </button>
             <button
               type="button"
@@ -2224,16 +2350,22 @@ function Doctors({
             key={doctor.id}
             className="flex flex-col gap-3 rounded-xl border border-slate-100 p-4 sm:flex-row sm:items-center"
           >
-            <div className="min-w-0 flex-1">
-              <p className="font-bold text-slate-900">{doctor.name}</p>
-              <p className="text-xs text-slate-500">
-                {doctor.title} / {doctor.department}
-              </p>
-              <p className="mt-1 text-xs text-slate-400">
-                {doctor.available_days} / {doctor.start_time}-{doctor.end_time}{" "}
-                / {doctor.slot_minutes} min / {doctor.max_patients_per_slot}{" "}
-                patient(s)
-              </p>
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <DoctorThumbnail
+                key={`${doctor.id}-${doctor.photo_url || "no-photo"}`}
+                doctor={doctor}
+              />
+              <div className="min-w-0">
+                <p className="font-bold text-slate-900">{doctor.name}</p>
+                <p className="text-xs text-slate-500">
+                  {doctor.title} / {doctor.department}
+                </p>
+                <p className="mt-1 text-xs text-slate-400">
+                  {doctor.available_days} / {formatDoctorTime(doctor.start_time)}{" "}
+                  – {formatDoctorTime(doctor.end_time)} / {doctor.slot_minutes}{" "}
+                  min / {doctor.max_patients_per_slot} patient(s)
+                </p>
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -2249,7 +2381,10 @@ function Doctors({
                 <ArrowDown className="h-3.5 w-3.5" />
               </button>
               <button
-                onClick={() => setEditing(doctor)}
+                onClick={() => {
+                  setUploadError("");
+                  setEditing(doctor);
+                }}
                 className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-teal-700"
               >
                 Edit

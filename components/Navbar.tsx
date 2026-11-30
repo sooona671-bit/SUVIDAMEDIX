@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import { type MouseEvent, useEffect, useState } from "react";
 import { PrimaryButton } from "@/components/ui/Buttons";
+import { Brand } from "@/components/Brand";
 
 const links = [
+  ["Home", "home"],
   ["Services", "services"],
   ["Specialties", "specialties"],
-  ["Doctors", "doctors"],
-  ["Locations", "locations"],
   ["About", "about"],
+  ["Doctors", "doctors"],
+  ["Booking", "booking"],
+  ["Locations", "locations"],
   ["Contact", "contact"],
 ];
 
@@ -18,53 +20,80 @@ export function Navbar() {
   const [active, setActive] = useState("");
 
   useEffect(() => {
+    let attempts = 0;
+    let frame = 0;
+    const scrollToHash = () => {
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      if (!id) return;
+      const section = document.getElementById(id);
+      if (section) {
+        section.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      if (attempts++ < 120) frame = window.requestAnimationFrame(scrollToHash);
+    };
+    frame = window.requestAnimationFrame(scrollToHash);
     const sections = links
       .map(([, id]) => document.getElementById(id))
       .filter((section): section is HTMLElement => section !== null);
-    const updateActive = () => {
-      const current = sections
-        .filter((section) => section.getBoundingClientRect().top <= 120)
-        .sort((a, b) => a.offsetTop - b.offsetTop)
-        .at(-1);
-      if (current)
-        setActive((previous) =>
-          previous === current.id ? previous : current.id,
-        );
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort(
+            (a, b) =>
+              a.target.getBoundingClientRect().top -
+              b.target.getBoundingClientRect().top,
+          )[0];
+        if (visible) setActive(visible.target.id);
+      },
+      { rootMargin: "-80px 0px -70% 0px", threshold: 0 },
+    );
+    sections.forEach((section) => observer.observe(section));
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
     };
-    updateActive();
-    window.addEventListener("scroll", updateActive, { passive: true });
-    return () => window.removeEventListener("scroll", updateActive);
   }, []);
 
+  const navigateToSection = (
+    event: MouseEvent<HTMLAnchorElement>,
+    id: string,
+  ) => {
+    setOpen(false);
+    if (
+      window.location.pathname !== "/" ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    const section = document.getElementById(id);
+    if (!section) return;
+    event.preventDefault();
+    window.history.pushState(null, "", `/#${id}`);
+    section.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const linkClass = (id: string) =>
-    `block py-2 text-sm transition-colors md:border-b-2 md:py-1 ${
+    `block rounded-full border border-transparent px-3 py-2 text-sm transition-colors ${
       active === id
-        ? "border-[var(--theme-primary)] font-semibold text-[var(--theme-primary)]"
-        : "border-transparent font-medium text-slate-700 hover:text-[var(--theme-text)]"
+        ? "border-white/40 bg-white/55 font-semibold text-[var(--theme-primary)] shadow-sm backdrop-blur-md"
+        : "font-medium text-slate-700 hover:border-white/40 hover:bg-white/40 hover:text-[var(--theme-text)]"
     }`;
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/40 bg-white/70 backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/40 bg-white/60 backdrop-blur-xl">
       <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between px-6 lg:px-14">
-        <a
-          href="#hero"
-          aria-label="Suvida Medix home"
-          className="group flex items-center"
-        >
-          <Image
-            src="/images/logo.png"
-            alt="Suvida Medix logo"
-            width={220}
-            height={80}
-            className="h-10 w-auto object-contain sm:h-12"
-            priority
-          />
-        </a>
-        <nav className="hidden items-center gap-6 text-[14px] lg:gap-8 md:flex">
+        <Brand priority />
+        <nav className="hidden items-center gap-1 text-[14px] lg:gap-2 md:flex">
           {links.map(([label, id]) => (
             <a
               key={id}
-              href={`#${id}`}
+              href={`/#${id}`}
+              onClick={(event) => navigateToSection(event, id)}
               className={linkClass(id)}
               aria-current={active === id ? "location" : undefined}
             >
@@ -73,7 +102,7 @@ export function Navbar() {
           ))}
         </nav>
         <div className="flex items-center gap-3">
-          <PrimaryButton href="#booking">Book Appointment</PrimaryButton>
+          <PrimaryButton href="/#booking">Book Appointment</PrimaryButton>
           <button
             type="button"
             aria-label="Toggle menu"
@@ -91,9 +120,9 @@ export function Navbar() {
         <nav className="border-t border-slate-200 bg-white px-6 py-4 md:hidden">
           {links.map(([label, id]) => (
             <a
-              onClick={() => setOpen(false)}
               key={id}
-              href={`#${id}`}
+              href={`/#${id}`}
+              onClick={(event) => navigateToSection(event, id)}
               className={linkClass(id)}
               aria-current={active === id ? "location" : undefined}
             >

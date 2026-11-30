@@ -88,7 +88,9 @@ export function DoctorsDirectory({
               {doctor.name}
             </h2>
             <p className="mt-1 text-sm font-semibold text-teal-600">
-              {doctor.title || doctor.department}
+              {doctor.title && doctor.department && doctor.title !== doctor.department
+                ? `${doctor.title} · ${doctor.department}`
+                : doctor.title || doctor.department || "Medical specialist"}
             </p>
             <p className="mt-2 text-sm text-slate-500">
               {doctor.experience_years

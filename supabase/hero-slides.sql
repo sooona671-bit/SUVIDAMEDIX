@@ -26,7 +26,7 @@ begin
 end $$;
 
 insert into public.hero_slides (image_url, image_type, small_label, headline, subtext, button_text, button_link, display_order, is_active)
-select '/images/hero-main.jpg', 'full_photo', 'MULTI-SPECIALTY MEDICAL CLINIC', E'HEALTHCARE\nDESIGNED\nAROUND YOU', 'From routine checkups to specialized treatment, Suvida Medix brings experienced physicians across multiple medical specialties together under one roof—making expert care easier, faster, and more connected.', 'BOOK AN APPOINTMENT', '#booking', 0, true
+select '/images/hero-main.jpg', 'full_photo', 'YOUR FAMILY''S HEALTH PARTNER', E'CARE THAT\nFEELS LIKE\nFAMILY', 'At Suvida Medix, every patient is treated like one of our own. Experienced doctors, honest advice and modern care, all under one roof and always close to home.', 'BOOK AN APPOINTMENT', '#booking', 0, true
 where not exists (select 1 from public.hero_slides);
 
 update public.hero_slides

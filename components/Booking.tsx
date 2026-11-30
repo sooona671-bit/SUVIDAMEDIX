@@ -122,7 +122,14 @@ export function Booking({
   }, []);
   useEffect(() => {
     const handler = (event: Event) => {
-      setSpecialty((event as CustomEvent<string>).detail);
+      const detail = (event as CustomEvent<
+        string | { department: string; doctorId?: string }
+      >).detail;
+      setSpecialty(typeof detail === "string" ? detail : detail.department);
+      if (typeof detail !== "string" && detail.doctorId) {
+        const doctorId = detail.doctorId;
+        window.setTimeout(() => setDoctorId(doctorId), 0);
+      }
       document
         .getElementById("booking")
         ?.scrollIntoView({ behavior: "smooth" });
@@ -307,7 +314,7 @@ export function Booking({
             your visit.
           </p>
           {clinic?.phone && (
-            <PrimaryButton href={`tel:${clinic.phone}`} className="mt-6 normal-case tracking-normal">
+            <PrimaryButton href={`tel:${clinic.phone}`} className="mt-6">
               {clinic.phone}
             </PrimaryButton>
           )}
@@ -438,7 +445,7 @@ export function Booking({
               <PrimaryButton
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5"
+                className="w-full"
               >
                 {loading ? "Sending request..." : "Confirm & Request Booking"}
               </PrimaryButton>
@@ -484,20 +491,18 @@ function Success({
       <div className="flex flex-wrap justify-center gap-3">
         <SecondaryButton
           href={`/booking-status?code=${summary.code}`}
-          className="normal-case tracking-normal"
         >
           Check booking status
         </SecondaryButton>
         {whatsapp && (
-          <a
+          <SecondaryButton
             target="_blank"
             rel="noreferrer"
             href={`https://wa.me/${whatsapp}?text=${message}`}
-            className="inline-flex items-center gap-2 rounded-full bg-green-500 px-5 py-3 text-xs font-bold text-white"
           >
             <MessageCircle className="h-4 w-4" />
             Chat on WhatsApp
-          </a>
+          </SecondaryButton>
         )}
       </div>
     </div>

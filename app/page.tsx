@@ -5,6 +5,7 @@ import { Features } from "@/components/Features";
 import { Footer } from "@/components/Footer";
 import { Hero } from "@/components/Hero";
 import { Navbar } from "@/components/Navbar";
+import { PublicDataRefresh } from "@/components/PublicDataRefresh";
 import { Specialties } from "@/components/Specialties";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { ContactDetails, TopInfoBar } from "@/components/ContactDetails";
@@ -19,6 +20,7 @@ export default async function Home() {
     <>
       <TopInfoBar clinic={clinic} />
       <Navbar />
+      <PublicDataRefresh />
       <main>
         <Hero settings={settings} />
         <Features settings={settings} cards={features} />
