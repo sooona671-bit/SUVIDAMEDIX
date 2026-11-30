@@ -21,17 +21,19 @@ export function Navbar() {
     const sections = links
       .map(([, id]) => document.getElementById(id))
       .filter((section): section is HTMLElement => section !== null);
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible) setActive(visible.target.id);
-      },
-      { rootMargin: "-96px 0px -70% 0px", threshold: [0, 0.1, 0.5] },
-    );
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+    const updateActive = () => {
+      const current = sections
+        .filter((section) => section.getBoundingClientRect().top <= 120)
+        .sort((a, b) => a.offsetTop - b.offsetTop)
+        .at(-1);
+      if (current)
+        setActive((previous) =>
+          previous === current.id ? previous : current.id,
+        );
+    };
+    updateActive();
+    window.addEventListener("scroll", updateActive, { passive: true });
+    return () => window.removeEventListener("scroll", updateActive);
   }, []);
 
   const linkClass = (id: string) =>
