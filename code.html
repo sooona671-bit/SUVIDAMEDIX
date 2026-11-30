@@ -1,0 +1,519 @@
+<!DOCTYPE html><html class="scroll-smooth" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>SUVIDA MEDIX — Multi-Specialty Medical Clinic</title>
+<!-- Google Fonts: Plus Jakarta Sans & Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS CDN with plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+            editorial: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              dark: '#0f172a',
+              charcoal: '#1e293b',
+              softGray: '#f8fafc',
+              border: '#e2e8f0',
+              accent: '#0d9488',
+            }
+          },
+          letterSpacing: {
+            tightest: '-0.04em',
+            tighter: '-0.025em',
+          }
+        }
+      }
+    }
+  </script>
+<!-- BEGIN: Custom CSS Styling -->
+<style data-purpose="hero-gradients">
+    /* Refined multi-layered ethereal ambient hero background recreating the exact pastel radiance */
+    .hero-glow-bg {
+      background: radial-gradient(circle at 18% 28%, rgba(135, 185, 184, 0.42) 0%, transparent 45%),
+                  radial-gradient(circle at 82% 40%, rgba(228, 172, 178, 0.38) 0%, transparent 52%),
+                  radial-gradient(circle at 50% 15%, rgba(245, 230, 222, 0.6) 0%, transparent 60%),
+                  linear-gradient(135deg, #abbbb9 0%, #cac3c1 35%, #dcc8c5 70%, #ceb4ba 100%);
+    }
+
+    /* Subtle backdrop blur card glass styling */
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+  </style>
+<style data-purpose="cards-and-shadows">
+    /* Soft vertical card overlay gradients */
+    .card-gradient-overlay {
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.0) 45%, rgba(15, 23, 42, 0.4) 65%, rgba(15, 23, 42, 0.88) 100%);
+    }
+    
+    /* Clean custom horizontal scrollbar hiding for service cards */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<!-- END: Custom CSS Styling -->
+</head>
+<body class="bg-white text-slate-800 antialiased font-sans selection:bg-slate-900 selection:text-white">
+<!-- BEGIN: SiteHeader -->
+<header class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 backdrop-blur-md bg-white/70 border-b border-white/40">
+<div class="max-w-[1440px] mx-auto px-8 lg:px-14 h-20 flex items-center justify-between">
+<!-- Brand Logo -->
+<a class="flex items-center gap-2 group" href="#hero"><img src="https://lh3.googleusercontent.com/aida-public/AB6AXuAA-SX6dKHy7p_L7CIi4sPI6Dau2euHXQDba6P9gN-hI8PNQT7FF7wasS0YAl61gfsFhhANPu5EY2CxaXbkWynBvBFahU-JvMzZaPEzxGFt8_HsdioKSzgApfGEPCFCIJyNVH3laVVN6NbblFOOMB3n46h5mb61zLib4kJfm49Xn5eJw3RBsczULtxltiPl4ry0kZ9bW7-KDof5EaIi_tnh1jlEv6K1a7x4SqD6_l3Jpq1UMj6Q_FMqrA" alt="SUVIDA MEDIX" class="w-auto object-contain mix-blend-multiply h-12"><span class="font-extrabold text-lg tracking-tight text-slate-900 group-hover:text-teal-600 transition-colors uppercase">SUVIDA<span class="text-teal-600">MEDIX</span></span></a>
+<!-- Navigation Links -->
+<nav class="hidden md:flex items-center space-x-9 text-[14px] font-medium text-slate-700">
+
+<a class="hover:text-slate-950 transition-colors" href="#services">Services</a>
+<a class="hover:text-slate-950 transition-colors" href="#specialties">Specialties</a>
+<a class="hover:text-slate-950 transition-colors" href="#doctors">Doctors</a>
+<a class="hover:text-slate-950 transition-colors" href="#locations">Locations</a>
+<a class="hover:text-slate-950 transition-colors" href="#about">About</a>
+<a class="hover:text-slate-950 transition-colors" href="#contact">Contact</a>
+</nav>
+<!-- Header Action -->
+<div class="flex items-center">
+<a class="bg-slate-950 text-white text-xs uppercase tracking-wider font-semibold px-6 py-2.5 rounded-full hover:bg-slate-800 transition-all duration-200 shadow-sm active:scale-95" href="#booking">
+          Book Appointment
+        </a>
+</div>
+</div>
+</header>
+<!-- END: SiteHeader -->
+<main>
+<!-- BEGIN: HeroSection -->
+<section class="relative hero-glow-bg min-h-[780px] lg:min-h-[860px] pt-24 overflow-hidden flex items-center" id="hero">
+<!-- Decorative background blur orbs -->
+<div class="absolute top-1/4 left-1/4 w-96 h-96 bg-teal-200/25 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute bottom-10 right-1/4 w-[480px] h-[480px] bg-rose-200/30 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute bottom-0 right-0 lg:right-4 xl:right-16 z-0 pointer-events-none flex items-end justify-end h-[75%] max-h-[580px] select-none"><img src="https://lh3.googleusercontent.com/aida-public/AB6AXuC1OD-fV1_0FTF5oj6hCYHJwE_SaCWXkGNYXA8FXclMjFi8OZ7C_GYjf54iiAp0NA0gijLSjMtpsLc5_kzapjcjOnxZG9yo27UlYDrMVA-G9aXI8InuynUMJOLDaG7qWY3wpxX3yQXywoMR892UPVWQu4DiRu8BPcqIWUi9nFXa_TqjARSCh5n5vXe_83d0dZcG8oCp0_cSboocyC8Tc6jKJ15NXfhPSFTGYBqAcKdq8vWaFzGJqyyQtA" alt="Suvida Medix Medical Team" class="h-full w-auto object-contain object-bottom drop-shadow-sm"></div><div class="max-w-[1440px] mx-auto px-8 lg:px-14 w-full h-full relative z-10 py-12 lg:py-16">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center min-h-[640px]">
+<!-- Hero Left Column: Typography & CTAs -->
+<div class="lg:col-span-6 flex flex-col justify-between h-full pt-6 lg:pt-8 pr-4">
+<div>
+<!-- Micro Headline Pill / Label -->
+<span class="inline-block text-[11px] font-bold tracking-[0.2em] text-white/90 uppercase mb-4 drop-shadow-sm">
+                MULTI-SPECIALTY MEDICAL CLINIC
+              </span>
+<!-- Massive Bold Editorial Headline -->
+<h1 class="text-4xl sm:text-5xl md:text-5xl lg:text-5xl xl:text-6xl font-extrabold text-white tracking-tightest leading-[1.04] mb-8 drop-shadow-sm">
+                HEALTHCARE<br>
+<span class="inline-flex items-center gap-3">
+<!-- Inline Pill Graphic Badge -->
+<span class="inline-flex items-center justify-center p-1 bg-white/40 backdrop-blur-md rounded-full border border-white/60 shadow-sm h-11 w-20 overflow-hidden transform -translate-y-1">
+<img alt="Care icon thumb" class="w-full h-full object-cover rounded-full" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAOs_3HSpUuRt-MhDxBpAf9u7ygTpXM5iTx7lUuTDbtsizLiHiAQdUjGLtODFVtU9YNnmdAoVBMCub1Rp3B9_SFc6Jz3mFLynXE-Jzq1XgEyJ27_zMurNB1bXtMx23WgaqDPrbOpi5qDo1muAg6_G69k8ti1JsRt7ig6J3kMxIZlaV_B_uXSjtrUtPVwpT_Gr6hyn4nPMXzJMARr3yHn5jNqudqXkFuZs7azjnQkzKw">
+</span>
+<span>DESIGNED</span>
+</span><br>
+                AROUND YOU
+              </h1>
+<!-- Hero Call-To-Actions -->
+<div class="flex flex-wrap items-center gap-3.5 mb-14">
+<a class="inline-flex items-center gap-2.5 bg-slate-950 text-white text-xs font-semibold px-6 py-3 rounded-full hover:bg-slate-800 shadow-md transition-all" href="#booking">
+<svg class="w-3.5 h-3.5 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<rect height="18" rx="2" ry="2" stroke-width="2" width="18" x="3" y="4"></rect>
+<line stroke-width="2" x1="16" x2="16" y1="2" y2="6"></line>
+<line stroke-width="2" x1="8" x2="8" y1="2" y2="6"></line>
+<line stroke-width="2" x1="3" x2="21" y1="10" y2="10"></line>
+</svg>
+<span>BOOK AN APPOINTMENT</span>
+</a>
+<a class="inline-flex items-center gap-2.5 bg-white/40 hover:bg-white/60 border border-white/70 backdrop-blur-sm text-slate-900 text-xs font-semibold px-6 py-3 rounded-full transition-all shadow-sm" href="#doctors">
+<svg class="w-3.5 h-3.5 text-slate-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<circle cx="11" cy="11" r="8" stroke-width="2"></circle>
+<line stroke-width="2" x1="21" x2="16.65" y1="21" y2="16.65"></line>
+</svg>
+<span>FIND A DOCTOR</span>
+</a>
+</div>
+</div>
+<!-- Hero Sub-description Text -->
+<p class="text-white/80 text-[13px] leading-relaxed max-w-sm font-normal drop-shadow-sm pt-4">
+              From routine checkups to specialized treatment, Suvida Medix brings experienced physicians across multiple medical specialties together under one roof—making expert care easier, faster, and more connected.
+            </p>
+</div>
+<!-- Hero Right Column: Doctor Portrait & Floating Stats -->
+
+<div class="lg:col-span-6 flex flex-col items-end justify-between h-full pt-6 lg:pt-8 text-right"><div class="flex flex-col items-end gap-8 mt-4"><div class="drop-shadow-sm"><div class="text-3xl md:text-4xl font-extrabold text-white tracking-tight">20K+</div><div class="text-xs font-medium text-white/80 mt-1">Patients Served Successfully</div></div><div class="drop-shadow-sm"><div class="text-3xl md:text-4xl font-extrabold text-white tracking-tight">30+</div><div class="text-xs font-medium text-white/80 mt-1">Board-Certified Specialists</div></div><div class="drop-shadow-sm"><div class="text-3xl md:text-4xl font-extrabold text-white tracking-tight">18</div><div class="text-xs font-medium text-white/80 mt-1">Medical Departments</div></div><div class="drop-shadow-sm"><div class="text-3xl md:text-4xl font-extrabold text-white tracking-tight">4.9/5</div><div class="text-xs font-medium text-white/80 mt-1">Average Patient Satisfaction</div></div></div><a href="#services" aria-label="Scroll to services" class="mt-12 inline-flex items-center justify-center w-11 h-11 rounded-full border border-white/60 text-white hover:bg-white/20 transition-all backdrop-blur-sm"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></polyline></svg></a></div></div>
+</div>
+</section>
+<!-- END: HeroSection -->
+<!-- BEGIN: IntegratedCareServices -->
+<section class="py-24 bg-white" id="services">
+<div class="max-w-[1440px] mx-auto px-8 lg:px-14">
+<!-- Section Header with Left Content & Right Navigation Buttons -->
+<div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+<div class="max-w-xl">
+<h2 class="text-3xl md:text-4xl lg:text-[42px] font-bold text-slate-950 tracking-tight leading-tight">
+              Everything you need for<br>Better health—in one place.
+            </h2>
+<p class="mt-3 text-slate-500 text-sm leading-relaxed max-w-lg">
+              Healthcare shouldn’t require visiting multiple clinics, repeating your medical history, or waiting weeks for answers. Suvida connects specialists, diagnostics, and follow-up care into one coordinated experience.
+            </p>
+</div>
+<!-- Carousel Controls (< and >) -->
+<div class="flex items-center gap-3">
+<button aria-label="Previous Slide" class="w-12 h-12 rounded-full border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-100 hover:border-slate-300 transition-colors" id="carousel-prev">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<polyline points="15 18 9 12 15 6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></polyline>
+</svg>
+</button>
+<button aria-label="Next Slide" class="w-12 h-12 rounded-full border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-100 hover:border-slate-300 transition-colors" id="carousel-next">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<polyline points="9 18 15 12 9 6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></polyline>
+</svg>
+</button>
+</div>
+</div>
+<!-- 4 Portrait Photographic Service Cards Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 overflow-hidden" id="services-container">
+<!-- Card 1: Comprehensive Care -->
+<div class="group relative h-[440px] rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+<img alt="Senior male physician with stethoscope smiling" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB1TRaR88K609H5djiVtgxPi5fUciJk19H0XTH7DmcAz5r9AcfAYG2Bv9JakITiIHBDL2wIchVL-1WX6515wG3Fg7GUG07DdAdj60Gr3VYwh_M0QgOGaShwmu_Npw7ZyfdqeYfo0jhYJ8IdGJhvLDoGuYJOP6NGRpLWpHXeGT4VZmKP7NFPQ7DXJxbnv0DojvTyy4YymfYTH1oXfGk2GOTgWFYPoYT0oLHX-jvmfHoO">
+<div class="absolute inset-0 card-gradient-overlay flex flex-col justify-end p-6 text-white">
+<h3 class="text-xl font-bold tracking-tight text-white mb-2">Comprehensive Care</h3>
+<p class="text-xs text-white/80 leading-relaxed font-normal">
+                From preventive medicine to advanced specialist consultations.
+              </p>
+</div>
+</div>
+<!-- Card 2: Collaborative Doctors -->
+<div class="group relative h-[440px] rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+<img alt="Medical team collaborating at clinic computer" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDCOGg8GjYn47Jpu8oa6zjQjAefFN3sd7jr7IAysvqw2jUAxlY_wj00OW55uCONrWALVgKVfdG3s15Ey4wtW5Zb4SlwI_MB8vQT2mPrlxuIKnEUwzekrDBqtXMCWncpWoIjzGz_hLkj6bq0x7gLy0hrn_K2pzNBcRtmKJRJ7941687_1LzYm5k0xrdXLkRQgTgP6jB93vOdg_BDjN6rDYXgxqod03U_8xJRb8pUSB0p">
+<div class="absolute inset-0 card-gradient-overlay flex flex-col justify-end p-6 text-white">
+<h3 class="text-xl font-bold tracking-tight text-white mb-2">Collaborative Doctors</h3>
+<p class="text-xs text-white/80 leading-relaxed font-normal">
+                Specialists work together to build complete treatment plans.
+              </p>
+</div>
+</div>
+<!-- Card 3: Modern Diagnostics -->
+<div class="group relative h-[440px] rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+<img alt="Scientist holding laboratory flask with green solution" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBiupfuKKxkH8WUO_wKNy6qjQ6BkxTwVq0zhE--m_JXq3QzFnWonmH3tGOyu1dtPs-EUzPqyGOMD3HNPZaoKVRJFcW6qyw0mh-KdjvGtFeJWMHhbgKnOHc1xyTd4y70TO3Y9sPeitYhgMmG0lqiEgzpEw01f4-DWggAvXH28On7K0mXFGdS9izy6B0968kgn7f5Y-URcpsIs-9MaqaE46tvk1cSUSydcy0qgXhF1dc5">
+<div class="absolute inset-0 card-gradient-overlay flex flex-col justify-end p-6 text-white">
+<h3 class="text-xl font-bold tracking-tight text-white mb-2">Modern Diagnostics</h3>
+<p class="text-xs text-white/80 leading-relaxed font-normal">
+                Fast laboratory testing and digital imaging with quick reporting.
+              </p>
+</div>
+</div>
+<!-- Card 4: Convenient Scheduling -->
+<div class="group relative h-[440px] rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+<img alt="Patient consultation in contemporary bright clinic" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCS3saU4feGvuC7XpuAqOm9R2s9xgINd6LXlN6CjTmBn_aTkK-ebP8dHG8bSQY2ZHYC-vsFmK2qbbAFxy1rqPTVJYEN3-s6_he8cSQl2sgtQkiKudd9bPwToTe1zD-bgJYzchJZ08YGV0B0PPF076omxFJO8JOb20iJAxqjVzjRQJVzzKOFD4Yr3-TtCPy7CGyMdnrvkofLCPDvxabnkCooPmBm95RmqqqV-C0hZQk_">
+<div class="absolute inset-0 card-gradient-overlay flex flex-col justify-end p-6 text-white">
+<h3 class="text-xl font-bold tracking-tight text-white mb-2">Convenient Scheduling</h3>
+<p class="text-xs text-white/80 leading-relaxed font-normal">
+                Book online, choose your physician, and manage appointments easily.
+              </p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- END: IntegratedCareServices -->
+<!-- BEGIN: MedicalSpecialties -->
+<section class="py-20 bg-slate-50 border-t border-slate-100" id="specialties">
+<div class="max-w-[1440px] mx-auto px-8 lg:px-14">
+<!-- Header with action pills -->
+<div class="flex flex-col lg:flex-row lg:items-end justify-between mb-12 gap-6">
+<div>
+<h2 class="text-3xl md:text-4xl font-bold text-slate-950 tracking-tight">
+              Expert care across<br>Every major specialty
+            </h2>
+<p class="mt-2 text-slate-500 text-sm max-w-lg">
+              Access experienced physicians across a wide range of disciplines without the hassle of coordinating between multiple providers.
+            </p>
+</div>
+<!-- Dual action pills matching reference header -->
+<div class="flex items-center gap-3">
+<a class="inline-flex items-center gap-2 bg-slate-950 text-white text-xs font-semibold px-5 py-2.5 rounded-full hover:bg-slate-800 transition shadow-sm" href="#booking">
+<svg class="w-3.5 h-3.5 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<rect height="18" rx="2" ry="2" stroke-width="2" width="18" x="3" y="4"></rect>
+<line stroke-width="2" x1="16" x2="16" y1="2" y2="6"></line>
+<line stroke-width="2" x1="8" x2="8" y1="2" y2="6"></line>
+<line stroke-width="2" x1="3" x2="21" y1="10" y2="10"></line>
+</svg>
+<span>BOOK AN APPOINTMENT</span>
+</a>
+<a class="inline-flex items-center gap-2 bg-white border border-slate-300 text-slate-800 text-xs font-semibold px-5 py-2.5 rounded-full hover:bg-slate-100 transition shadow-sm" href="#doctors">
+<svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<circle cx="11" cy="11" r="8" stroke-width="2"></circle>
+<line stroke-width="2" x1="21" x2="16.65" y1="21" y2="16.65"></line>
+</svg>
+<span>FIND A DOCTOR</span>
+</a>
+</div>
+</div>
+<!-- Specialty Cards Grid -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+<!-- Specialty 1: Internal Medicine -->
+<div class="bg-white p-5 rounded-2xl border border-slate-200/80 flex items-center gap-4 hover:shadow-md transition-shadow group cursor-pointer">
+<div class="w-12 h-12 rounded-xl bg-teal-50 flex items-center justify-center text-teal-600 text-xl group-hover:scale-110 transition-transform">
+              🩺
+            </div>
+<div>
+<h4 class="font-bold text-sm text-slate-900 group-hover:text-teal-600 transition-colors">Internal Medicine</h4>
+<p class="text-[12px] text-slate-400">Adult Primary Care</p>
+</div>
+</div>
+<!-- Specialty 2: Family Medicine -->
+<div class="bg-white p-5 rounded-2xl border border-slate-200/80 flex items-center gap-4 hover:shadow-md transition-shadow group cursor-pointer">
+<div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 text-xl group-hover:scale-110 transition-transform">
+              👨‍👩‍👧
+            </div>
+<div>
+<h4 class="font-bold text-sm text-slate-900 group-hover:text-blue-600 transition-colors">Family Medicine</h4>
+<p class="text-[12px] text-slate-400">Holistic All-Age Care</p>
+</div>
+</div>
+<!-- Specialty 3: Cardiology -->
+<div class="bg-white p-5 rounded-2xl border border-slate-200/80 flex items-center gap-4 hover:shadow-md transition-shadow group cursor-pointer">
+<div class="w-12 h-12 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600 text-xl group-hover:scale-110 transition-transform">
+              🫀
+            </div>
+<div>
+<h4 class="font-bold text-sm text-slate-900 group-hover:text-rose-600 transition-colors">Cardiology</h4>
+<p class="text-[12px] text-slate-400">Heart &amp; Vascular</p>
+</div>
+</div>
+<!-- Specialty 4: Orthopedics -->
+<div class="bg-white p-5 rounded-2xl border border-slate-200/80 flex items-center gap-4 hover:shadow-md transition-shadow group cursor-pointer">
+<div class="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600 text-xl group-hover:scale-110 transition-transform">
+              🦴
+            </div>
+<div>
+<h4 class="font-bold text-sm text-slate-900 group-hover:text-amber-600 transition-colors">Orthopedics</h4>
+<p class="text-[12px] text-slate-400">Joint &amp; Sports Medicine</p>
+</div>
+</div>
+<!-- Specialty 5: Dermatology -->
+<div class="bg-white p-5 rounded-2xl border border-slate-200/80 flex items-center gap-4 hover:shadow-md transition-shadow group cursor-pointer">
+<div class="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600 text-xl group-hover:scale-110 transition-transform">
+              ✨
+            </div>
+<div>
+<h4 class="font-bold text-sm text-slate-900 group-hover:text-purple-600 transition-colors">Dermatology</h4>
+<p class="text-[12px] text-slate-400">Skin &amp; Laser Health</p>
+</div>
+</div>
+<!-- Specialty 6: Pediatrics -->
+<div class="bg-white p-5 rounded-2xl border border-slate-200/80 flex items-center gap-4 hover:shadow-md transition-shadow group cursor-pointer">
+<div class="w-12 h-12 rounded-xl bg-sky-50 flex items-center justify-center text-sky-600 text-xl group-hover:scale-110 transition-transform">
+              🧸
+            </div>
+<div>
+<h4 class="font-bold text-sm text-slate-900 group-hover:text-sky-600 transition-colors">Pediatrics</h4>
+<p class="text-[12px] text-slate-400">Infant &amp; Youth Care</p>
+</div>
+</div>
+<!-- Specialty 7: Neurology -->
+<div class="bg-white p-5 rounded-2xl border border-slate-200/80 flex items-center gap-4 hover:shadow-md transition-shadow group cursor-pointer">
+<div class="w-12 h-12 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600 text-xl group-hover:scale-110 transition-transform">
+              🧠
+            </div>
+<div>
+<h4 class="font-bold text-sm text-slate-900 group-hover:text-indigo-600 transition-colors">Neurology</h4>
+<p class="text-[12px] text-slate-400">Brain &amp; Nerve Health</p>
+</div>
+</div>
+<!-- Specialty 8: Oncology & Diagnostics -->
+<div class="bg-white p-5 rounded-2xl border border-slate-200/80 flex items-center gap-4 hover:shadow-md transition-shadow group cursor-pointer">
+<div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 text-xl group-hover:scale-110 transition-transform">
+              🔬
+            </div>
+<div>
+<h4 class="font-bold text-sm text-slate-900 group-hover:text-emerald-600 transition-colors">Pathology &amp; Imaging</h4>
+<p class="text-[12px] text-slate-400">Lab &amp; Precision MRI</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- END: MedicalSpecialties -->
+<!-- BEGIN: DoctorsDirectory -->
+<section class="py-24 bg-white" id="doctors">
+<div class="max-w-[1440px] mx-auto px-8 lg:px-14">
+<div class="text-center max-w-2xl mx-auto mb-16">
+<span class="text-xs uppercase tracking-widest font-bold text-slate-400">BOARD-CERTIFIED FACULTY</span>
+<h2 class="text-3xl md:text-4xl font-bold text-slate-950 mt-2">Meet Our Leading Physicians</h2>
+<p class="text-slate-500 text-sm mt-3">Trained at the world's most distinguished medical institutions, providing patient-centric, empathetic care.</p>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+<!-- Doctor 1 -->
+<div class="bg-slate-50/70 rounded-2xl p-6 border border-slate-100 flex flex-col items-center text-center hover:shadow-lg transition">
+<img alt="Dr. Robert Hayes" class="w-32 h-32 rounded-full object-cover shadow-sm mb-4" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCNz8p6jXvYoNykcGUCu6S-t3RRgczfvPi6tXJcA1OgSu2cEh3NBtLKB2c7ekBgGZyPzRPPW3wjLoCw--U6Pnmn5zNE0cwvHWp-X0WbiIXMHoyczngAFvxkJFrMcuksfM0yn6cF30BW8jIFvUU0pcfcIMQd9mWvUh0RbKCKnmMFGWcRzdFELy2UMSGXwGHZkA8y4O9G3LT6IuleHjiEIdJQ5aDRHT5puKeSlJopz1R0">
+<h3 class="font-bold text-slate-900 text-lg">Dr. Robert Hayes, MD</h3>
+<p class="text-xs text-teal-600 font-semibold mb-2">Chief of Internal Medicine</p>
+<p class="text-xs text-slate-500 mb-5 leading-relaxed">Over 18 years of clinical leadership in complex adult diagnostics and preventive wellness.</p>
+<a class="w-full py-2.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-800 hover:bg-slate-900 hover:text-white transition" href="#booking">Book Consultation</a>
+</div>
+<!-- Doctor 2 -->
+<div class="bg-slate-50/70 rounded-2xl p-6 border border-slate-100 flex flex-col items-center text-center hover:shadow-lg transition">
+<img alt="Dr. Elena Vance" class="w-32 h-32 rounded-full object-cover shadow-sm mb-4" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD3z4QgVmYYqvRRQWf77SsrtuLRbPAkRu-4Q5uujznotx67M0KcdVhRB29Ws5aUhUiGEf16hqNoQdKNbd7_Uy91KnqWrT2F7AdgfBHg068rdDwduqMV3xlpxOTy8y3JuxfeR5PF9AsJ45SVO78_bgJkbg1Zo4ZEt3VDp84BhMjp3VSPOxTug_wlApiPua6hGtZ9SsWcAonsRJ7Rvwl8l40uPkODjRb7-FKIfKabHE04">
+<h3 class="font-bold text-slate-900 text-lg">Dr. Elena Vance, MD, FACC</h3>
+<p class="text-xs text-teal-600 font-semibold mb-2">Director of Cardiology</p>
+<p class="text-xs text-slate-500 mb-5 leading-relaxed">Fellow of the American College of Cardiology specializing in non-invasive cardiac imaging.</p>
+<a class="w-full py-2.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-800 hover:bg-slate-900 hover:text-white transition" href="#booking">Book Consultation</a>
+</div>
+<!-- Doctor 3 -->
+<div class="bg-slate-50/70 rounded-2xl p-6 border border-slate-100 flex flex-col items-center text-center hover:shadow-lg transition">
+<img alt="Dr. Sarah Lin" class="w-32 h-32 rounded-full object-cover shadow-sm mb-4" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDtc7Maolg_1tr--ETfhQCz_3h8R2v8QiIZKPwqmA6AczhGmnVSCtlXFoPJOEqLpg-q2ejbAoFf3wyBzjmVcH_igd8hlpOc7Lo1jwduvoFpnwdVHcOtuugZYqDg5xaJOP6tNB_oVqhQfQIVI36YQsF7fPWz_E5IjBkxDePinuvPQ1wEwSZk9BLCl2sVZact2Ew2wjExjN3SDSFve5q2PFTHf0XhpCVp6x47kchCmE5F">
+<h3 class="font-bold text-slate-900 text-lg">Dr. Sarah Lin, MD</h3>
+<p class="text-xs text-teal-600 font-semibold mb-2">Pediatric Medicine &amp; Genetics</p>
+<p class="text-xs text-slate-500 mb-5 leading-relaxed">Dedicated to child health milestones, preventative screening, and adolescent care.</p>
+<a class="w-full py-2.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-800 hover:bg-slate-900 hover:text-white transition" href="#booking">Book Consultation</a>
+</div>
+</div>
+</div>
+</section>
+<!-- END: DoctorsDirectory -->
+<!-- BEGIN: LuxuryAppointmentBooking -->
+<section class="py-24 bg-slate-900 text-white relative overflow-hidden" id="booking">
+<!-- Glow effect -->
+<div class="absolute -right-20 -bottom-20 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute -left-20 -top-20 w-96 h-96 bg-rose-500/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="max-w-[1440px] mx-auto px-8 lg:px-14 relative z-10">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+<div class="lg:col-span-5">
+<span class="text-xs uppercase tracking-widest font-semibold text-teal-400">Seamless Reservations</span>
+<h2 class="text-3xl md:text-5xl font-bold tracking-tight mt-2 text-white leading-tight">
+              Request your visit with our specialists.
+            </h2>
+<p class="mt-4 text-slate-400 text-sm leading-relaxed">
+              Experience healthcare tailored entirely to your schedule. Same-day appointments available for primary check-ups and diagnostic imaging.
+            </p>
+<div class="mt-8 space-y-4 text-xs text-slate-300">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-teal-500/20 text-teal-300 flex items-center justify-center font-bold">✓</span>
+<span>Zero wait-time arrival promise</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-teal-500/20 text-teal-300 flex items-center justify-center font-bold">✓</span>
+<span>Complimentary on-site valet parking</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-teal-500/20 text-teal-300 flex items-center justify-center font-bold">✓</span>
+<span>Direct digital insurance verification</span>
+</div>
+</div>
+</div>
+<!-- Glass Booking Form -->
+<div class="lg:col-span-7 bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 lg:p-10 shadow-2xl">
+<form class="space-y-4" id="booking-form" onsubmit="event.preventDefault(); alert('Appointment request submitted. Our care coordinator will contact you immediately.');">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div>
+<label class="block text-xs uppercase tracking-wider text-slate-400 mb-1.5 font-medium">Patient Full Name</label>
+<input class="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-400" placeholder="e.g. Eleanor Vance" required="" type="text">
+</div>
+<div>
+<label class="block text-xs uppercase tracking-wider text-slate-400 mb-1.5 font-medium">Contact Phone</label>
+<input class="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-400" placeholder="+1 (555) 000-0000" required="" type="tel">
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div>
+<label class="block text-xs uppercase tracking-wider text-slate-400 mb-1.5 font-medium">Desired Specialty</label>
+<select class="w-full bg-slate-800 border border-white/20 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-teal-400">
+<option>Internal Medicine</option>
+<option>Family Practice</option>
+<option>Cardiology</option>
+<option>Orthopedics</option>
+<option>Dermatology</option>
+<option>Pediatrics</option>
+<option>Laboratory / Diagnostics</option>
+</select>
+</div>
+<div>
+<label class="block text-xs uppercase tracking-wider text-slate-400 mb-1.5 font-medium">Preferred Date</label>
+<input class="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-teal-400" required="" type="date">
+</div>
+</div>
+<div>
+<label class="block text-xs uppercase tracking-wider text-slate-400 mb-1.5 font-medium">Additional Clinical Notes or Questions</label>
+<textarea class="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-400" placeholder="Briefly describe your symptoms or visit purpose..." rows="3"></textarea>
+</div>
+<button class="w-full py-3.5 rounded-full bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold uppercase tracking-wider text-xs shadow-lg transition duration-200" type="submit">
+                Confirm &amp; Request Booking
+              </button>
+</form>
+</div>
+</div>
+</div>
+</section>
+<!-- END: LuxuryAppointmentBooking -->
+<!-- BEGIN: ClinicLocations -->
+<section class="py-20 bg-slate-50 border-t border-slate-200" id="locations">
+<div class="max-w-[1440px] mx-auto px-8 lg:px-14">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<div class="bg-white p-6 rounded-2xl border border-slate-200">
+<h4 class="font-bold text-slate-900 text-base mb-1">Central Medical Pavilion</h4>
+<p class="text-xs text-slate-500 mb-3">742 Evergreen Healthcare Blvd, Suite 400</p>
+<p class="text-xs text-slate-600 font-medium">Monday – Friday: 7:30 AM – 8:00 PM</p>
+<p class="text-xs text-slate-600 font-medium">Saturday: 8:00 AM – 4:00 PM</p>
+</div>
+<div class="bg-white p-6 rounded-2xl border border-slate-200">
+<h4 class="font-bold text-slate-900 text-base mb-1">Westside Imaging &amp; Lab Center</h4>
+<p class="text-xs text-slate-500 mb-3">1200 Horizon Way, Diagnostic Wing B</p>
+<p class="text-xs text-slate-600 font-medium">Monday – Saturday: 24/7 Diagnostics</p>
+<p class="text-xs text-slate-600 font-medium">Sunday: Walk-in Urgent Lab Open</p>
+</div>
+<div class="bg-white p-6 rounded-2xl border border-slate-200">
+<h4 class="font-bold text-slate-900 text-base mb-1">Direct Coordination Desk</h4>
+<p class="text-xs text-slate-500 mb-3">Questions about referrals or records?</p>
+<p class="text-xs text-slate-900 font-bold">concierge@suvidamedix.com</p>
+<p class="text-xs text-slate-900 font-bold mt-1">+1 (800) 492-MEDIX</p>
+</div>
+</div>
+</div>
+</section>
+<!-- END: ClinicLocations -->
+</main>
+<!-- BEGIN: SiteFooter -->
+<footer class="bg-white border-t border-slate-200 py-12 text-slate-500 text-xs">
+<div class="max-w-[1440px] mx-auto px-8 lg:px-14 flex flex-col md:flex-row items-center justify-between gap-6">
+<div class="flex items-center gap-3"><div class="flex items-center gap-2"><img src="https://lh3.googleusercontent.com/aida-public/AB6AXuAA-SX6dKHy7p_L7CIi4sPI6Dau2euHXQDba6P9gN-hI8PNQT7FF7wasS0YAl61gfsFhhANPu5EY2CxaXbkWynBvBFahU-JvMzZaPEzxGFt8_HsdioKSzgApfGEPCFCIJyNVH3laVVN6NbblFOOMB3n46h5mb61zLib4kJfm49Xn5eJw3RBsczULtxltiPl4ry0kZ9bW7-KDof5EaIi_tnh1jlEv6K1a7x4SqD6_l3Jpq1UMj6Q_FMqrA" alt="SUVIDA MEDIX" class="h-8 w-auto object-contain mix-blend-multiply inline-block"><span class="font-bold text-sm text-slate-800 uppercase tracking-tight">SUVIDA<span class="text-teal-600">MEDIX</span></span></div><span class="text-slate-400">|</span><span>© 2025 Suvida Medix Multi-Specialty Clinic. All rights reserved.</span></div>
+<div class="flex items-center gap-6">
+<a class="hover:text-slate-900 transition" href="#">Privacy Statement</a>
+<a class="hover:text-slate-900 transition" href="#">Patient Rights &amp; Responsibilities</a>
+<a class="hover:text-slate-900 transition" href="#">HIPAA Compliance</a>
+<a class="hover:text-slate-900 transition" href="#">Accessibility</a>
+</div>
+</div>
+</footer>
+<!-- END: SiteFooter -->
+<!-- BEGIN: CarouselInteractivityScript -->
+<script data-purpose="carousel-navigation">
+    // Interactive button handling for the services carousel controls
+    const container = document.getElementById('services-container');
+    const prevBtn = document.getElementById('carousel-prev');
+    const nextBtn = document.getElementById('carousel-next');
+
+    if (prevBtn && nextBtn && container) {
+      prevBtn.addEventListener('click', () => {
+        container.scrollBy({ left: -320, behavior: 'smooth' });
+      });
+
+      nextBtn.addEventListener('click', () => {
+        container.scrollBy({ left: 320, behavior: 'smooth' });
+      });
+    }
+  </script>
+<!-- END: CarouselInteractivityScript -->
+
+
+
+
+</body></html>

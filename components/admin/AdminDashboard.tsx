@@ -1,0 +1,2865 @@
+"use client";
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import {
+  ArrowDown,
+  ArrowUp,
+  Bell,
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Download,
+  Eye,
+  EyeOff,
+  FileText,
+  LogOut,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Plus,
+  Settings,
+  Sparkles,
+  Stethoscope,
+  Trash2,
+  Upload,
+  UsersRound,
+  X,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import {
+  defaultAboutContent,
+  type AboutContent,
+  type AboutWhyItem,
+} from "@/lib/content";
+import { specialtyIconOptions } from "@/lib/specialty-icons";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { FeatureCardsAdmin } from "@/components/admin/FeatureCardsAdmin";
+
+type Tab =
+  | "appointments"
+  | "doctors"
+  | "hero"
+  | "features"
+  | "specialties"
+  | "locations"
+  | "settings";
+type Appointment = {
+  id: string;
+  booking_code: string | null;
+  full_name: string;
+  phone: string;
+  email: string | null;
+  specialty: string;
+  doctor_id: string | null;
+  preferred_date: string;
+  preferred_time: string | null;
+  confirmed_date: string | null;
+  confirmed_time: string | null;
+  notes: string | null;
+  admin_notes: string | null;
+  cancel_reason: string | null;
+  status: string;
+  created_at: string;
+};
+type Doctor = {
+  id: string;
+  name: string;
+  title: string | null;
+  department: string | null;
+  description: string | null;
+  photo_url: string | null;
+  display_order: number;
+  is_active: boolean;
+  available_days: string;
+  start_time: string;
+  end_time: string;
+  slot_minutes: number;
+  max_patients_per_slot: number;
+  slug: string | null;
+  gender: string | null;
+  qualifications: string | null;
+  experience_years: number | null;
+  nmc_number: string | null;
+  languages: string | null;
+  about: string | null;
+  education: { degree: string; institute: string; year: string }[];
+  expertise: string[];
+  consultation_fee: number | null;
+  opd_note: string | null;
+  is_featured: boolean;
+  is_available: boolean;
+};
+type Specialty = {
+  id: string;
+  name: string;
+  subtitle: string | null;
+  icon: string | null;
+  display_order: number;
+  image_url: string | null;
+};
+type Location = {
+  id: string;
+  name: string;
+  address: string | null;
+  hours: string | null;
+  phone: string | null;
+  email: string | null;
+  display_order?: number;
+};
+type ClinicSettings = {
+  id?: number;
+  clinic_name: string;
+  phone: string;
+  emergency_phone: string;
+  emergency_24x7: boolean;
+  appointment_phone: string;
+  landline: string;
+  whatsapp_number: string;
+  email: string;
+  address: string;
+  city: string;
+  google_maps_link: string;
+  google_maps_embed_url: string;
+  opening_hours: string;
+  opd_hours: string;
+  saturday_hours: string;
+  ambulance_phone: string;
+  pharmacy_24x7: boolean;
+  lab_hours: string;
+  facebook_url: string;
+  instagram_url: string;
+  tiktok_url: string;
+  youtube_url: string;
+  booking_open: boolean;
+};
+type SiteSettings = {
+  id?: string;
+  hero_headline: string;
+  hero_subtext: string;
+  features_heading: string;
+  features_subtext: string;
+  stat_1_value: string;
+  stat_1_label: string;
+  stat_2_value: string;
+  stat_2_label: string;
+  stat_3_value: string;
+  stat_3_label: string;
+  stat_4_value: string;
+  stat_4_label: string;
+};
+type Notice = { type: "success" | "error"; text: string } | null;
+type AppointmentView = "today" | "upcoming" | "new" | "all";
+
+const emptyDoctor = (): Partial<Doctor> => ({
+  name: "",
+  title: "",
+  department: "",
+  description: "",
+  photo_url: "",
+  display_order: 0,
+  is_active: true,
+  available_days: "Sun-Fri",
+  start_time: "09:00",
+  end_time: "17:00",
+  slot_minutes: 15,
+  max_patients_per_slot: 1,
+  slug: "",
+  gender: "",
+  qualifications: "",
+  experience_years: 0,
+  nmc_number: "",
+  languages: "Nepali, English",
+  about: "",
+  education: [],
+  expertise: [],
+  consultation_fee: 0,
+  opd_note: "",
+  is_featured: false,
+  is_available: true,
+});
+const emptySpecialty = (): Partial<Specialty> => ({
+  name: "",
+  subtitle: "",
+  icon: "",
+  display_order: 0,
+  image_url: "",
+});
+const emptyLocation = (): Partial<Location> => ({
+  name: "",
+  address: "",
+  hours: "",
+  phone: "",
+  email: "",
+});
+const emptyClinic: ClinicSettings = {
+  clinic_name: "Suvida Medix",
+  phone: "+977 974-3622500",
+  emergency_phone: "",
+  emergency_24x7: false,
+  appointment_phone: "+977 974-3622500",
+  landline: "",
+  whatsapp_number: "+977 974-3622500",
+  email: "suvidamedix@gmail.com",
+  address: "",
+  city: "",
+  google_maps_link: "",
+  google_maps_embed_url: "",
+  opening_hours: "",
+  opd_hours: "",
+  saturday_hours: "",
+  ambulance_phone: "",
+  pharmacy_24x7: false,
+  lab_hours: "",
+  facebook_url: "",
+  instagram_url: "",
+  tiktok_url: "",
+  youtube_url: "",
+  booking_open: true,
+};
+const emptySettings: SiteSettings = {
+  hero_headline: "",
+  hero_subtext: "",
+  features_heading: "",
+  features_subtext: "",
+  stat_1_value: "",
+  stat_1_label: "",
+  stat_2_value: "",
+  stat_2_label: "",
+  stat_3_value: "",
+  stat_3_label: "",
+  stat_4_value: "",
+  stat_4_label: "",
+};
+const statusOptions = ["new", "confirmed", "completed", "cancelled", "no_show"];
+const inputClass =
+  "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100";
+
+function localDate(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+function dateLabel(value: string | null) {
+  return value
+    ? new Date(`${value}T12:00:00`).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "Not set";
+}
+function timeLabel(value: string | null) {
+  return value ? value.slice(0, 5) : "Not set";
+}
+function dayIsAvailable(days: string | null | undefined, date: string) {
+  if (!days) return true;
+  const order = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+  const day = order[new Date(`${date}T12:00:00`).getDay()];
+  return days.split(",").some((part) => {
+    const range = part
+      .trim()
+      .toLowerCase()
+      .split(/\s*[-–]\s*/)
+      .map((item) => item.slice(0, 3));
+    if (range.length === 1) return range[0] === day;
+    const start = order.indexOf(range[0]);
+    const end = order.indexOf(range[1]);
+    if (start < 0 || end < 0) return true;
+    return start <= end
+      ? order.slice(start, end + 1).includes(day)
+      : [...order.slice(start), ...order.slice(0, end + 1)].includes(day);
+  });
+}
+function slotsForDoctor(
+  doctor: Doctor | undefined,
+  date: string,
+  appointments: Appointment[],
+  closedDates: { closed_date: string }[],
+  currentId?: string,
+) {
+  if (
+    !doctor ||
+    !date ||
+    closedDates.some((item) => item.closed_date === date) ||
+    !dayIsAvailable(doctor.available_days || "Sun-Fri", date)
+  )
+    return [];
+  const start = doctor.start_time || "09:00";
+  const end = doctor.end_time || "17:00";
+  const [sh, sm] = start.split(":").map(Number);
+  const [eh, em] = end.split(":").map(Number);
+  const booked = new Map<string, number>();
+  appointments
+    .filter(
+      (item) =>
+        item.id !== currentId &&
+        item.doctor_id === doctor.id &&
+        ["new", "confirmed"].includes(item.status) &&
+        (item.confirmed_date || item.preferred_date) === date,
+    )
+    .forEach((item) => {
+      const time = (item.confirmed_time || item.preferred_time || "").slice(
+        0,
+        5,
+      );
+      booked.set(time, (booked.get(time) || 0) + 1);
+    });
+  const result: string[] = [];
+  for (
+    let minute = sh * 60 + sm;
+    minute < eh * 60 + em;
+    minute += doctor.slot_minutes || 15
+  ) {
+    const value = `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+    if ((booked.get(value) || 0) < (doctor.max_patients_per_slot || 1))
+      result.push(value);
+  }
+  return result;
+}
+
+function notifyAppointment(
+  event: "confirmed" | "rescheduled" | "cancelled",
+  booking: Appointment,
+  clinic: ClinicSettings,
+  doctorName?: string,
+) {
+  void fetch("/api/notifications", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event,
+      booking: { ...booking, doctor_name: doctorName || null },
+      clinic,
+    }),
+  }).catch((notificationError) => {
+    console.error(
+      "[Email] Appointment notification request failed:",
+      notificationError,
+    );
+  });
+}
+
+export default function AdminDashboard() {
+  const [tab, setTab] = useState<Tab>("appointments");
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [specialties, setSpecialties] = useState<Specialty[]>([]);
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [closedDates, setClosedDates] = useState<
+    { closed_date: string; reason: string | null }[]
+  >([]);
+  const [clinic, setClinic] = useState<ClinicSettings>(emptyClinic);
+  const [settings, setSettings] = useState<SiteSettings>(emptySettings);
+  const [about, setAbout] = useState<AboutContent>(defaultAboutContent);
+  const [userEmail, setUserEmail] = useState("");
+  const [notice, setNotice] = useState<Notice>(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedAppointment, setSelectedAppointment] =
+    useState<Appointment | null>(null);
+  const [editingDoctor, setEditingDoctor] = useState<Partial<Doctor> | null>(
+    null,
+  );
+  const [editingSpecialty, setEditingSpecialty] =
+    useState<Partial<Specialty> | null>(null);
+  const [editingLocation, setEditingLocation] =
+    useState<Partial<Location> | null>(null);
+  const [appointmentSearch, setAppointmentSearch] = useState("");
+  const [appointmentStatus, setAppointmentStatus] = useState("all");
+  const [appointmentView, setAppointmentView] =
+    useState<AppointmentView>("today");
+  const [calendarMode, setCalendarMode] = useState<"day" | "week">("day");
+  const [calendarDate, setCalendarDate] = useState(localDate());
+  const flash = (type: "success" | "error", text: string) => {
+    setNotice({ type, text });
+    window.setTimeout(() => setNotice(null), 4500);
+  };
+  const loadData = async (quiet = false) => {
+    if (!quiet) setLoading(true);
+    const client = createSupabaseBrowserClient();
+    const [{ data: userData }, a, d, s, l, hero, c, closed] = await Promise.all(
+      [
+        client.auth.getUser(),
+        client
+          .from("appointments")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        client.from("doctors").select("*").order("display_order"),
+        client.from("specialties").select("*").order("display_order"),
+        client.from("locations").select("*"),
+        client.from("site_settings").select("*").limit(1).maybeSingle(),
+        client.from("clinic_settings").select("*").eq("id", 1).maybeSingle(),
+        client.from("closed_dates").select("*").order("closed_date"),
+      ],
+    );
+    if (
+      a.error ||
+      d.error ||
+      s.error ||
+      l.error ||
+      hero.error ||
+      c.error ||
+      closed.error
+    )
+      flash("error", "Some admin data could not be loaded.");
+    setUserEmail(userData.user?.email || "");
+    setAppointments((a.data || []) as Appointment[]);
+    setDoctors((d.data || []) as Doctor[]);
+    setSpecialties((s.data || []) as Specialty[]);
+    setLocations(
+      ((l.data || []) as Location[]).sort(
+        (x, y) => (x.display_order || 0) - (y.display_order || 0),
+      ),
+    );
+    setClosedDates(
+      (closed.data || []) as { closed_date: string; reason: string | null }[],
+    );
+    if (c.data) {
+      setClinic({ ...emptyClinic, ...c.data });
+      setAbout({
+        heading: c.data.about_heading || defaultAboutContent.heading,
+        paragraph: c.data.about_paragraph || defaultAboutContent.paragraph,
+        mission: c.data.about_mission || defaultAboutContent.mission,
+        vision: c.data.about_vision || defaultAboutContent.vision,
+        why_items: defaultAboutContent.why_items.map((fallback, index) => {
+          const item = Array.isArray(c.data.about_why_items)
+            ? (c.data.about_why_items[index] as Partial<AboutWhyItem> | undefined)
+            : undefined;
+          return {
+            title: item?.title || fallback.title,
+            description: item?.description || fallback.description,
+          };
+        }),
+        photo_url: c.data.about_photo_url || defaultAboutContent.photo_url,
+      });
+    }
+    if (hero.data) {
+      const h = hero.data as Record<string, string>;
+      setSettings({
+        ...emptySettings,
+        ...h,
+        stat_1_value: h.stat_1_value || h.stat1_value || "",
+        stat_1_label: h.stat_1_label || h.stat1_label || "",
+        stat_2_value: h.stat_2_value || h.stat2_value || "",
+        stat_2_label: h.stat_2_label || h.stat2_label || "",
+        stat_3_value: h.stat_3_value || h.stat3_value || "",
+        stat_3_label: h.stat_3_label || h.stat3_label || "",
+        stat_4_value: h.stat_4_value || h.stat4_value || "",
+        stat_4_label: h.stat_4_label || h.stat4_label || "",
+        features_heading: h.features_heading || "",
+        features_subtext: h.features_subtext || "",
+      });
+    }
+    setLoading(false);
+  };
+  useEffect(() => {
+    void loadData();
+    const timer = window.setInterval(() => void loadData(true), 30000);
+    const client = createSupabaseBrowserClient();
+    const channel = client
+      .channel("admin-appointments")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "appointments" },
+        (payload) => {
+          if (payload.eventType === "INSERT") {
+            flash("success", "New booking received.");
+            if (
+              typeof Notification !== "undefined" &&
+              Notification.permission === "granted"
+            )
+              new Notification("New Suvida Medix booking");
+            try {
+              const context = new AudioContext();
+              const oscillator = context.createOscillator();
+              oscillator.connect(context.destination);
+              oscillator.frequency.value = 880;
+              oscillator.start();
+              oscillator.stop(context.currentTime + 0.15);
+            } catch {}
+          }
+          void loadData(true);
+        },
+      )
+      .subscribe();
+    return () => {
+      window.clearInterval(timer);
+      void client.removeChannel(channel);
+    };
+  }, []);
+
+  const saveAppointment = async (
+    id: string,
+    payload: Partial<Appointment>,
+    success: string,
+  ) => {
+    const { error } = await createSupabaseBrowserClient()
+      .from("appointments")
+      .update(payload)
+      .eq("id", id);
+    if (error) {
+      flash("error", "Could not save this appointment.");
+      return false;
+    }
+    setAppointments((items) =>
+      items.map((item) => (item.id === id ? { ...item, ...payload } : item)),
+    );
+    setSelectedAppointment((item) =>
+      item?.id === id ? { ...item, ...payload } : item,
+    );
+    const previous = appointments.find((item) => item.id === id);
+    const updated = previous ? { ...previous, ...payload } : null;
+    if (
+      updated &&
+      payload.status &&
+      ["confirmed", "cancelled"].includes(payload.status)
+    ) {
+      const event =
+        payload.status === "cancelled"
+          ? "cancelled"
+          : previous?.status === "confirmed"
+            ? "rescheduled"
+            : "confirmed";
+      notifyAppointment(
+        event,
+        updated,
+        clinic,
+        doctors.find((doctor) => doctor.id === updated.doctor_id)?.name,
+      );
+    }
+    flash("success", success);
+    return true;
+  };
+  const updateStatus = async (appointment: Appointment, status: string) => {
+    if (
+      status === "cancelled" &&
+      !window.confirm(
+        "Cancel this appointment? You will need to provide a reason.",
+      )
+    )
+      return;
+    if (status === "cancelled") {
+      const reason = window.prompt("Cancellation reason:");
+      if (!reason?.trim())
+        return flash("error", "A cancellation reason is required.");
+      await saveAppointment(
+        appointment.id,
+        { status, cancel_reason: reason.trim() },
+        "Appointment cancelled.",
+      );
+    } else
+      await saveAppointment(
+        appointment.id,
+        { status, cancel_reason: null },
+        `Appointment marked ${status.replace("_", " ")}.`,
+      );
+  };
+  const saveDoctor = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (
+      !editingDoctor?.name ||
+      !editingDoctor.title ||
+      !editingDoctor.department
+    )
+      return flash("error", "Name, title, and department are required.");
+    const slug = (editingDoctor.slug || editingDoctor.name || "")
+      .toLowerCase()
+      .replace(/^dr\.?\s+/, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    const payload = {
+      name: editingDoctor.name,
+      title: editingDoctor.title,
+      department: editingDoctor.department,
+      description: editingDoctor.description || null,
+      photo_url: editingDoctor.photo_url || null,
+      display_order: Number(editingDoctor.display_order || doctors.length),
+      is_active: editingDoctor.is_active ?? true,
+      available_days: editingDoctor.available_days || "Sun-Fri",
+      start_time: editingDoctor.start_time || "09:00",
+      end_time: editingDoctor.end_time || "17:00",
+      slot_minutes: Number(editingDoctor.slot_minutes || 15),
+      max_patients_per_slot: Number(editingDoctor.max_patients_per_slot || 1),
+      slug: slug || null,
+      gender: editingDoctor.gender || null,
+      qualifications: editingDoctor.qualifications || null,
+      experience_years: Number(editingDoctor.experience_years || 0) || null,
+      nmc_number: editingDoctor.nmc_number || null,
+      languages: editingDoctor.languages || null,
+      about: editingDoctor.about || null,
+      education: editingDoctor.education || [],
+      expertise: editingDoctor.expertise || [],
+      consultation_fee: Number(editingDoctor.consultation_fee || 0) || null,
+      opd_note: editingDoctor.opd_note || null,
+      is_featured: editingDoctor.is_featured ?? false,
+      is_available: editingDoctor.is_available ?? true,
+    };
+    const client = createSupabaseBrowserClient();
+    const result = editingDoctor.id
+      ? await client.from("doctors").update(payload).eq("id", editingDoctor.id)
+      : await client.from("doctors").insert(payload);
+    if (result.error) flash("error", "Could not save doctor.");
+    else {
+      setEditingDoctor(null);
+      flash("success", "Doctor saved successfully.");
+      void loadData(true);
+    }
+  };
+  const uploadImage = async (file: File, folder: string) => {
+    const extension = file.name.split(".").pop() || "jpg";
+    const path = `${folder}/${crypto.randomUUID()}.${extension}`;
+    const client = createSupabaseBrowserClient();
+    const result = await client.storage
+      .from("images")
+      .upload(path, file, { upsert: false, contentType: file.type });
+    if (result.error) {
+      flash("error", "Image upload failed.");
+      return null;
+    }
+    return client.storage.from("images").getPublicUrl(path).data.publicUrl;
+  };
+  const toggleDoctor = async (doctor: Doctor) => {
+    const result = await createSupabaseBrowserClient()
+      .from("doctors")
+      .update({ is_active: !doctor.is_active })
+      .eq("id", doctor.id);
+    if (result.error) flash("error", "Could not update doctor visibility.");
+    else {
+      flash("success", `Doctor ${doctor.is_active ? "hidden" : "shown"}.`);
+      void loadData(true);
+    }
+  };
+  const saveSpecialty = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingSpecialty?.name)
+      return flash("error", "Specialty name is required.");
+    const payload = {
+      name: editingSpecialty.name,
+      subtitle: editingSpecialty.subtitle || null,
+      icon: editingSpecialty.icon || null,
+      display_order: Number(
+        editingSpecialty.display_order || specialties.length,
+      ),
+      image_url: editingSpecialty.image_url || null,
+    };
+    const client = createSupabaseBrowserClient();
+    const result = editingSpecialty.id
+      ? await client
+          .from("specialties")
+          .update(payload)
+          .eq("id", editingSpecialty.id)
+      : await client.from("specialties").insert(payload);
+    if (result.error) flash("error", "Could not save specialty.");
+    else {
+      setEditingSpecialty(null);
+      flash("success", "Specialty saved.");
+      void loadData(true);
+    }
+  };
+  const saveLocation = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingLocation?.name)
+      return flash("error", "Location name is required.");
+    const payload = {
+      name: editingLocation.name,
+      address: editingLocation.address || null,
+      hours: editingLocation.hours || null,
+      phone: editingLocation.phone || null,
+      email: editingLocation.email || null,
+    };
+    const client = createSupabaseBrowserClient();
+    const result = editingLocation.id
+      ? await client
+          .from("locations")
+          .update(payload)
+          .eq("id", editingLocation.id)
+      : await client.from("locations").insert(payload);
+    if (result.error) flash("error", "Could not save location.");
+    else {
+      setEditingLocation(null);
+      flash("success", "Location saved.");
+      void loadData(true);
+    }
+  };
+  const saveClinic = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const payload = {
+      clinic_name: clinic.clinic_name,
+      phone: clinic.phone,
+      whatsapp_number: clinic.whatsapp_number,
+      email: clinic.email,
+      address: clinic.address,
+      opening_hours: clinic.opening_hours,
+      facebook_url: clinic.facebook_url,
+      instagram_url: clinic.instagram_url,
+      tiktok_url: clinic.tiktok_url,
+      booking_open: clinic.booking_open,
+    };
+    const result = await createSupabaseBrowserClient()
+      .from("clinic_settings")
+      .upsert({ id: 1, ...payload });
+    if (result.error) flash("error", "Could not save clinic settings.");
+    else flash("success", "Clinic settings saved.");
+  };
+  const saveAbout = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const result = await createSupabaseBrowserClient()
+      .from("clinic_settings")
+      .upsert({
+        id: 1,
+        about_heading: about.heading,
+        about_paragraph: about.paragraph,
+        about_mission: about.mission,
+        about_vision: about.vision,
+        about_why_items: about.why_items,
+        about_photo_url: about.photo_url,
+      });
+    if (result.error) flash("error", "Could not save About Us content.");
+    else flash("success", "About Us content saved.");
+  };
+  const addClosedDate = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const date = String(form.get("closed_date") || "");
+    const reason = String(form.get("reason") || "").trim();
+    if (!date) return flash("error", "Choose a closed date.");
+    const result = await createSupabaseBrowserClient()
+      .from("closed_dates")
+      .insert({ closed_date: date, reason: reason || null });
+    if (result.error) flash("error", "Could not add closed date.");
+    else {
+      flash("success", "Closed date added.");
+      event.currentTarget.reset();
+      void loadData(true);
+    }
+  };
+  const deleteClosedDate = async (date: string) => {
+    if (!window.confirm(`Remove closed date ${date}?`)) return;
+    const result = await createSupabaseBrowserClient()
+      .from("closed_dates")
+      .delete()
+      .eq("closed_date", date);
+    if (result.error) flash("error", "Could not remove closed date.");
+    else {
+      flash("success", "Closed date removed.");
+      void loadData(true);
+    }
+  };
+  const remove = async (
+    table: "doctors" | "specialties",
+    id: string,
+    name: string,
+  ) => {
+    if (!window.confirm(`Delete ${name}?`)) return;
+    const result = await createSupabaseBrowserClient()
+      .from(table)
+      .delete()
+      .eq("id", id);
+    if (result.error) flash("error", `Could not delete ${name}.`);
+    else {
+      flash("success", `${name} deleted.`);
+      void loadData(true);
+    }
+  };
+  const move = async (
+    table: "doctors" | "specialties",
+    items: { id: string; display_order: number }[],
+    index: number,
+    direction: -1 | 1,
+  ) => {
+    const target = index + direction;
+    if (target < 0 || target >= items.length) return;
+    const current = items[index];
+    const other = items[target];
+    const client = createSupabaseBrowserClient();
+    const results = await Promise.all([
+      client
+        .from(table)
+        .update({ display_order: other.display_order })
+        .eq("id", current.id),
+      client
+        .from(table)
+        .update({ display_order: current.display_order })
+        .eq("id", other.id),
+    ]);
+    if (results.some((item) => item.error))
+      flash("error", "Could not reorder items.");
+    else {
+      flash("success", "Order updated.");
+      void loadData(true);
+    }
+  };
+  const saveHero = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const payload = {
+      hero_headline: settings.hero_headline,
+      hero_subtext: settings.hero_subtext,
+      stat1_value: settings.stat_1_value,
+      stat1_label: settings.stat_1_label,
+      stat2_value: settings.stat_2_value,
+      stat2_label: settings.stat_2_label,
+      stat3_value: settings.stat_3_value,
+      stat3_label: settings.stat_3_label,
+      stat4_value: settings.stat_4_value,
+      stat4_label: settings.stat_4_label,
+    };
+    const result = settings.id
+      ? await createSupabaseBrowserClient()
+          .from("site_settings")
+          .update(payload)
+          .eq("id", settings.id)
+      : await createSupabaseBrowserClient()
+          .from("site_settings")
+          .insert(payload);
+    if (result.error) flash("error", "Could not save hero settings.");
+    else flash("success", "Hero and stats saved.");
+  };
+  const saveFeatureContent = async () => {
+    const payload = {
+      features_heading: settings.features_heading,
+      features_subtext: settings.features_subtext,
+    };
+    const result = settings.id
+      ? await createSupabaseBrowserClient()
+          .from("site_settings")
+          .update(payload)
+          .eq("id", settings.id)
+      : await createSupabaseBrowserClient()
+          .from("site_settings")
+          .insert(payload);
+    if (result.error) flash("error", "Could not save feature section content.");
+    else flash("success", "Feature section content saved.");
+  };
+  const filteredAppointments = useMemo(() => {
+    const today = localDate();
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const query = appointmentSearch.toLowerCase();
+    return appointments.filter((item) => {
+      const date = item.confirmed_date || item.preferred_date;
+      const view =
+        appointmentView === "today"
+          ? date === today
+          : appointmentView === "upcoming"
+            ? date >= localDate(tomorrow)
+            : appointmentView === "new"
+              ? item.status === "new"
+              : true;
+      const filter =
+        appointmentStatus === "all" || item.status === appointmentStatus;
+      return (
+        view &&
+        filter &&
+        `${item.full_name} ${item.phone} ${item.booking_code || ""} ${item.specialty}`
+          .toLowerCase()
+          .includes(query)
+      );
+    });
+  }, [appointments, appointmentSearch, appointmentStatus, appointmentView]);
+  const newCount = appointments.filter((item) => item.status === "new").length;
+  const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
+    { id: "appointments", label: "Appointments", icon: CalendarDays },
+    { id: "doctors", label: "Doctors", icon: UsersRound },
+    { id: "hero", label: "Hero & Stats", icon: Sparkles },
+    { id: "features", label: "Feature Cards", icon: FileText },
+    { id: "specialties", label: "Specialties", icon: Stethoscope },
+    { id: "locations", label: "Locations", icon: MapPin },
+    { id: "settings", label: "Settings", icon: Settings },
+  ];
+  const logout = async () => {
+    await createSupabaseBrowserClient().auth.signOut();
+    window.location.href = "/admin/login";
+  };
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-slate-200 bg-white p-5 lg:flex">
+        <div className="px-3 py-4">
+          <Image
+            src="/images/logo.png"
+            alt="Suvida Medix logo"
+            width={220}
+            height={80}
+            className="h-12 w-auto object-contain"
+          />
+          <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[.2em] text-slate-400">
+            Admin Console
+          </span>
+        </div>
+        <nav className="mt-7 space-y-1">
+          {tabs.map((item) => (
+            <TabButton
+              key={item.id}
+              item={item}
+              active={tab === item.id}
+              onClick={() => setTab(item.id)}
+              badge={item.id === "appointments" ? newCount : 0}
+            />
+          ))}
+        </nav>
+        <div className="mt-auto border-t border-slate-100 pt-4">
+          <p className="truncate px-3 text-xs text-slate-400">{userEmail}</p>
+          <button
+            onClick={logout}
+            className="mt-3 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold text-slate-600 hover:bg-slate-50"
+          >
+            <LogOut className="h-4 w-4" />
+            Log out
+          </button>
+        </div>
+      </aside>
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/90 px-5 py-4 backdrop-blur lg:px-10">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[.18em] text-teal-600">
+              Suvida Medix
+            </p>
+            <h1 className="mt-1 text-xl font-bold text-slate-950">
+              {tabs.find((item) => item.id === tab)?.label}
+            </h1>
+          </div>
+          <button
+            onClick={logout}
+            className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 lg:hidden"
+          >
+            Log out
+          </button>
+        </header>
+        <main className="mx-auto max-w-7xl p-5 pb-28 lg:p-10 lg:pb-10">
+          {notice && (
+            <div
+              role="status"
+              className={`mb-6 rounded-xl border px-4 py-3 text-sm ${notice.type === "success" ? "border-teal-200 bg-teal-50 text-teal-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}
+            >
+              {notice.text}
+            </div>
+          )}
+          {loading ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+              Loading admin data...
+            </div>
+          ) : (
+            <>
+              {tab === "appointments" && (
+                <Appointments
+                  appointments={filteredAppointments}
+                  all={appointments}
+                  doctors={doctors}
+                  closedDates={closedDates}
+                  selected={selectedAppointment}
+                  setSelected={setSelectedAppointment}
+                  view={appointmentView}
+                  setView={setAppointmentView}
+                  search={appointmentSearch}
+                  setSearch={setAppointmentSearch}
+                  status={appointmentStatus}
+                  setStatus={setAppointmentStatus}
+                  newCount={newCount}
+                  update={updateStatus}
+                  save={saveAppointment}
+                  calendarMode={calendarMode}
+                  setCalendarMode={setCalendarMode}
+                  calendarDate={calendarDate}
+                  setCalendarDate={setCalendarDate}
+                  clinic={clinic}
+                />
+              )}
+              {tab === "doctors" && (
+                <Doctors
+                  doctors={doctors}
+                  specialties={specialties}
+                  editing={editingDoctor}
+                  setEditing={setEditingDoctor}
+                  save={saveDoctor}
+                  toggle={toggleDoctor}
+                  remove={remove}
+                  move={move}
+                  upload={uploadImage}
+                />
+              )}
+              {tab === "hero" && (
+                <HeroSettings
+                  settings={settings}
+                  setSettings={setSettings}
+                  save={saveHero}
+                />
+              )}
+              {tab === "features" && (
+                <FeatureCardsAdmin
+                  upload={uploadImage}
+                  heading={settings.features_heading}
+                  subtext={settings.features_subtext}
+                  setHeading={(value) =>
+                    setSettings({ ...settings, features_heading: value })
+                  }
+                  setSubtext={(value) =>
+                    setSettings({ ...settings, features_subtext: value })
+                  }
+                  saveContent={saveFeatureContent}
+                />
+              )}
+              {tab === "specialties" && (
+                <Specialties
+                  items={specialties}
+                  editing={editingSpecialty}
+                  setEditing={setEditingSpecialty}
+                  save={saveSpecialty}
+                  remove={remove}
+                  move={move}
+                  upload={uploadImage}
+                />
+              )}
+              {tab === "locations" && (
+                <Locations
+                  items={locations}
+                  editing={editingLocation}
+                  setEditing={setEditingLocation}
+                  save={saveLocation}
+                />
+              )}
+              {tab === "settings" && (
+                <SettingsSection
+                  clinic={clinic}
+                  setClinic={setClinic}
+                  save={saveClinic}
+                  about={about}
+                  setAbout={setAbout}
+                  saveAbout={saveAbout}
+                  upload={uploadImage}
+                  closedDates={closedDates}
+                  add={addClosedDate}
+                  remove={deleteClosedDate}
+                />
+              )}
+            </>
+          )}
+        </main>
+      </div>
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-slate-200 bg-white/95 px-1 py-2 backdrop-blur lg:hidden">
+        {tabs.map((item) => (
+          <TabButton
+            key={item.id}
+            item={item}
+            active={tab === item.id}
+            onClick={() => setTab(item.id)}
+            badge={item.id === "appointments" ? newCount : 0}
+            mobile
+          />
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+function TabButton({
+  item,
+  active,
+  onClick,
+  badge = 0,
+  mobile = false,
+}: {
+  item: { label: string; icon: LucideIcon };
+  active: boolean;
+  onClick: () => void;
+  badge?: number;
+  mobile?: boolean;
+}) {
+  const Icon = item.icon;
+  return (
+    <button
+      onClick={onClick}
+      className={`relative flex items-center ${mobile ? "flex-col gap-1 px-1 py-1 text-[10px]" : "gap-3 rounded-xl px-3 py-3 text-sm"} font-semibold transition ${active ? "bg-teal-50 text-teal-700" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
+    >
+      <Icon className={mobile ? "h-4 w-4" : "h-5 w-5"} />
+      {item.label}
+      {badge > 0 && (
+        <span className="absolute right-1 top-0 min-w-4 rounded-full bg-rose-600 px-1 text-center text-[9px] leading-4 text-white">
+          {badge}
+        </span>
+      )}
+    </button>
+  );
+}
+function Card({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ${className}`}
+    >
+      {children}
+    </section>
+  );
+}
+function SectionTitle({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+      <div>
+        <h2 className="text-lg font-bold text-slate-950">{title}</h2>
+        {description && (
+          <p className="mt-1 text-sm text-slate-500">{description}</p>
+        )}
+      </div>
+      {action}
+    </div>
+  );
+}
+function TextInput({
+  label,
+  value,
+  onChange,
+  type = "text",
+  placeholder = "",
+}: {
+  label: string;
+  value: string | number | null | undefined;
+  onChange: (value: string) => void;
+  type?: string;
+  placeholder?: string;
+}) {
+  return (
+    <label className="block text-xs font-semibold text-slate-500">
+      {label}
+      <input
+        type={type}
+        value={value ?? ""}
+        placeholder={placeholder}
+        onChange={(event) => onChange(event.target.value)}
+        className={inputClass}
+      />
+    </label>
+  );
+}
+function TextArea({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string | null | undefined;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="block text-xs font-semibold text-slate-500">
+      {label}
+      <textarea
+        value={value ?? ""}
+        onChange={(event) => onChange(event.target.value)}
+        rows={3}
+        className={inputClass}
+      />
+    </label>
+  );
+}
+function ActionButtons({
+  onEdit,
+  onDelete,
+}: {
+  onEdit: () => void;
+  onDelete?: () => void;
+}) {
+  return (
+    <div className="flex gap-2">
+      <button
+        onClick={onEdit}
+        className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50"
+      >
+        Edit
+      </button>
+      {onDelete && (
+        <button
+          onClick={onDelete}
+          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+        >
+          <Trash2 className="h-3 w-3" />
+          Delete
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Appointments({
+  appointments,
+  all,
+  doctors,
+  closedDates,
+  selected,
+  setSelected,
+  view,
+  setView,
+  search,
+  setSearch,
+  status,
+  setStatus,
+  newCount,
+  update,
+  save,
+  calendarMode,
+  setCalendarMode,
+  calendarDate,
+  setCalendarDate,
+  clinic,
+}: {
+  appointments: Appointment[];
+  all: Appointment[];
+  doctors: Doctor[];
+  closedDates: { closed_date: string; reason: string | null }[];
+  selected: Appointment | null;
+  setSelected: (value: Appointment | null) => void;
+  view: AppointmentView;
+  setView: (value: AppointmentView) => void;
+  search: string;
+  setSearch: (value: string) => void;
+  status: string;
+  setStatus: (value: string) => void;
+  newCount: number;
+  update: (appointment: Appointment, status: string) => void;
+  save: (
+    id: string,
+    payload: Partial<Appointment>,
+    success: string,
+  ) => Promise<boolean>;
+  calendarMode: "day" | "week";
+  setCalendarMode: (value: "day" | "week") => void;
+  calendarDate: string;
+  setCalendarDate: (value: string) => void;
+  clinic: ClinicSettings;
+}) {
+  const [doctorFilter, setDoctorFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("");
+  const shownAppointments = appointments.filter(
+    (item) =>
+      (doctorFilter === "all" || item.doctor_id === doctorFilter) &&
+      (!dateFilter ||
+        (item.confirmed_date || item.preferred_date) === dateFilter),
+  );
+  const tabs: { id: AppointmentView; label: string; count: number }[] = [
+    {
+      id: "today",
+      label: "Today",
+      count: all.filter(
+        (item) => (item.confirmed_date || item.preferred_date) === localDate(),
+      ).length,
+    },
+    {
+      id: "upcoming",
+      label: "Upcoming",
+      count: all.filter(
+        (item) => (item.confirmed_date || item.preferred_date) >= localDate(),
+      ).length,
+    },
+    { id: "new", label: "New (pending)", count: newCount },
+    { id: "all", label: "All", count: all.length },
+  ];
+  const exportCsv = () => {
+    const header = [
+      "Booking ID",
+      "Name",
+      "Phone",
+      "Email",
+      "Specialty",
+      "Doctor",
+      "Requested date",
+      "Requested time",
+      "Status",
+      "Notes",
+    ];
+    const rows = shownAppointments.map((item) => [
+      item.booking_code || "",
+      item.full_name,
+      item.phone,
+      item.email || "",
+      item.specialty,
+      doctors.find((d) => d.id === item.doctor_id)?.name || "",
+      item.preferred_date,
+      timeLabel(item.preferred_time),
+      item.status,
+      item.notes || "",
+    ]);
+    const csv = [header, ...rows]
+      .map((row) =>
+        row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(","),
+      )
+      .join("\n");
+    const url = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `suvida-appointments-${localDate()}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {tabs.map((item) => (
+          <button
+            key={item.id}
+            onClick={() => setView(item.id)}
+            className={`rounded-2xl border p-4 text-left ${view === item.id ? "border-teal-300 bg-teal-50" : "border-slate-200 bg-white"}`}
+          >
+            <p className="text-xs font-semibold text-slate-500">{item.label}</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">
+              {item.count}
+            </p>
+          </button>
+        ))}
+      </div>
+      <Card>
+        <div className="mb-5 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+          <div>
+            <h2 className="text-lg font-bold text-slate-950">Appointments</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Click a booking to review, confirm, reschedule, or contact the
+              patient.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={exportCsv}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-xs font-bold"
+            >
+              <Download className="h-4 w-4" />
+              Export CSV
+            </button>
+            <button
+              onClick={() => {
+                if (
+                  typeof Notification !== "undefined" &&
+                  Notification.permission === "default"
+                )
+                  void Notification.requestPermission();
+              }}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-xs font-bold"
+            >
+              <Bell className="h-4 w-4" />
+              Enable alerts
+            </button>
+          </div>
+        </div>
+        <div className="mb-5 grid gap-3 md:grid-cols-4">
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search name, phone or Booking ID"
+            className={inputClass.replace("mt-1.5 ", "")}
+          />
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+            className={inputClass.replace("mt-1.5 ", "")}
+          >
+            <option value="all">All statuses</option>
+            {statusOptions.map((value) => (
+              <option key={value} value={value}>
+                {value.replace("_", " ")}
+              </option>
+            ))}
+          </select>
+          <select
+            value={doctorFilter}
+            onChange={(event) => setDoctorFilter(event.target.value)}
+            className={inputClass.replace("mt-1.5 ", "")}
+          >
+            <option value="all">All doctors</option>
+            {doctors.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          <input
+            type="date"
+            value={dateFilter}
+            onChange={(event) => setDateFilter(event.target.value)}
+            className={inputClass.replace("mt-1.5 ", "")}
+          />
+        </div>
+        <div className="space-y-3">
+          {shownAppointments.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setSelected(item)}
+              className={`w-full rounded-xl border p-4 text-left transition hover:border-teal-300 ${selected?.id === item.id ? "border-teal-400 bg-teal-50/40" : "border-slate-100 bg-slate-50"}`}
+            >
+              <div className="flex flex-col justify-between gap-2 md:flex-row">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-bold text-slate-900">
+                      {item.full_name}
+                    </h3>
+                    <span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      {item.status.replace("_", " ")}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm text-slate-500">
+                    {item.booking_code || "No booking ID"} / {item.specialty}
+                  </p>
+                </div>
+                <div className="text-left text-xs font-semibold text-slate-600 md:text-right">
+                  <p>{dateLabel(item.confirmed_date || item.preferred_date)}</p>
+                  <p>{timeLabel(item.confirmed_time || item.preferred_time)}</p>
+                </div>
+              </div>
+            </button>
+          ))}
+          {shownAppointments.length === 0 && (
+            <p className="py-8 text-center text-sm text-slate-400">
+              No appointments match this filter.
+            </p>
+          )}
+        </div>
+      </Card>
+      <CalendarView
+        appointments={all}
+        doctors={doctors}
+        mode={calendarMode}
+        setMode={setCalendarMode}
+        date={calendarDate}
+        setDate={setCalendarDate}
+      />
+      {selected && (
+        <AppointmentPanel
+          appointment={selected}
+          doctors={doctors}
+          appointments={all}
+          closedDates={closedDates}
+          clinic={clinic}
+          close={() => setSelected(null)}
+          update={update}
+          save={save}
+        />
+      )}
+    </div>
+  );
+}
+
+function AppointmentPanel({
+  appointment,
+  doctors,
+  appointments,
+  closedDates,
+  clinic,
+  close,
+  update,
+  save,
+}: {
+  appointment: Appointment;
+  doctors: Doctor[];
+  appointments: Appointment[];
+  closedDates: { closed_date: string; reason: string | null }[];
+  clinic: ClinicSettings;
+  close: () => void;
+  update: (appointment: Appointment, status: string) => void;
+  save: (
+    id: string,
+    payload: Partial<Appointment>,
+    success: string,
+  ) => Promise<boolean>;
+}) {
+  const [doctorId, setDoctorId] = useState(appointment.doctor_id || "");
+  const [date, setDate] = useState(
+    appointment.confirmed_date || appointment.preferred_date,
+  );
+  const [time, setTime] = useState(
+    appointment.confirmed_time?.slice(0, 5) ||
+      appointment.preferred_time?.slice(0, 5) ||
+      "",
+  );
+  const [notes, setNotes] = useState(appointment.admin_notes || "");
+  const doctor = doctors.find((item) => item.id === doctorId);
+  const slots = slotsForDoctor(
+    doctor,
+    date,
+    appointments,
+    closedDates,
+    appointment.id,
+  );
+  const whatsapp = (clinic.whatsapp_number || appointment.phone).replace(
+    /\D/g,
+    "",
+  );
+  const message = encodeURIComponent(
+    `Namaste ${appointment.full_name}, your appointment at Suvida Medix with ${doctor?.name || "our doctor"} is ${appointment.status === "cancelled" ? `cancelled. Reason: ${appointment.cancel_reason || "Please contact the clinic"}` : `confirmed for ${dateLabel(date)} at ${timeLabel(time)}. Booking ID: ${appointment.booking_code || "pending"}.`}\n\nनमस्ते ${appointment.full_name}, Suvida Medix मा तपाईंको भेट ${doctor?.name || "डाक्टर"} सँग ${appointment.status === "cancelled" ? "रद्द गरिएको छ" : `${dateLabel(date)} ${timeLabel(time)} मा निश्चित गरिएको छ`}। Booking ID: ${appointment.booking_code || "pending"}।`,
+  );
+  const saveBooking = async () => {
+    if (!doctorId || !date || !time) return;
+    await save(
+      appointment.id,
+      {
+        doctor_id: doctorId,
+        confirmed_date: date,
+        confirmed_time: time,
+        status: "confirmed",
+        admin_notes: notes || null,
+      },
+      "Appointment confirmed and saved.",
+    );
+  };
+  const saveReschedule = async () => {
+    if (!date || !time) return;
+    await save(
+      appointment.id,
+      {
+        confirmed_date: date,
+        confirmed_time: time,
+        status: "confirmed",
+        admin_notes: notes || null,
+      },
+      "Appointment rescheduled.",
+    );
+  };
+  const saveNotes = async () => {
+    await save(
+      appointment.id,
+      { admin_notes: notes || null },
+      "Internal notes saved.",
+    );
+  };
+  return (
+    <div
+      className="fixed inset-0 z-40 flex justify-end bg-slate-950/30"
+      onClick={close}
+    >
+      <aside
+        className="h-full w-full max-w-xl overflow-y-auto bg-white p-6 shadow-2xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-teal-600">
+              Booking details
+            </p>
+            <h2 className="mt-1 text-2xl font-bold text-slate-950">
+              {appointment.full_name}
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              {appointment.booking_code || "No Booking ID"}
+            </p>
+          </div>
+          <button
+            onClick={close}
+            className="rounded-full p-2 hover:bg-slate-100"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="mt-6 grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm">
+          <p>
+            <strong>Phone:</strong>{" "}
+            <a className="text-teal-700" href={`tel:${appointment.phone}`}>
+              {appointment.phone}
+            </a>
+          </p>
+          {appointment.email && (
+            <p>
+              <strong>Email:</strong> {appointment.email}
+            </p>
+          )}
+          <p>
+            <strong>Specialty:</strong> {appointment.specialty}
+          </p>
+          <p>
+            <strong>Requested:</strong> {dateLabel(appointment.preferred_date)}{" "}
+            at {timeLabel(appointment.preferred_time)}
+          </p>
+          <p>
+            <strong>Status:</strong>{" "}
+            <span className="capitalize">
+              {appointment.status.replace("_", " ")}
+            </span>
+          </p>
+          {appointment.notes && (
+            <p>
+              <strong>Patient notes:</strong> {appointment.notes}
+            </p>
+          )}
+        </div>
+        <div className="mt-6 space-y-4">
+          <h3 className="font-bold text-slate-950">Confirm or reschedule</h3>
+          <label className="block text-xs font-semibold text-slate-500">
+            Doctor
+            <select
+              value={doctorId}
+              onChange={(event) => {
+                setDoctorId(event.target.value);
+                setTime("");
+              }}
+              className={inputClass}
+            >
+              <option value="">Choose doctor</option>
+              {doctors
+                .filter(
+                  (item) =>
+                    item.is_active &&
+                    (item.department ?? "").toLowerCase() ===
+                      (appointment.specialty ?? "").toLowerCase(),
+                )
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-semibold text-slate-500">
+              Date
+              <input
+                type="date"
+                min={localDate()}
+                value={date}
+                onChange={(event) => {
+                  setDate(event.target.value);
+                  setTime("");
+                }}
+                className={inputClass}
+              />
+            </label>
+            <label className="block text-xs font-semibold text-slate-500">
+              Free time
+              <select
+                value={time}
+                onChange={(event) => setTime(event.target.value)}
+                className={inputClass}
+              >
+                <option value="">Choose time</option>
+                {slots.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <TextArea label="Internal notes" value={notes} onChange={setNotes} />
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={saveBooking}
+              disabled={!doctorId || !time}
+              className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50"
+            >
+              <Check className="h-4 w-4" />
+              Confirm
+            </button>
+            <button
+              onClick={saveReschedule}
+              disabled={!time}
+              className="rounded-full border border-slate-300 px-4 py-2.5 text-xs font-bold disabled:opacity-50"
+            >
+              Reschedule
+            </button>
+            <button
+              onClick={saveNotes}
+              className="rounded-full border border-slate-300 px-4 py-2.5 text-xs font-bold"
+            >
+              Save notes
+            </button>
+          </div>
+        </div>
+        <div className="mt-6 flex flex-wrap gap-2 border-t border-slate-100 pt-6">
+          <button
+            onClick={() => update(appointment, "completed")}
+            className="rounded-full bg-slate-900 px-4 py-2.5 text-xs font-bold text-white"
+          >
+            Mark completed
+          </button>
+          <button
+            onClick={() => update(appointment, "no_show")}
+            className="rounded-full border border-slate-300 px-4 py-2.5 text-xs font-bold"
+          >
+            No-show
+          </button>
+          <button
+            onClick={() => update(appointment, "cancelled")}
+            className="rounded-full border border-rose-200 px-4 py-2.5 text-xs font-bold text-rose-700"
+          >
+            Cancel
+          </button>
+        </div>
+        {["confirmed", "cancelled"].includes(appointment.status) && (
+          <div className="mt-6 flex flex-wrap gap-2">
+            <a
+              href={`https://wa.me/${whatsapp}?text=${message}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-full bg-green-500 px-4 py-2.5 text-xs font-bold text-white"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Send on WhatsApp
+            </a>
+            <a
+              href={`tel:${appointment.phone}`}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-4 py-2.5 text-xs font-bold"
+            >
+              <Phone className="h-4 w-4" />
+              Call
+            </a>
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+function CalendarView({
+  appointments,
+  doctors,
+  mode,
+  setMode,
+  date,
+  setDate,
+}: {
+  appointments: Appointment[];
+  doctors: Doctor[];
+  mode: "day" | "week";
+  setMode: (value: "day" | "week") => void;
+  date: string;
+  setDate: (value: string) => void;
+}) {
+  const dates = Array.from({ length: mode === "day" ? 1 : 7 }, (_, index) => {
+    const value = new Date(`${date}T12:00:00`);
+    value.setDate(value.getDate() + index);
+    return localDate(value);
+  });
+  const confirmed = appointments.filter(
+    (item) =>
+      item.status === "confirmed" && dates.includes(item.confirmed_date || ""),
+  );
+  return (
+    <Card>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-950">
+            Confirmed calendar
+          </h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Appointments grouped by doctor.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setMode("day")}
+            className={`rounded-full px-3 py-1.5 text-xs font-bold ${mode === "day" ? "bg-slate-900 text-white" : "border border-slate-200"}`}
+          >
+            Day
+          </button>
+          <button
+            onClick={() => setMode("week")}
+            className={`rounded-full px-3 py-1.5 text-xs font-bold ${mode === "week" ? "bg-slate-900 text-white" : "border border-slate-200"}`}
+          >
+            Week
+          </button>
+          <input
+            type="date"
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+            className="rounded-full border border-slate-200 px-3 py-1.5 text-xs"
+          />
+        </div>
+      </div>
+      <div className="mt-5 grid gap-3 md:grid-cols-2">
+        {doctors.map((doctor) => (
+          <div
+            key={doctor.id}
+            className="rounded-xl border border-slate-100 p-4"
+          >
+            <p className="font-bold text-slate-900">{doctor.name}</p>
+            {dates.map((day) => (
+              <div key={day} className="mt-2 border-t border-slate-100 pt-2">
+                <p className="text-[11px] font-bold uppercase text-slate-400">
+                  {dateLabel(day)}
+                </p>
+                {confirmed
+                  .filter(
+                    (item) =>
+                      item.doctor_id === doctor.id &&
+                      (item.confirmed_date || "") === day,
+                  )
+                  .map((item) => (
+                    <p key={item.id} className="mt-1 text-xs text-slate-700">
+                      {timeLabel(item.confirmed_time)} / {item.full_name}
+                    </p>
+                  ))}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function Doctors({
+  doctors,
+  specialties,
+  editing,
+  setEditing,
+  save,
+  toggle,
+  remove,
+  move,
+  upload,
+}: {
+  doctors: Doctor[];
+  specialties: Specialty[];
+  editing: Partial<Doctor> | null;
+  setEditing: (value: Partial<Doctor> | null) => void;
+  save: (event: FormEvent<HTMLFormElement>) => void;
+  toggle: (doctor: Doctor) => void;
+  remove: (table: "doctors" | "specialties", id: string, name: string) => void;
+  move: (
+    table: "doctors" | "specialties",
+    items: { id: string; display_order: number }[],
+    index: number,
+    direction: -1 | 1,
+  ) => void;
+  upload: (file: File, folder: string) => Promise<string | null>;
+}) {
+  return (
+    <Card>
+      <SectionTitle
+        title="Doctors"
+        description="Manage doctors and their appointment availability."
+        action={
+          <button
+            onClick={() => setEditing(emptyDoctor())}
+            className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add doctor
+          </button>
+        }
+      />
+      {editing && (
+        <form
+          onSubmit={save}
+          className="mb-5 grid gap-4 rounded-xl border border-teal-100 bg-teal-50/50 p-4 md:grid-cols-2"
+        >
+          <TextInput
+            label="Name"
+            value={editing.name}
+            onChange={(value) => setEditing({ ...editing, name: value })}
+          />
+          <TextInput
+            label="Title"
+            value={editing.title}
+            onChange={(value) => setEditing({ ...editing, title: value })}
+          />
+          <label className="block text-xs font-semibold text-slate-500">
+            Department <span className="text-rose-500">*</span>
+            <select
+              required
+              value={editing.department ?? ""}
+              onChange={(event) =>
+                setEditing({ ...editing, department: event.target.value })
+              }
+              className={inputClass}
+            >
+              <option value="">Choose a specialty</option>
+              {specialties
+                .filter((item) => item.name?.trim())
+                .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+                .map((item) => (
+                  <option key={item.id} value={item.name}>
+                    {item.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <TextInput
+            label="Display order"
+            type="number"
+            value={editing.display_order}
+            onChange={(value) =>
+              setEditing({ ...editing, display_order: Number(value) })
+            }
+          />
+          <TextInput
+            label="Gender"
+            value={editing.gender}
+            onChange={(value) => setEditing({ ...editing, gender: value })}
+          />
+          <TextInput
+            label="Profile slug"
+            value={editing.slug}
+            placeholder="auto-generated-from-name"
+            onChange={(value) => setEditing({ ...editing, slug: value })}
+          />
+          <TextInput
+            label="Qualifications"
+            value={editing.qualifications}
+            placeholder="MBBS, MD (Internal Medicine)"
+            onChange={(value) =>
+              setEditing({ ...editing, qualifications: value })
+            }
+          />
+          <TextInput
+            label="Experience (years)"
+            type="number"
+            value={editing.experience_years}
+            onChange={(value) =>
+              setEditing({ ...editing, experience_years: Number(value) })
+            }
+          />
+          <TextInput
+            label="NMC registration number"
+            value={editing.nmc_number}
+            onChange={(value) => setEditing({ ...editing, nmc_number: value })}
+          />
+          <TextInput
+            label="Languages"
+            value={editing.languages}
+            placeholder="Nepali, English, Hindi"
+            onChange={(value) => setEditing({ ...editing, languages: value })}
+          />
+          <TextArea
+            label="Description"
+            value={editing.description}
+            onChange={(value) => setEditing({ ...editing, description: value })}
+          />
+          <TextArea
+            label="About / long bio"
+            value={editing.about}
+            onChange={(value) => setEditing({ ...editing, about: value })}
+          />
+          <div>
+            <TextInput
+              label="Photo URL"
+              value={editing.photo_url}
+              onChange={(value) => setEditing({ ...editing, photo_url: value })}
+            />
+            <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-teal-700">
+              <Upload className="h-4 w-4" />
+              Upload photo
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (file) {
+                    if (file.size > 2 * 1024 * 1024) {
+                      window.alert(
+                        "Please choose a square image smaller than 2MB.",
+                      );
+                      return;
+                    }
+                    const url = await upload(file, "doctors");
+                    if (url) setEditing({ ...editing, photo_url: url });
+                  }
+                }}
+              />
+            </label>
+            {editing.photo_url && (
+              <div className="relative mt-3 h-32 w-32 overflow-hidden rounded-xl bg-slate-100">
+                <Image
+                  src={editing.photo_url}
+                  alt="Doctor preview"
+                  fill
+                  className="object-cover"
+                  sizes="128px"
+                />
+              </div>
+            )}
+            {editing.photo_url && (
+              <button
+                type="button"
+                onClick={() => setEditing({ ...editing, photo_url: "" })}
+                className="mt-2 text-xs font-semibold text-rose-600"
+              >
+                Remove photo
+              </button>
+            )}
+          </div>
+          <TextInput
+            label="Working days e.g. Sun-Fri"
+            value={editing.available_days}
+            onChange={(value) =>
+              setEditing({ ...editing, available_days: value })
+            }
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <TextInput
+              label="Start time"
+              type="time"
+              value={editing.start_time}
+              onChange={(value) =>
+                setEditing({ ...editing, start_time: value })
+              }
+            />
+            <TextInput
+              label="End time"
+              type="time"
+              value={editing.end_time}
+              onChange={(value) => setEditing({ ...editing, end_time: value })}
+            />
+          </div>
+          <TextInput
+            label="Slot length (minutes)"
+            type="number"
+            value={editing.slot_minutes}
+            onChange={(value) =>
+              setEditing({ ...editing, slot_minutes: Number(value) })
+            }
+          />
+          <TextInput
+            label="Max patients per slot"
+            type="number"
+            value={editing.max_patients_per_slot}
+            onChange={(value) =>
+              setEditing({ ...editing, max_patients_per_slot: Number(value) })
+            }
+          />
+          <TextInput
+            label="Consultation fee (NPR)"
+            type="number"
+            value={editing.consultation_fee}
+            onChange={(value) =>
+              setEditing({ ...editing, consultation_fee: Number(value) })
+            }
+          />
+          <TextInput
+            label="OPD note"
+            value={editing.opd_note}
+            placeholder="Sun-Fri, 9 AM - 1 PM"
+            onChange={(value) => setEditing({ ...editing, opd_note: value })}
+          />
+          <div className="rounded-xl border border-slate-200 bg-white p-3 md:col-span-2">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-slate-500">
+                Education
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setEditing({
+                    ...editing,
+                    education: [
+                      ...(editing.education || []),
+                      { degree: "", institute: "", year: "" },
+                    ],
+                  })
+                }
+                className="text-xs font-bold text-teal-700"
+              >
+                <Plus className="mr-1 inline h-3.5 w-3.5" /> Add education
+              </button>
+            </div>
+            <div className="mt-3 space-y-2">
+              {(editing.education || []).map((item, index) => (
+                <div
+                  key={index}
+                  className="grid gap-2 md:grid-cols-[1fr_1fr_100px_auto]"
+                >
+                  <input
+                    value={item.degree}
+                    placeholder="Degree"
+                    onChange={(event) => {
+                      const next = [...(editing.education || [])];
+                      next[index] = {
+                        ...next[index],
+                        degree: event.target.value,
+                      };
+                      setEditing({ ...editing, education: next });
+                    }}
+                    className={inputClass.replace("mt-1.5 ", "")}
+                  />
+                  <input
+                    value={item.institute}
+                    placeholder="Institute"
+                    onChange={(event) => {
+                      const next = [...(editing.education || [])];
+                      next[index] = {
+                        ...next[index],
+                        institute: event.target.value,
+                      };
+                      setEditing({ ...editing, education: next });
+                    }}
+                    className={inputClass.replace("mt-1.5 ", "")}
+                  />
+                  <input
+                    value={item.year}
+                    placeholder="Year"
+                    onChange={(event) => {
+                      const next = [...(editing.education || [])];
+                      next[index] = {
+                        ...next[index],
+                        year: event.target.value,
+                      };
+                      setEditing({ ...editing, education: next });
+                    }}
+                    className={inputClass.replace("mt-1.5 ", "")}
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditing({
+                        ...editing,
+                        education: (editing.education || []).filter(
+                          (_, itemIndex) => itemIndex !== index,
+                        ),
+                      })
+                    }
+                    className="rounded-xl border border-rose-100 px-3 text-xs font-bold text-rose-600"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3 md:col-span-2">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-slate-500">
+                Areas of expertise
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setEditing({
+                    ...editing,
+                    expertise: [...(editing.expertise || []), ""],
+                  })
+                }
+                className="text-xs font-bold text-teal-700"
+              >
+                <Plus className="mr-1 inline h-3.5 w-3.5" /> Add expertise
+              </button>
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {(editing.expertise || []).map((item, index) => (
+                <div key={index} className="flex gap-2">
+                  <input
+                    value={item}
+                    placeholder="Condition or treatment"
+                    onChange={(event) => {
+                      const next = [...(editing.expertise || [])];
+                      next[index] = event.target.value;
+                      setEditing({ ...editing, expertise: next });
+                    }}
+                    className={inputClass.replace("mt-1.5 ", "")}
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditing({
+                        ...editing,
+                        expertise: (editing.expertise || []).filter(
+                          (_, itemIndex) => itemIndex !== index,
+                        ),
+                      })
+                    }
+                    className="rounded-xl border border-rose-100 px-3 text-xs font-bold text-rose-600"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={editing.is_active ?? true}
+              onChange={(event) =>
+                setEditing({ ...editing, is_active: event.target.checked })
+              }
+            />
+            <span className="text-xs font-semibold">Visible on website</span>
+          </div>
+          <label className="flex items-center gap-2 text-xs font-semibold">
+            <input
+              type="checkbox"
+              checked={editing.is_featured ?? false}
+              onChange={(event) =>
+                setEditing({ ...editing, is_featured: event.target.checked })
+              }
+            />
+            Featured doctor
+          </label>
+          <label className="flex items-center gap-2 text-xs font-semibold">
+            <input
+              type="checkbox"
+              checked={editing.is_available ?? true}
+              onChange={(event) =>
+                setEditing({ ...editing, is_available: event.target.checked })
+              }
+            />
+            Available for booking
+          </label>
+          <div className="flex gap-3 md:col-span-2">
+            <button
+              type="submit"
+              className="rounded-full bg-teal-600 px-5 py-2.5 text-xs font-bold text-white"
+            >
+              Save doctor
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing(null)}
+              className="rounded-full border border-slate-200 px-5 py-2.5 text-xs font-bold"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+      <div className="space-y-3">
+        {doctors.map((doctor, index) => (
+          <div
+            key={doctor.id}
+            className="flex flex-col gap-3 rounded-xl border border-slate-100 p-4 sm:flex-row sm:items-center"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="font-bold text-slate-900">{doctor.name}</p>
+              <p className="text-xs text-slate-500">
+                {doctor.title} / {doctor.department}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                {doctor.available_days} / {doctor.start_time}-{doctor.end_time}{" "}
+                / {doctor.slot_minutes} min / {doctor.max_patients_per_slot}{" "}
+                patient(s)
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => move("doctors", doctors, index, -1)}
+                className="rounded-lg border p-2"
+              >
+                <ArrowUp className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={() => move("doctors", doctors, index, 1)}
+                className="rounded-lg border p-2"
+              >
+                <ArrowDown className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={() => setEditing(doctor)}
+                className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-teal-700"
+              >
+                Edit
+              </button>
+              <a
+                href={`/doctors/${
+                  doctor.slug ||
+                  doctor.name
+                    .toLowerCase()
+                    .replace(/^dr\.?\s+/, "")
+                    .replace(/[^a-z0-9]+/g, "-")
+                    .replace(/^-|-$/g, "")
+                }`}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-700"
+              >
+                View public profile
+              </a>
+              <button
+                onClick={() => toggle(doctor)}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[10px] font-bold uppercase ${doctor.is_active ? "bg-teal-50 text-teal-700" : "bg-slate-100 text-slate-500"}`}
+              >
+                {doctor.is_active ? (
+                  <Eye className="h-3 w-3" />
+                ) : (
+                  <EyeOff className="h-3 w-3" />
+                )}
+                {doctor.is_active ? "Shown" : "Hidden"}
+              </button>
+              <button
+                onClick={() => remove("doctors", doctor.id, doctor.name)}
+                className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function HeroSettings({
+  settings,
+  setSettings,
+  save,
+}: {
+  settings: SiteSettings;
+  setSettings: (value: SiteSettings) => void;
+  save: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    <Card>
+      <SectionTitle
+        title="Hero & Stats"
+        description="Update homepage content."
+      />
+      <form onSubmit={save} className="grid gap-4 md:grid-cols-2">
+        <TextInput
+          label="Headline"
+          value={settings.hero_headline}
+          onChange={(value) =>
+            setSettings({ ...settings, hero_headline: value })
+          }
+        />
+        <TextArea
+          label="Subtext"
+          value={settings.hero_subtext}
+          onChange={(value) =>
+            setSettings({ ...settings, hero_subtext: value })
+          }
+        />
+        {[1, 2, 3, 4].map((index) => (
+          <div key={index} className="grid grid-cols-2 gap-3">
+            <TextInput
+              label={`Stat ${index} value`}
+              value={
+                settings[`stat_${index}_value` as keyof SiteSettings] as string
+              }
+              onChange={(value) =>
+                setSettings({ ...settings, [`stat_${index}_value`]: value })
+              }
+            />
+            <TextInput
+              label={`Stat ${index} label`}
+              value={
+                settings[`stat_${index}_label` as keyof SiteSettings] as string
+              }
+              onChange={(value) =>
+                setSettings({ ...settings, [`stat_${index}_label`]: value })
+              }
+            />
+          </div>
+        ))}
+        <button
+          type="submit"
+          className="rounded-full bg-teal-600 px-5 py-2.5 text-xs font-bold text-white md:col-span-2"
+        >
+          Save hero settings
+        </button>
+      </form>
+    </Card>
+  );
+}
+
+function Specialties({
+  items,
+  editing,
+  setEditing,
+  save,
+  remove,
+  move,
+  upload,
+}: {
+  items: Specialty[];
+  editing: Partial<Specialty> | null;
+  setEditing: (value: Partial<Specialty> | null) => void;
+  save: (event: FormEvent<HTMLFormElement>) => void;
+  remove: (table: "doctors" | "specialties", id: string, name: string) => void;
+  move: (
+    table: "doctors" | "specialties",
+    items: { id: string; display_order: number }[],
+    index: number,
+    direction: -1 | 1,
+  ) => void;
+  upload: (file: File, folder: string) => Promise<string | null>;
+}) {
+  return (
+    <Card>
+      <SectionTitle
+        title="Specialties"
+        description="These options appear in the public booking form."
+        action={
+          <button
+            onClick={() => setEditing(emptySpecialty())}
+            className="rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white"
+          >
+            Add specialty
+          </button>
+        }
+      />
+      {editing && (
+        <form
+          onSubmit={save}
+          className="mb-5 grid gap-4 rounded-xl border border-teal-100 bg-teal-50/50 p-4 sm:grid-cols-2"
+        >
+          <TextInput
+            label="Name"
+            value={editing.name}
+            onChange={(value) => setEditing({ ...editing, name: value })}
+          />
+          <TextInput
+            label="Subtitle"
+            value={editing.subtitle}
+            onChange={(value) => setEditing({ ...editing, subtitle: value })}
+          />
+          <label className="block text-xs font-semibold text-slate-500">
+            Icon
+            <select
+              value={editing.icon || ""}
+              onChange={(event) =>
+                setEditing({ ...editing, icon: event.target.value })
+              }
+              className={inputClass}
+            >
+              <option value="">Choose icon</option>
+              {specialtyIconOptions.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <TextInput
+            label="Display order"
+            type="number"
+            value={editing.display_order}
+            onChange={(value) =>
+              setEditing({ ...editing, display_order: Number(value) })
+            }
+          />
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold text-slate-500">
+              Specialty photo
+              <input
+                type="file"
+                accept="image/*"
+                className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  if (file.size > 2 * 1024 * 1024) {
+                    window.alert("Please choose an image smaller than 2MB.");
+                    return;
+                  }
+                  const url = await upload(file, "specialties");
+                  if (url) setEditing({ ...editing, image_url: url });
+                }}
+              />
+            </label>
+            {editing.image_url && (
+              <div className="relative mt-3 h-32 w-56 overflow-hidden rounded-xl bg-slate-100">
+                <Image
+                  src={editing.image_url}
+                  alt="Specialty preview"
+                  fill
+                  className="object-cover"
+                  sizes="224px"
+                />
+              </div>
+            )}
+          </div>
+          <div className="flex gap-3 sm:col-span-2">
+            <button
+              type="submit"
+              className="rounded-full bg-teal-600 px-5 py-2.5 text-xs font-bold text-white"
+            >
+              Save specialty
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing(null)}
+              className="rounded-full border border-slate-200 px-5 py-2.5 text-xs font-bold"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+      <div className="space-y-2">
+        {items.map((item, index) => (
+          <div
+            key={item.id}
+            className="flex items-center gap-3 rounded-xl border border-slate-100 p-3"
+          >
+            <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-teal-50">
+              {item.image_url ? (
+                <Image
+                  src={item.image_url}
+                  alt={item.name}
+                  fill
+                  className="object-cover"
+                  sizes="80px"
+                />
+              ) : (
+                <Stethoscope className="absolute inset-0 m-auto h-4 w-4 text-teal-700" />
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-bold text-slate-900">{item.name}</p>
+              <p className="text-xs text-slate-500">{item.subtitle}</p>
+            </div>
+            <button
+              onClick={() => move("specialties", items, index, -1)}
+              className="rounded-lg border p-2"
+            >
+              <ArrowUp className="h-3 w-3" />
+            </button>
+            <button
+              onClick={() => move("specialties", items, index, 1)}
+              className="rounded-lg border p-2"
+            >
+              <ArrowDown className="h-3 w-3" />
+            </button>
+            <ActionButtons
+              onEdit={() => setEditing(item)}
+              onDelete={() => remove("specialties", item.id, item.name)}
+            />
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function Locations({
+  items,
+  editing,
+  setEditing,
+  save,
+}: {
+  items: Location[];
+  editing: Partial<Location> | null;
+  setEditing: (value: Partial<Location> | null) => void;
+  save: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    <Card>
+      <SectionTitle title="Locations" description="Manage public locations." />
+      {editing && (
+        <form
+          onSubmit={save}
+          className="mb-5 grid gap-4 rounded-xl border border-teal-100 bg-teal-50/50 p-4 sm:grid-cols-2"
+        >
+          <TextInput
+            label="Name"
+            value={editing.name}
+            onChange={(value) => setEditing({ ...editing, name: value })}
+          />
+          <TextInput
+            label="Address"
+            value={editing.address}
+            onChange={(value) => setEditing({ ...editing, address: value })}
+          />
+          <TextArea
+            label="Hours"
+            value={editing.hours}
+            onChange={(value) => setEditing({ ...editing, hours: value })}
+          />
+          <TextInput
+            label="Phone"
+            value={editing.phone}
+            onChange={(value) => setEditing({ ...editing, phone: value })}
+          />
+          <TextInput
+            label="Email"
+            value={editing.email}
+            onChange={(value) => setEditing({ ...editing, email: value })}
+          />
+          <div className="flex gap-3 sm:col-span-2">
+            <button
+              type="submit"
+              className="rounded-full bg-teal-600 px-5 py-2.5 text-xs font-bold text-white"
+            >
+              Save location
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing(null)}
+              className="rounded-full border border-slate-200 px-5 py-2.5 text-xs font-bold"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+      <div className="grid gap-4 md:grid-cols-2">
+        {items.map((item) => (
+          <div key={item.id} className="rounded-xl border border-slate-100 p-4">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="font-bold text-slate-900">{item.name}</h3>
+                <p className="mt-1 whitespace-pre-line text-sm text-slate-500">
+                  {item.address}
+                </p>
+                <p className="mt-2 whitespace-pre-line text-xs">{item.hours}</p>
+                <p className="mt-2 text-xs font-semibold">{item.phone}</p>
+                <p className="text-xs font-semibold">{item.email}</p>
+              </div>
+              <ActionButtons onEdit={() => setEditing(item)} />
+            </div>
+          </div>
+        ))}
+        <button
+          onClick={() => setEditing(emptyLocation())}
+          className="rounded-xl border border-dashed border-slate-300 p-5 text-left text-sm font-semibold text-teal-700"
+        >
+          <Plus className="mr-2 inline h-4 w-4" />
+          Add location
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+function SettingsSection({
+  clinic,
+  setClinic,
+  save,
+  about,
+  setAbout,
+  saveAbout,
+  upload,
+  closedDates,
+  add,
+  remove,
+}: {
+  clinic: ClinicSettings;
+  setClinic: (value: ClinicSettings) => void;
+  save: (event: FormEvent<HTMLFormElement>) => void;
+  about: AboutContent;
+  setAbout: (value: AboutContent) => void;
+  saveAbout: (event: FormEvent<HTMLFormElement>) => void;
+  upload: (file: File, folder: string) => Promise<string | null>;
+  closedDates: { closed_date: string; reason: string | null }[];
+  add: (event: FormEvent<HTMLFormElement>) => void;
+  remove: (date: string) => void;
+}) {
+  return (
+    <div className="space-y-5">
+      <Card>
+        <SectionTitle
+          title="Clinic settings"
+          description="These details appear on the public website and control online booking."
+        />
+        <form onSubmit={save} className="grid gap-4 md:grid-cols-2">
+          <TextInput
+            label="Clinic name"
+            value={clinic.clinic_name}
+            onChange={(value) => setClinic({ ...clinic, clinic_name: value })}
+          />
+          <TextInput
+            label="Phone"
+            value={clinic.phone}
+            onChange={(value) => setClinic({ ...clinic, phone: value })}
+          />
+          <TextInput
+            label="WhatsApp number"
+            value={clinic.whatsapp_number}
+            onChange={(value) =>
+              setClinic({ ...clinic, whatsapp_number: value })
+            }
+          />
+          <TextInput
+            label="Email"
+            value={clinic.email}
+            onChange={(value) => setClinic({ ...clinic, email: value })}
+          />
+          <TextInput
+            label="Address"
+            value={clinic.address}
+            onChange={(value) => setClinic({ ...clinic, address: value })}
+          />
+          <TextInput
+            label="Opening hours"
+            value={clinic.opening_hours}
+            onChange={(value) => setClinic({ ...clinic, opening_hours: value })}
+          />
+          <TextInput
+            label="Facebook URL"
+            value={clinic.facebook_url}
+            onChange={(value) => setClinic({ ...clinic, facebook_url: value })}
+          />
+          <TextInput
+            label="Instagram URL"
+            value={clinic.instagram_url}
+            onChange={(value) => setClinic({ ...clinic, instagram_url: value })}
+          />
+          <TextInput
+            label="TikTok URL"
+            value={clinic.tiktok_url}
+            onChange={(value) => setClinic({ ...clinic, tiktok_url: value })}
+          />
+          <label className="flex items-center gap-3 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={clinic.booking_open}
+              onChange={(event) =>
+                setClinic({ ...clinic, booking_open: event.target.checked })
+              }
+            />
+            Online booking is open
+          </label>
+          <button
+            type="submit"
+            className="rounded-full bg-teal-600 px-5 py-2.5 text-xs font-bold text-white md:col-span-2"
+          >
+            Save clinic settings
+          </button>
+        </form>
+      </Card>
+      <Card>
+        <SectionTitle
+          title="About Us"
+          description="Edit the public About Us section and its team photo."
+        />
+        <form onSubmit={saveAbout} className="grid gap-4 md:grid-cols-2">
+          <div className="md:col-span-2">
+            <TextInput
+              label="Heading"
+              value={about.heading}
+              onChange={(value) => setAbout({ ...about, heading: value })}
+            />
+          </div>
+          <div className="md:col-span-2">
+            <TextArea
+              label="Paragraph"
+              value={about.paragraph}
+              onChange={(value) => setAbout({ ...about, paragraph: value })}
+            />
+          </div>
+          <TextArea
+            label="Our Mission"
+            value={about.mission}
+            onChange={(value) => setAbout({ ...about, mission: value })}
+          />
+          <TextArea
+            label="Our Vision"
+            value={about.vision}
+            onChange={(value) => setAbout({ ...about, vision: value })}
+          />
+          {about.why_items.slice(0, 6).map((item, index) => (
+            <div
+              key={`about-why-${index}`}
+              className="grid gap-2 rounded-xl border border-slate-200 p-3"
+            >
+              <TextInput
+                label={`Why choose item ${index + 1} title`}
+                value={item.title}
+                onChange={(value) => {
+                  const why_items = [...about.why_items];
+                  why_items[index] = { ...item, title: value };
+                  setAbout({ ...about, why_items });
+                }}
+              />
+              <TextInput
+                label="Short text"
+                value={item.description}
+                onChange={(value) => {
+                  const why_items = [...about.why_items];
+                  why_items[index] = { ...item, description: value };
+                  setAbout({ ...about, why_items });
+                }}
+              />
+            </div>
+          ))}
+          <div className="md:col-span-2">
+            <TextInput
+              label="About photo URL"
+              value={about.photo_url}
+              onChange={(value) => setAbout({ ...about, photo_url: value })}
+            />
+            <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-teal-700">
+              <Upload className="h-4 w-4" />
+              Upload about photo
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (file) {
+                    if (file.size > 5 * 1024 * 1024) {
+                      window.alert("Choose an image smaller than 5MB.");
+                      return;
+                    }
+                    const url = await upload(file, "about");
+                    if (url) setAbout({ ...about, photo_url: url });
+                  }
+                }}
+              />
+            </label>
+            {about.photo_url && (
+              <div className="relative mt-3 h-40 w-full max-w-sm overflow-hidden rounded-xl bg-slate-100">
+                <Image
+                  src={about.photo_url}
+                  alt="About team preview"
+                  fill
+                  className="object-cover"
+                  sizes="384px"
+                />
+              </div>
+            )}
+          </div>
+          <button className="rounded-full bg-slate-900 px-5 py-2.5 text-xs font-bold text-white md:col-span-2">
+            Save About Us
+          </button>
+        </form>
+      </Card>
+      <Card>
+        <SectionTitle
+          title="Closed dates and holidays"
+          description="Patients will not be able to choose these dates."
+        />
+        <form
+          onSubmit={add}
+          className="grid gap-3 sm:grid-cols-[180px_1fr_auto]"
+        >
+          <input
+            name="closed_date"
+            type="date"
+            min={localDate()}
+            className={inputClass.replace("mt-1.5 ", "")}
+          />
+          <input
+            name="reason"
+            placeholder="Holiday or reason"
+            className={inputClass.replace("mt-1.5 ", "")}
+          />
+          <button className="rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white">
+            Add closed date
+          </button>
+        </form>
+        <div className="mt-5 space-y-2">
+          {closedDates.map((item) => (
+            <div
+              key={item.closed_date}
+              className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm"
+            >
+              <span>
+                <strong>{dateLabel(item.closed_date)}</strong>
+                {item.reason && ` / ${item.reason}`}
+              </span>
+              <button
+                onClick={() => remove(item.closed_date)}
+                className="rounded-lg p-2 text-rose-600 hover:bg-rose-50"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+          {closedDates.length === 0 && (
+            <p className="text-sm text-slate-400">
+              No closed dates configured.
+            </p>
+          )}
+        </div>
+      </Card>
+    </div>
+  );
+}

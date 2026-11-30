@@ -1,0 +1,14 @@
+alter table public.doctors add column if not exists slug text;
+alter table public.doctors add column if not exists gender text;
+alter table public.doctors add column if not exists qualifications text;
+alter table public.doctors add column if not exists experience_years integer;
+alter table public.doctors add column if not exists nmc_number text;
+alter table public.doctors add column if not exists languages text;
+alter table public.doctors add column if not exists about text;
+alter table public.doctors add column if not exists education jsonb not null default '[]'::jsonb;
+alter table public.doctors add column if not exists expertise jsonb not null default '[]'::jsonb;
+alter table public.doctors add column if not exists consultation_fee numeric;
+alter table public.doctors add column if not exists opd_note text;
+alter table public.doctors add column if not exists is_featured boolean not null default false;
+alter table public.doctors add column if not exists is_available boolean not null default true;
+create unique index if not exists doctors_slug_unique on public.doctors (slug) where slug is not null;
