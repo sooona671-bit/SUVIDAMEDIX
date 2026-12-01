@@ -8,10 +8,8 @@ const links = [
   ["Home", "home"],
   ["Services", "services"],
   ["Specialties", "specialties"],
-  ["About", "about"],
   ["Doctors", "doctors"],
-  ["Booking", "booking"],
-  ["Locations", "locations"],
+  ["About", "about"],
   ["Contact", "contact"],
 ];
 
@@ -86,35 +84,46 @@ export function Navbar() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-white/40 bg-white/60 backdrop-blur-xl">
-      <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between px-6 lg:px-14">
-        <Brand priority />
-        <nav className="hidden items-center gap-1 text-[14px] lg:gap-2 md:flex">
+      <div className="mx-auto flex h-20 max-w-[1440px] items-center px-4 sm:px-6 lg:px-14">
+        <Brand
+          priority
+          className="shrink-0"
+          imageClassName="h-9 w-9 sm:h-11 sm:w-11"
+          wordmarkClassName="max-[479px]:hidden"
+        />
+        <nav className="ml-6 hidden shrink-0 items-center gap-1 text-[15px] min-[1280px]:flex min-[1440px]:gap-1.5 min-[1440px]:text-sm">
           {links.map(([label, id]) => (
             <a
               key={id}
               href={`/#${id}`}
               onClick={(event) => navigateToSection(event, id)}
-              className={linkClass(id)}
+              className={`${linkClass(id)} whitespace-nowrap`}
               aria-current={active === id ? "location" : undefined}
             >
               {label}
             </a>
           ))}
         </nav>
-        <div className="flex items-center gap-3">
-          <PrimaryButton href="/#booking">Book Appointment</PrimaryButton>
+        <div className="ml-auto flex shrink-0 items-center gap-2 min-[1280px]:ml-4 min-[1280px]:gap-2">
+          <PrimaryButton
+            href="/#booking"
+            className="min-h-10 shrink-0 whitespace-nowrap px-3 text-[10px] sm:px-4 min-[480px]:text-xs min-[480px]:tracking-wide"
+          >
+            <span className="max-[479px]:hidden">BOOK APPOINTMENT</span>
+            <span className="min-[480px]:hidden">BOOK</span>
+          </PrimaryButton>
           <SecondaryButton
             href="/booking-status"
-            className="hidden min-h-9 px-3 py-2 text-[10px] tracking-wide md:inline-flex"
+            className="hidden min-h-10 shrink-0 whitespace-nowrap px-3 py-2 text-[10px] tracking-wide min-[1440px]:inline-flex"
           >
-            Track Booking
+            TRACK BOOKING
           </SecondaryButton>
           <button
             type="button"
-            aria-label="Toggle menu"
+            aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="rounded-lg p-2 md:hidden"
+            className="shrink-0 rounded-lg p-2 min-[1440px]:hidden"
           >
             <span className="block h-0.5 w-5 bg-slate-900" />
             <span className="my-1 block h-0.5 w-5 bg-slate-900" />
@@ -123,26 +132,55 @@ export function Navbar() {
         </div>
       </div>
       {open && (
-        <nav className="border-t border-slate-200 bg-white px-6 py-4 md:hidden">
-          {links.map(([label, id]) => (
-            <a
-              key={id}
-              href={`/#${id}`}
-              onClick={(event) => navigateToSection(event, id)}
-              className={linkClass(id)}
-              aria-current={active === id ? "location" : undefined}
-            >
-              {label}
-            </a>
-          ))}
-          <a
-            href="/booking-status"
+        <div className="fixed inset-0 top-20 z-40 min-[1440px]:hidden">
+          <button
+            type="button"
+            aria-label="Close menu"
             onClick={() => setOpen(false)}
-            className="mt-2 block rounded-full border border-white/60 bg-white/60 px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur-md"
-          >
-            Track Booking
-          </a>
-        </nav>
+            className="absolute inset-0 bg-slate-950/20 backdrop-blur-sm"
+          />
+          <nav className="navbar-drawer absolute right-0 top-0 flex h-[calc(100dvh-5rem)] w-[min(88vw,24rem)] flex-col gap-1 overflow-y-auto border-l border-white/70 bg-white/85 p-5 shadow-2xl backdrop-blur-2xl">
+            {links.map(([label, id]) => (
+              <a
+                key={id}
+                href={`/#${id}`}
+                onClick={(event) => navigateToSection(event, id)}
+                className={`${linkClass(id)} whitespace-nowrap`}
+                aria-current={active === id ? "location" : undefined}
+              >
+                {label}
+              </a>
+            ))}
+            <a
+              href="/#booking"
+              onClick={(event) => navigateToSection(event, "booking")}
+              className={`${linkClass("booking")} whitespace-nowrap`}
+            >
+              Booking
+            </a>
+            <a
+              href="/#locations"
+              onClick={(event) => navigateToSection(event, "locations")}
+              className={`${linkClass("locations")} whitespace-nowrap`}
+            >
+              Locations
+            </a>
+            <a
+              href="/booking-status"
+              onClick={() => setOpen(false)}
+              className="mt-1 whitespace-nowrap rounded-full border border-white/60 bg-white/60 px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur-md"
+            >
+              Track Booking
+            </a>
+            <PrimaryButton
+              href="/#booking"
+              onClick={() => setOpen(false)}
+              className="mt-3 w-full shrink-0 whitespace-nowrap"
+            >
+              BOOK APPOINTMENT
+            </PrimaryButton>
+          </nav>
+        </div>
       )}
     </header>
   );

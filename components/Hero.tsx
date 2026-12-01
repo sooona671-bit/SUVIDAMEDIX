@@ -62,16 +62,17 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
       />
       <div className="relative z-10 mx-auto w-full max-w-[1440px] px-6 py-12 lg:px-14 lg:py-16">
         <div className="grid min-h-[640px] grid-cols-1 items-center gap-8 lg:grid-cols-12">
-          <div className="flex h-full flex-col justify-between pt-6 lg:col-span-6 lg:pt-8">
+          <div className="flex min-w-0 h-full flex-col justify-between pt-6 lg:col-span-6 lg:pt-8">
             <div>
-              <div className="hero-mark-drop mb-5 inline-flex">
+              <div className="hero-mark-drop mb-5 block">
                 <Image
                   src="/images/logo-mark-trimmed.png"
                   alt="Suvida Medix logo"
                   width={120}
                   height={120}
                   unoptimized
-                  className="hero-mark-float h-[88px] w-[88px] object-contain drop-shadow-[0_4px_24px_rgba(255,255,255,0.35)] sm:h-[120px] sm:w-[120px]"
+                  style={{ width: "clamp(72px, 8.34vw, 120px)", height: "clamp(72px, 8.34vw, 120px)" }}
+                  className="hero-mark-float object-contain drop-shadow-[0_4px_24px_rgba(255,255,255,0.35)]"
                   priority
                 />
               </div>
@@ -82,8 +83,11 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
                 YOUR FAMILY&apos;S HEALTH PARTNER
               </span>
               <h1
-                className="hero-entrance mb-8 text-4xl font-extrabold leading-[1.04] tracking-tight text-white drop-shadow-sm sm:text-5xl lg:text-6xl"
-                style={{ animationDelay: "1100ms" }}
+                className="hero-entrance mb-8 min-w-0 font-extrabold leading-[1.04] tracking-tight text-white drop-shadow-sm"
+                style={{
+                  fontSize: "clamp(2rem, 5vw, 3.75rem)",
+                  animationDelay: "1100ms",
+                }}
               >
                 {lines.map((line, index) => (
                   <span key={`${line}-${index}`} className="block">
@@ -110,16 +114,20 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
                 ))}
               </h1>
               <div
-                className="hero-entrance mb-14 flex flex-wrap gap-3.5"
+                className="hero-entrance mb-14 flex w-full flex-col gap-3.5 min-[540px]:w-auto min-[540px]:flex-row"
                 style={{ animationDelay: "1200ms" }}
               >
-                <PrimaryButton href="/#booking">
+                <PrimaryButton
+                  href="/#booking"
+                  className="w-full shrink-0 whitespace-nowrap px-4 min-[540px]:w-auto"
+                >
                   <CalendarDays className="h-3.5 w-3.5" />
                   BOOK AN APPOINTMENT
                 </PrimaryButton>
                 <SecondaryButton
                   href="/#doctors"
                   glass="photo"
+                  className="w-full shrink-0 whitespace-nowrap px-4 min-[540px]:w-auto"
                 >
                   <Search className="h-3.5 w-3.5" />
                   FIND A DOCTOR
@@ -127,14 +135,14 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
               </div>
             </div>
             <p
-              className="hero-entrance max-w-sm text-[13px] font-medium leading-relaxed text-white drop-shadow-md"
+              className="hero-entrance min-w-0 max-w-sm text-[13px] font-medium leading-relaxed text-white drop-shadow-md"
               style={{ animationDelay: "1300ms" }}
             >
               {settings?.hero_subtext ||
                 "At Suvida Medix, every patient is treated like one of our own. Experienced doctors, honest advice and modern care, all under one roof and always close to home."}
             </p>
           </div>
-          <div className="flex h-full flex-col items-end justify-end gap-4 pb-12 pt-6 text-right lg:col-span-6 lg:pt-8">
+          <div className="flex min-w-0 h-full flex-col items-end justify-end gap-4 pb-12 pt-6 text-right lg:col-span-6 lg:pt-8">
             <div
               className="w-full max-w-[520px] rounded-[24px] border p-3 text-white backdrop-blur-md sm:p-4"
               style={{
