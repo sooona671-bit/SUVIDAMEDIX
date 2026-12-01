@@ -62,9 +62,19 @@ const iconFor = (title: string) => {
 };
 
 function FeatureImage({ title, src }: { title: string; src: string | null }) {
-  const [failed, setFailed] = useState(!src);
+  const isDiagnostic = title.toLowerCase().includes("diagnostic");
+  const fallbackSrc = isDiagnostic
+    ? "/images/features/modern-diagnostics.jpg"
+    : null;
+  const [usingFallback, setUsingFallback] = useState(!src);
+  const [failed, setFailed] = useState(false);
+  const imageSrc = usingFallback ? fallbackSrc : src;
   const Icon = iconFor(title);
-  if (failed) {
+  useEffect(() => {
+    setUsingFallback(!src);
+    setFailed(false);
+  }, [src]);
+  if (failed || !imageSrc) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-teal-100 via-sky-100 to-blue-200 text-center">
         <div>
@@ -78,10 +88,19 @@ function FeatureImage({ title, src }: { title: string; src: string | null }) {
   }
   return (
     <img
-      src={src || ""}
+      src={imageSrc}
       alt={title}
-      onError={() => setFailed(true)}
+      onError={() => {
+        if (fallbackSrc && imageSrc !== fallbackSrc) {
+          setUsingFallback(true);
+          return;
+        }
+        setFailed(true);
+      }}
       className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+      style={{
+        objectPosition: isDiagnostic ? "center top" : "center",
+      }}
     />
   );
 }

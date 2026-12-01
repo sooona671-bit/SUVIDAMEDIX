@@ -5,18 +5,18 @@ export const metadata: Metadata = {
   title: "Suvida Medix — Multi-Specialty Medical Clinic",
   description: "Expert healthcare designed around you.",
   icons: {
-    icon: "/images/logo.png",
-    apple: "/images/logo.png",
+    icon: "/images/logo-mark-trimmed.png",
+    apple: "/images/logo-mark-trimmed.png",
   },
   openGraph: {
     title: "Suvida Medix — Multi-Specialty Medical Clinic",
     description: "Expert healthcare designed around you.",
     type: "website",
-    images: [{ url: "/images/logo.png", width: 1152, height: 768, alt: "Suvida Medix logo" }],
+    images: [{ url: "/images/logo-trimmed.png", width: 526, height: 530, alt: "Suvida Medix logo" }],
   },
   twitter: {
     card: "summary_large_image",
-    images: ["/images/logo.png"],
+    images: ["/images/logo-trimmed.png"],
   },
 };
 

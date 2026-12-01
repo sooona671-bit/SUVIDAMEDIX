@@ -25,7 +25,7 @@ export default async function Home() {
         <Hero settings={settings} />
         <Features settings={settings} cards={features} />
         <Specialties specialties={specialties} />
-        <About content={about} />
+        <About content={about} settings={settings} />
         <Doctors doctors={doctors} />
         <Booking specialties={specialties} doctors={doctors} clinic={clinic} />
         <ContactDetails clinic={clinic} locations={locations} />

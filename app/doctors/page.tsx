@@ -15,12 +15,12 @@ export default async function DoctorsPage() {
   return (
     <>
       <Navbar />
-      <main className="bg-[#F3F8FD] px-6 py-24 lg:px-14">
+      <main className="bg-slate-50/70 px-6 py-24 lg:px-14">
         <div className="mx-auto max-w-[1280px]">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#1E5BB8]">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#0F9D8A]">
             Our doctors
           </p>
-          <h1 className="mt-3 text-4xl font-bold text-[#071B49] md:text-6xl">
+          <h1 className="mt-3 text-4xl font-bold text-[var(--theme-text)] md:text-6xl">
             Care from people who listen.
           </h1>
           <p className="mt-4 max-w-2xl text-slate-500">

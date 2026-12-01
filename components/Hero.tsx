@@ -58,28 +58,36 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
         <div className="grid min-h-[640px] grid-cols-1 items-center gap-8 lg:grid-cols-12">
           <div className="flex h-full flex-col justify-between pt-6 lg:col-span-6 lg:pt-8">
             <div>
+              <div className="hero-mark-drop mb-5 inline-flex">
+                <Image
+                  src="/images/logo-mark-trimmed.png"
+                  alt="Suvida Medix logo"
+                  width={120}
+                  height={120}
+                  className="hero-mark-float h-[88px] w-[88px] object-contain drop-shadow-[0_4px_24px_rgba(255,255,255,0.35)] sm:h-[120px] sm:w-[120px]"
+                  priority
+                />
+              </div>
               <span
                 className="hero-entrance mb-4 inline-block text-[11px] font-bold tracking-[.2em] text-white/90"
-                style={{ animationDelay: "100ms" }}
+                style={{ animationDelay: "1000ms" }}
               >
                 YOUR FAMILY&apos;S HEALTH PARTNER
               </span>
-              <h1 className="mb-8 text-4xl font-extrabold leading-[1.04] tracking-tight text-white drop-shadow-sm sm:text-5xl lg:text-6xl">
+              <h1
+                className="hero-entrance mb-8 text-4xl font-extrabold leading-[1.04] tracking-tight text-white drop-shadow-sm sm:text-5xl lg:text-6xl"
+                style={{ animationDelay: "1100ms" }}
+              >
                 {lines.map((line, index) => (
-                  <span
-                    key={`${line}-${index}`}
-                    className="hero-entrance block"
-                    style={{ animationDelay: `${220 + index * 140}ms` }}
-                  >
+                  <span key={`${line}-${index}`} className="block">
                     {index === 1 && (
                       <span
-                        className="hero-entrance mr-3 inline-flex align-middle"
-                        style={{ animationDelay: "360ms" }}
+                        className="mr-3 inline-flex align-middle"
                       >
                         <span className="hero-logo-pill-hover inline-flex -translate-y-1">
                           <span className="hero-logo-pill relative inline-flex h-11 w-20 items-center justify-center overflow-hidden rounded-full border border-white/60 bg-white/40 p-1 backdrop-blur-md">
                             <Image
-                              src="/images/logo.png"
+                              src="/images/logo-trimmed.png"
                               alt="Suvida Medix logo"
                               width={72}
                               height={40}
@@ -95,7 +103,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
               </h1>
               <div
                 className="hero-entrance mb-14 flex flex-wrap gap-3.5"
-                style={{ animationDelay: "660ms" }}
+                style={{ animationDelay: "1200ms" }}
               >
                 <PrimaryButton href="/#booking">
                   <CalendarDays className="h-3.5 w-3.5" />
@@ -112,7 +120,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
             </div>
             <p
               className="hero-entrance max-w-sm text-[13px] font-medium leading-relaxed text-white drop-shadow-md"
-              style={{ animationDelay: "800ms" }}
+              style={{ animationDelay: "1300ms" }}
             >
               {settings?.hero_subtext ||
                 "At Suvida Medix, every patient is treated like one of our own. Experienced doctors, honest advice and modern care, all under one roof and always close to home."}

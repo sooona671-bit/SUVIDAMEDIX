@@ -1,10 +1,42 @@
 "use client";
 
-import { CalendarDays, Check, CircleAlert, MessageCircle, PhoneCall } from "lucide-react";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import {
+  ArrowRight,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  Clock3,
+  Copy,
+  LoaderCircle,
+  Mail,
+  MessageCircle,
+  Phone,
+  Stethoscope,
+  User,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ClinicSettings, Doctor, Specialty } from "@/lib/content";
 import { supabase } from "@/lib/supabase";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
+import { Brand } from "@/components/Brand";
+import {
+  readRecentBookings,
+  saveRecentBooking,
+  type RecentBooking,
+} from "@/lib/recent-bookings";
 
 type BookingProps = {
   specialties?: Specialty[];
@@ -14,6 +46,7 @@ type BookingProps = {
 type Summary = {
   code: string;
   fullName: string;
+  phone: string;
   specialty: string;
   doctor: string;
   date: string;
@@ -86,12 +119,48 @@ export function Booking({
   const [doctorId, setDoctorId] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
+  const [activeTimeGroup, setActiveTimeGroup] = useState<
+    "morning" | "afternoon" | "evening"
+  >("morning");
+  const [showAllTimes, setShowAllTimes] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [booked, setBooked] = useState<string[]>([]);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [sectionVisible, setSectionVisible] = useState(false);
+  const [recentBooking, setRecentBooking] = useState<RecentBooking | null>(
+    null,
+  );
+  const [recentBannerDismissed, setRecentBannerDismissed] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  const dateStripRef = useRef<HTMLDivElement>(null);
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setSectionVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.08 },
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    try {
+      setRecentBooking(readRecentBookings()[0] ?? null);
+    } catch (storageError) {
+      console.error("[Booking] Could not read recent bookings:", storageError);
+    }
+  }, []);
   useEffect(() => {
     if (!supabase) return;
     void Promise.all([
@@ -162,6 +231,32 @@ export function Booking({
   );
   const selectedDoctor = doctors.find((item) => item.id === doctorId);
   const doctorWorksOnDate = worksOnDate(selectedDoctor?.available_days, date);
+  const dateOptions = useMemo(
+    () =>
+      Array.from({ length: 14 }, (_, index) => {
+        const day = new Date(`${today}T12:00:00`);
+        day.setDate(day.getDate() + index);
+        const value = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+        const label =
+          index === 0
+            ? "Today"
+            : index === 1
+              ? "Tomorrow"
+              : new Intl.DateTimeFormat("en", { weekday: "short" }).format(day);
+        return {
+          value,
+          label,
+          dateLabel: new Intl.DateTimeFormat("en", {
+            day: "numeric",
+            month: "short",
+          }).format(day),
+          closed:
+            closedDates.includes(value) ||
+            !worksOnDate(selectedDoctor?.available_days, value),
+        };
+      }),
+    [today, closedDates, selectedDoctor?.available_days],
+  );
   const times = useMemo(() => {
     if (!selectedDoctor?.start_time || !selectedDoctor.end_time)
       return fallbackTimes.filter((item) => !booked.includes(item));
@@ -178,9 +273,33 @@ export function Booking({
       );
     return result.filter((item) => !booked.includes(item));
   }, [selectedDoctor, booked]);
+  const timeGroups = useMemo(() => {
+    const groups = {
+      morning: times.filter((slot) => Number(slot.slice(0, 2)) < 12),
+      afternoon: times.filter((slot) => {
+        const hour = Number(slot.slice(0, 2));
+        return hour >= 12 && hour <= 16;
+      }),
+      evening: times.filter((slot) => Number(slot.slice(0, 2)) > 16),
+    };
+    return (Object.entries(groups) as [
+      "morning" | "afternoon" | "evening",
+      string[],
+    ][]).filter(([, slots]) => slots.length > 0);
+  }, [times]);
+  const activeSlots =
+    timeGroups.find(([group]) => group === activeTimeGroup)?.[1] || [];
+  useEffect(() => {
+    if (!timeGroups.some(([group]) => group === activeTimeGroup)) {
+      setActiveTimeGroup(timeGroups[0]?.[0] || "morning");
+      setShowAllTimes(false);
+    }
+  }, [activeTimeGroup, timeGroups]);
   useEffect(() => {
     setDoctorId("");
     setTime("");
+    setActiveTimeGroup("morning");
+    setShowAllTimes(false);
   }, [specialty]);
   useEffect(() => {
     const load = async () => {
@@ -206,32 +325,40 @@ export function Booking({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
+    setFieldErrors({});
     const form = new FormData(event.currentTarget);
     const fullName = String(form.get("full_name") ?? "").trim();
-    const phone = String(form.get("phone") ?? "").trim();
+    const phoneEntry = String(form.get("phone") ?? "").trim();
+    const phone = phoneEntry.startsWith("+977")
+      ? phoneEntry
+      : `+977 ${phoneEntry}`;
     const email = String(form.get("email") ?? "").trim();
     const honeypot = String(form.get("website") ?? "");
     if (honeypot) return;
-    if (!fullName) return setError("Please enter your full name.");
+    const nextFieldErrors: Record<string, string> = {};
+    if (!fullName) nextFieldErrors.full_name = "Please enter your full name.";
     if (
       !/^\+977\s?9[678]\d{8}$/.test(
         phone.replace(/[()-]/g, "").replace(/\s+/g, " "),
       )
     )
-      return setError(
-        "Please enter a valid Nepal mobile number, for example +977 98XXXXXXXX.",
-      );
+      nextFieldErrors.phone =
+        "Enter a valid Nepal mobile number with 10 digits.";
     if (email && !/^\S+@\S+\.\S+$/.test(email))
-      return setError("Please enter a valid email address.");
-    if (!specialty || !date || !time)
-      return setError(
-        "Please select a specialty, date, and available time slot.",
-      );
-    if (date < today) return setError("Please choose today or a future date.");
+      nextFieldErrors.email = "Enter a valid email address.";
+    if (!specialty) nextFieldErrors.specialty = "Choose a specialty.";
+    if (!date) nextFieldErrors.date = "Choose a date.";
+    if (!time) nextFieldErrors.time = "Choose an available time.";
+    if (date < today) nextFieldErrors.date = "Choose today or a future date.";
     if (closedDates.includes(date))
-      return setError("That date is closed. Please choose another date.");
+      nextFieldErrors.date = "This date is closed. Please choose another.";
     if (selectedDoctor && !doctorWorksOnDate)
-      return setError("That doctor is not available on the selected day.");
+      nextFieldErrors.date =
+        "This doctor is not available on the selected day.";
+    if (Object.keys(nextFieldErrors).length) {
+      setFieldErrors(nextFieldErrors);
+      return;
+    }
     const last = Number(
       window.localStorage.getItem(`suvida-booking-${phone}`) || 0,
     );
@@ -286,264 +413,770 @@ export function Booking({
         notificationError,
       );
     });
-    window.localStorage.setItem(`suvida-booking-${phone}`, String(Date.now()));
-    setSummary({
+    try {
+      window.localStorage.setItem(`suvida-booking-${phone}`, String(Date.now()));
+    } catch (storageError) {
+      console.error("[Booking] Could not update booking cooldown:", storageError);
+    }
+    const bookingSummary: Summary = {
       code,
       fullName,
+      phone,
       specialty,
       doctor: selectedDoctor?.name || "Clinic team",
       date,
       time,
-    });
+    };
+    setSummary(bookingSummary);
+    try {
+      setRecentBooking(
+        saveRecentBooking({
+          code,
+          phone,
+          name: fullName,
+          date,
+          time,
+          doctor: bookingSummary.doctor,
+        })[0],
+      );
+    } catch (storageError) {
+      console.error("[Booking] Could not save recent booking:", storageError);
+    }
     (event.currentTarget as HTMLFormElement).reset();
     setSpecialty("");
     setDoctorId("");
     setDate("");
     setTime("");
   };
-  if (!bookingOpen)
-    return (
-      <section id="booking" className="bg-slate-900 py-24 text-white">
-        <div className="mx-auto max-w-3xl px-6 text-center">
-          <CalendarDays className="mx-auto h-10 w-10 text-teal-400" />
-          <h2 className="mt-4 text-3xl font-bold">
-            Online booking is temporarily closed
-          </h2>
-          <p className="mt-3 text-slate-300">
-            Please call the clinic and our coordination team will help arrange
-            your visit.
-          </p>
-          {clinic?.phone && (
-            <PrimaryButton href={`tel:${clinic.phone}`} className="mt-6">
-              {clinic.phone}
-            </PrimaryButton>
-          )}
-        </div>
-      </section>
-    );
-  return (
+  const phoneNumber =
+    clinic?.appointment_phone || clinic?.phone || "+977 974-3622500";
+  const whatsappNumber =
+    clinic?.whatsapp_number || clinic?.appointment_phone || "+977 974-3622500";
+  const whatsapp = whatsappNumber.replace(/\D/g, "");
+  const bookingSection = (
     <section
+      ref={sectionRef}
       id="booking"
-      className="relative overflow-hidden bg-slate-900 py-24 text-white"
+      className="relative isolate overflow-hidden bg-white/20 py-16 text-[var(--theme-text)] md:py-24"
     >
-      <div className="relative z-10 mx-auto max-w-[1440px] px-6 lg:px-14">
-        {summary ? (
-          <Success summary={summary} clinic={clinic} />
-        ) : (
-          <div className="grid items-start gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <span className="text-xs font-semibold uppercase tracking-widest text-teal-400">
-                Seamless Reservations
-              </span>
-              <h2 className="mt-2 text-3xl font-bold leading-tight md:text-5xl">
-                Request your visit with our specialists.
-              </h2>
-              <p className="mt-4 text-sm leading-relaxed text-slate-400">
-                Choose a specialty, doctor, date, and available time. The clinic
-                will confirm your appointment shortly.
-              </p>
-          <div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold text-slate-200">
-            {clinic?.phone && <a href={`tel:${clinic.phone.replace(/\D/g, "")}`} className="inline-flex items-center gap-2 hover:underline"><PhoneCall className="h-4 w-4" />Prefer to call? {clinic.phone}</a>}
-            {clinic?.whatsapp_number && <a href={`https://wa.me/${clinic.whatsapp_number.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 hover:underline"><MessageCircle className="h-4 w-4" />WhatsApp</a>}
-          </div>
-            </div>
-            <form
-              onSubmit={submit}
-              noValidate
-              className="space-y-4 rounded-3xl border border-white/10 bg-white/5 p-6 shadow-2xl backdrop-blur-xl lg:col-span-7 lg:p-10"
-            >
-              <div className="absolute -left-[10000px]" aria-hidden="true">
-                <label>
-                  Website
-                  <input name="website" tabIndex={-1} autoComplete="off" />
-                </label>
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <Field
-                  name="full_name"
-                  label="Full Name"
-                  placeholder="Your full name"
-                  required
-                />
-                <Field
-                  name="phone"
-                  label="Phone"
-                  placeholder="+977 98XXXXXXXX"
-                  type="tel"
-                  required
-                />
-                <Field
-                  name="email"
-                  label="Email (optional)"
-                  placeholder="you@example.com"
-                  type="email"
-                />
-              </div>
-              <Select
-                label="Specialty"
-                value={specialty}
-                onChange={setSpecialty}
-                options={specialties.map((item) => item.name)}
-              />
-              <Select
-                label="Doctor (optional)"
-                value={doctorId}
-                onChange={setDoctorId}
-                options={matchingDoctors.map((item) => item.id)}
-                labels={Object.fromEntries(
-                  matchingDoctors.map((item) => [item.id, item.name]),
-                )}
-              />
-              <div className="grid gap-4 md:grid-cols-2">
-                <Field
-                  name="preferred_date"
-                  label="Date"
-                  type="date"
-                  min={today}
-                  value={date}
-                  onChange={setDate}
-                  disabled={false}
-                />
-                <Select
-                  label="Available time"
-                  value={time}
-                  onChange={setTime}
-                  options={times}
-                  labels={Object.fromEntries(times.map((item) => [item, item]))}
-                  disabled={
-                    !date || closedDates.includes(date) || !doctorWorksOnDate
-                  }
-                />
-              </div>
-              {date && closedDates.includes(date) && (
-                <p className="text-xs text-amber-300">
-                  This date is closed. Please choose another date.
-                </p>
-              )}
-              {date && selectedDoctor && !doctorWorksOnDate && (
-                <p className="text-xs text-amber-300">
-                  This doctor is not available on the selected day.
-                </p>
-              )}
-              <label className="block text-xs font-medium uppercase tracking-wider text-slate-400">
-                Notes
-                <textarea
-                  name="notes"
-                  rows={3}
-                  className="mt-1.5 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm text-white placeholder-slate-500"
-                />
-              </label>
-              {error && (
-                <p
-                  role="alert"
-                  className="flex items-center gap-2 text-xs text-rose-300"
+      <div
+        aria-hidden="true"
+        className="absolute -inset-10 -z-30 scale-110 bg-cover bg-center blur-[40px]"
+        style={{ backgroundImage: "url('/images/hero-main.jpg')" }}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-20 bg-gradient-to-br from-white/85 via-white/80 to-emerald-50/80"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute -left-20 top-20 -z-10 h-72 w-72 rounded-full bg-[#0F9D8A]/15 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute -right-20 bottom-10 -z-10 h-80 w-80 rounded-full bg-sky-200/45 blur-3xl"
+      />
+      <div
+        className={`booking-enter mx-auto max-w-[1440px] px-6 transition-all duration-700 ease-out lg:px-14 ${
+          sectionVisible ? "booking-enter-visible" : ""
+        }`}
+      >
+        {bookingOpen ? (
+          <div className="grid items-start gap-8 lg:grid-cols-[0.86fr_1.14fr] lg:gap-14">
+            {recentBooking && !recentBannerDismissed && (
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/65 px-4 py-3 shadow-sm backdrop-blur-xl lg:col-span-2">
+                <a
+                  href={`/booking-status?code=${encodeURIComponent(recentBooking.code)}`}
+                  className="text-sm font-semibold text-slate-700 transition hover:text-[#0F9D8A]"
                 >
-                  <CircleAlert className="h-4 w-4" />
-                  {error}
-                </p>
+                  Your recent booking {recentBooking.code} · Check status
+                  <ArrowRight className="ml-1 inline h-4 w-4" />
+                </a>
+                <button
+                  type="button"
+                  aria-label="Dismiss recent booking"
+                  onClick={() => setRecentBannerDismissed(true)}
+                  className="rounded-full px-2 py-1 text-lg leading-none text-slate-500 transition hover:bg-white"
+                >
+                  ×
+                </button>
+              </div>
+            )}
+            <div className="lg:pt-8">
+              <p className="text-xs font-bold uppercase tracking-[.2em] text-[#0F9D8A]">
+                BOOK A VISIT
+              </p>
+              <h2 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-[var(--theme-text)] md:text-5xl">
+                Let&apos;s take care of you.
+              </h2>
+              <p className="mt-4 max-w-lg text-sm leading-7 text-slate-600 md:text-base">
+                Tell us what you need and pick a time that suits you. Our team
+                will call or WhatsApp you to confirm, usually within a few
+                hours.
+              </p>
+              <div className="relative mt-8 space-y-5">
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-5 left-[17px] top-5 w-px bg-[var(--theme-border)]"
+                />
+                {[
+                  "Choose a specialty or doctor",
+                  "Pick a date and time",
+                  "We confirm by call or WhatsApp",
+                ].map((step, index) => (
+                  <div key={step} className="relative flex items-center gap-4">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/70 bg-white/65 text-sm font-bold text-[#0F9D8A] shadow-sm backdrop-blur-md">
+                      {index + 1}
+                    </span>
+                    <span className="text-sm font-semibold text-slate-700">
+                      {step}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-8 hidden lg:block">
+                <ContactCard
+                  phone={phoneNumber}
+                  whatsapp={whatsapp}
+                />
+              </div>
+              <div className="mt-7 hidden flex-wrap gap-x-5 gap-y-3 lg:flex">
+                <TrustPoint>No booking fee</TrustPoint>
+                <TrustPoint>Same-day slots available</TrustPoint>
+                <TrustPoint>Your details stay private</TrustPoint>
+              </div>
+            </div>
+
+            <div className="relative overflow-hidden rounded-[28px] border border-white/80 bg-white/55 p-5 shadow-[0_24px_70px_rgba(15,23,42,0.14)] backdrop-blur-xl before:pointer-events-none before:absolute before:inset-x-5 before:top-0 before:h-px before:bg-white/90 before:content-[''] sm:p-7 md:p-8">
+              {summary ? (
+                <Success
+                  summary={summary}
+                  whatsapp={whatsapp}
+                  copied={copied}
+                  setCopied={setCopied}
+                />
+              ) : (
+                <form onSubmit={submit} noValidate className="relative space-y-6">
+                  <div className="absolute -left-[10000px]" aria-hidden="true">
+                    <label>
+                      Website
+                      <input name="website" tabIndex={-1} autoComplete="off" />
+                    </label>
+                  </div>
+                  <div className="flex items-center gap-3 border-b border-slate-200/80 pb-5">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/80 bg-white/60 shadow-sm backdrop-blur-md">
+                      <img
+                        src="/images/logo-trimmed.png"
+                        alt="Suvida Medix"
+                        className="h-12 w-12 object-contain"
+                      />
+                    </span>
+                    <div>
+                      <h3 className="text-lg font-bold text-[var(--theme-text)]">
+                        Book your visit
+                      </h3>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Takes less than a minute
+                      </p>
+                    </div>
+                  </div>
+
+                  <FormGroup title="Your details">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field
+                        name="full_name"
+                        label="Full name"
+                        placeholder="Your full name"
+                        icon={User}
+                        required
+                        error={fieldErrors.full_name}
+                        onInput={() =>
+                          setFieldErrors((current) => ({
+                            ...current,
+                            full_name: "",
+                          }))
+                        }
+                      />
+                      <Field
+                        name="phone"
+                        label="Phone"
+                        placeholder="98XXXXXXXX"
+                        type="tel"
+                        icon={Phone}
+                        prefix="+977"
+                        required
+                        error={fieldErrors.phone}
+                        onInput={() =>
+                          setFieldErrors((current) => ({
+                            ...current,
+                            phone: "",
+                          }))
+                        }
+                      />
+                      <Field
+                        name="email"
+                        label="Email (optional)"
+                        placeholder="you@example.com"
+                        type="email"
+                        icon={Mail}
+                        error={fieldErrors.email}
+                        onInput={() =>
+                          setFieldErrors((current) => ({
+                            ...current,
+                            email: "",
+                          }))
+                        }
+                      />
+                    </div>
+                  </FormGroup>
+
+                  <FormGroup title="Your visit">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Select
+                        label="Specialty"
+                        value={specialty}
+                        onChange={(value) => {
+                          setSpecialty(value);
+                          setFieldErrors((current) => ({
+                            ...current,
+                            specialty: "",
+                            time: "",
+                          }));
+                        }}
+                        options={specialties.map((item) => item.name)}
+                        icon={Stethoscope}
+                        error={fieldErrors.specialty}
+                      />
+                      <Select
+                        label="Doctor (optional)"
+                        value={doctorId}
+                        onChange={(value) => {
+                          setDoctorId(value);
+                          setTime("");
+                          setActiveTimeGroup("morning");
+                          setShowAllTimes(false);
+                        }}
+                        options={matchingDoctors.map((item) => item.id)}
+                        labels={Object.fromEntries(
+                          matchingDoctors.map((item) => [item.id, item.name]),
+                        )}
+                        icon={UserRound}
+                      />
+                    </div>
+                  </FormGroup>
+
+                  <FormGroup title="Date & time">
+                    <input type="hidden" name="preferred_date" value={date} />
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-sm font-medium text-slate-700">
+                        Choose a date
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowDatePicker((value) => !value)}
+                        className="text-xs font-semibold text-[#0F9D8A] underline-offset-4 transition hover:underline"
+                      >
+                        Pick another date
+                      </button>
+                    </div>
+                    <div className="relative mt-3">
+                      <button
+                        type="button"
+                        aria-label="Scroll to earlier dates"
+                        onClick={() =>
+                          dateStripRef.current?.scrollBy({
+                            left: -220,
+                            behavior: "smooth",
+                          })
+                        }
+                        className="absolute -left-3 top-1/2 z-10 hidden -translate-y-1/2 rounded-full border border-white/80 bg-white/80 p-1.5 text-slate-600 shadow-sm backdrop-blur-md transition hover:bg-white md:block"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <div
+                        ref={dateStripRef}
+                        className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth px-0.5 pb-2"
+                      >
+                        {dateOptions.map((option) => (
+                          <button
+                            key={option.value}
+                            type="button"
+                            disabled={option.closed}
+                            aria-pressed={date === option.value}
+                            onClick={() => {
+                              setDate(option.value);
+                              setTime("");
+                              setActiveTimeGroup("morning");
+                              setShowAllTimes(false);
+                              setFieldErrors((current) => ({
+                                ...current,
+                                date: "",
+                                time: "",
+                              }));
+                            }}
+                            className={`flex min-w-[72px] snap-start flex-col items-center justify-center rounded-2xl border px-2.5 py-2 text-center transition-all duration-200 motion-reduce:transition-none ${
+                              option.closed
+                                ? "cursor-not-allowed border-slate-100 bg-slate-100/70 text-slate-400"
+                                : date === option.value
+                                  ? "border-[var(--theme-primary)] bg-[var(--theme-primary)] text-white shadow-sm"
+                                  : "border-white/80 bg-white/60 text-slate-700 shadow-sm backdrop-blur-md hover:-translate-y-0.5 hover:border-[#0F9D8A]/40 hover:bg-white"
+                            }`}
+                          >
+                            <span className="text-[11px] font-semibold">
+                              {option.closed ? "Closed" : option.label}
+                            </span>
+                            <span className="mt-0.5 text-xs font-bold">
+                              {option.dateLabel}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Scroll to later dates"
+                        onClick={() =>
+                          dateStripRef.current?.scrollBy({
+                            left: 220,
+                            behavior: "smooth",
+                          })
+                        }
+                        className="absolute -right-3 top-1/2 z-10 hidden -translate-y-1/2 rounded-full border border-white/80 bg-white/80 p-1.5 text-slate-600 shadow-sm backdrop-blur-md transition hover:bg-white md:block"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                    {showDatePicker && (
+                      <label className="block text-xs font-medium text-slate-600">
+                        Choose any date
+                        <input
+                          type="date"
+                          min={today}
+                          value={date}
+                          onChange={(event) => {
+                            setDate(event.target.value);
+                            setTime("");
+                            setActiveTimeGroup("morning");
+                            setShowAllTimes(false);
+                            setFieldErrors((current) => ({
+                              ...current,
+                              date: "",
+                              time: "",
+                            }));
+                          }}
+                          className="mt-2 h-11 w-full rounded-xl border border-white/80 bg-white/70 px-3 text-sm text-slate-700 outline-none transition focus:border-[#0F9D8A]/40 focus:bg-white focus:ring-4 focus:ring-[#0F9D8A]/10"
+                        />
+                      </label>
+                    )}
+                    {fieldErrors.date && (
+                      <p className="text-xs text-rose-700">
+                        {fieldErrors.date}
+                      </p>
+                    )}
+                    {!date ? (
+                      <p className="rounded-xl border border-white/70 bg-white/45 px-4 py-3 text-sm text-slate-500">
+                        Pick a date to see available times
+                      </p>
+                    ) : closedDates.includes(date) ||
+                      (selectedDoctor && !doctorWorksOnDate) ? (
+                      <p className="rounded-xl border border-slate-200/80 bg-white/45 px-4 py-3 text-sm text-slate-500">
+                        No free slots on this day. Please choose another date.
+                      </p>
+                    ) : times.length ? (
+                      <div className="transition-all duration-200 motion-reduce:transition-none">
+                        <div className="mb-3 flex flex-wrap gap-1.5 rounded-full border border-white/75 bg-white/45 p-1">
+                          {timeGroups.map(([group, slots]) => (
+                            <button
+                              key={group}
+                              type="button"
+                              aria-pressed={activeTimeGroup === group}
+                              onClick={() => {
+                                setActiveTimeGroup(group);
+                                setShowAllTimes(false);
+                              }}
+                              className={`flex-1 rounded-full px-3 py-2 text-[11px] font-semibold capitalize transition-all duration-200 motion-reduce:transition-none ${
+                                activeTimeGroup === group
+                                  ? "bg-[var(--theme-primary)] text-white shadow-sm"
+                                  : "text-slate-600 hover:bg-white/70"
+                              }`}
+                            >
+                              {group} · {slots.length}
+                            </button>
+                          ))}
+                        </div>
+                        {timeGroups
+                          .filter(([group]) => group === activeTimeGroup)
+                          .map(([group, slots]) => (
+                            <div
+                              key={group}
+                              className={`overflow-hidden transition-[max-height] duration-200 motion-reduce:transition-none ${
+                                showAllTimes
+                                  ? "max-h-[1000px]"
+                                  : "max-h-[124px] lg:max-h-[80px]"
+                              }`}
+                            >
+                              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+                                {slots
+                                  .slice(0, showAllTimes ? slots.length : 8)
+                                  .map((slot) => (
+                                    <button
+                                      key={slot}
+                                      type="button"
+                                      aria-pressed={time === slot}
+                                      onClick={() => {
+                                        setTime(slot);
+                                        setFieldErrors((current) => ({
+                                          ...current,
+                                          time: "",
+                                        }));
+                                      }}
+                                      className={`h-9 rounded-full border px-2 text-[13px] font-semibold transition-all duration-200 motion-reduce:transition-none hover:border-[#0F9D8A]/40 ${
+                                        time === slot
+                                          ? "border-[var(--theme-primary)] bg-[var(--theme-primary)] text-white shadow-sm"
+                                          : "border-white/80 bg-white/60 text-slate-700 backdrop-blur-md hover:bg-white/85"
+                                      }`}
+                                    >
+                                      {formatSlot(slot).replace(/ [AP]M$/, "")}
+                                    </button>
+                                  ))}
+                              </div>
+                            </div>
+                          ))}
+                        {activeSlots.length > 8 && (
+                          <button
+                            type="button"
+                            onClick={() => setShowAllTimes((value) => !value)}
+                            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#0F9D8A] transition hover:underline"
+                          >
+                            {showAllTimes
+                              ? "Show fewer"
+                              : `Show all (${activeSlots.length})`}
+                            <ChevronDown
+                              className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                                showAllTimes ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
+                        )}
+                        {time && (
+                          <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                            <CheckCircle2 className="h-4 w-4 text-[#0F9D8A]" />
+                            {new Intl.DateTimeFormat("en", {
+                              weekday: "short",
+                              day: "numeric",
+                              month: "short",
+                            }).format(new Date(`${date}T12:00:00`))}{" "}
+                            at {formatSlot(time)}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="rounded-xl border border-white/70 bg-white/45 px-4 py-3 text-sm text-slate-500">
+                        No free slots on this day. Please choose another date.
+                      </p>
+                    )}
+                    {fieldErrors.time && (
+                      <p className="text-xs text-rose-700">{fieldErrors.time}</p>
+                    )}
+                  </FormGroup>
+
+                  <label className="block text-sm font-medium text-slate-700">
+                    Notes (optional)
+                    <textarea
+                      name="notes"
+                      rows={3}
+                      placeholder="Anything we should know? (optional)"
+                      className="mt-2 min-h-24 w-full rounded-[14px] border border-white/80 bg-white/70 px-4 py-3 text-sm text-slate-800 outline-none transition-all duration-200 placeholder:text-slate-400 focus:border-[#0F9D8A]/40 focus:bg-white focus:ring-4 focus:ring-[#0F9D8A]/10"
+                    />
+                  </label>
+                  {error && (
+                    <p
+                      role="alert"
+                      className="flex items-center gap-2 rounded-xl bg-rose-50/80 px-3 py-2.5 text-xs text-rose-700"
+                    >
+                      <CircleAlert className="h-4 w-4 shrink-0" />
+                      {error}
+                    </p>
+                  )}
+                  <div>
+                    <PrimaryButton
+                      type="submit"
+                      disabled={loading}
+                      className="w-full"
+                    >
+                      {loading ? (
+                        <>
+                          <LoaderCircle className="h-4 w-4 animate-spin" />
+                          Sending request...
+                        </>
+                      ) : (
+                        <>
+                          REQUEST APPOINTMENT
+                          <ArrowRight className="h-4 w-4" />
+                        </>
+                      )}
+                    </PrimaryButton>
+                    <p className="mt-3 text-center text-xs text-slate-500">
+                      We&apos;ll confirm your visit by call or WhatsApp.
+                    </p>
+                    <a
+                      href="/booking-status"
+                      className="mt-2 block text-center text-xs font-semibold text-[#0F9D8A] underline-offset-4 hover:underline"
+                    >
+                      Already booked? Track your booking
+                    </a>
+                  </div>
+                </form>
               )}
-              <PrimaryButton
-                type="submit"
-                disabled={loading}
-                className="w-full"
-              >
-                {loading ? "Sending request..." : "Confirm & Request Booking"}
+            </div>
+            <div className="lg:hidden">
+              <ContactCard
+                phone={phoneNumber}
+                whatsapp={whatsapp}
+              />
+              <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3">
+                <TrustPoint>No booking fee</TrustPoint>
+                <TrustPoint>Same-day slots available</TrustPoint>
+                <TrustPoint>Your details stay private</TrustPoint>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="mx-auto max-w-2xl rounded-[28px] border border-white/80 bg-white/60 p-8 text-center shadow-xl backdrop-blur-xl">
+            <CalendarDays className="mx-auto h-10 w-10 text-[#0F9D8A]" />
+            <h2 className="mt-4 text-3xl font-bold text-[var(--theme-text)]">
+              Online booking is temporarily closed
+            </h2>
+            <p className="mt-3 text-slate-600">
+              Please call the clinic and our coordination team will help arrange
+              your visit.
+            </p>
+            {phoneNumber && (
+              <PrimaryButton href={`tel:${phoneNumber.replace(/\D/g, "")}`} className="mt-6">
+                {phoneNumber}
               </PrimaryButton>
-            </form>
+            )}
           </div>
         )}
       </div>
     </section>
   );
+  return bookingSection;
 }
-function Success({
-  summary,
-  clinic,
+
+function FormGroup({
+  title,
+  children,
 }: {
-  summary: Summary;
-  clinic?: ClinicSettings | null;
+  title: string;
+  children: ReactNode;
 }) {
-  const whatsapp = clinic?.whatsapp_number?.replace(/\D/g, "");
-  const message = encodeURIComponent(
-    `Hello, I would like to check booking ${summary.code}.`,
-  );
   return (
-    <div className="mx-auto max-w-2xl rounded-3xl border border-teal-400/20 bg-white/5 p-8 text-center">
-      <Check className="mx-auto h-12 w-12 rounded-full bg-teal-500 p-2 text-slate-950" />
-      <h2 className="mt-5 text-3xl font-bold">
-        Your request has been received
-      </h2>
-      <p className="mt-2 text-slate-300">
-        The clinic will confirm your appointment shortly
-      </p>
-      <div className="my-7 rounded-2xl bg-slate-950/50 p-5 text-left text-sm">
-        <p className="text-xs uppercase tracking-widest text-teal-300">
-          Booking ID
-        </p>
-        <p className="mt-1 text-2xl font-bold">{summary.code}</p>
-        <p className="mt-4">
-          {summary.fullName} · {summary.specialty}
-        </p>
-        <p>
-          {summary.doctor} · {summary.date} at {summary.time}
-        </p>
-      </div>
-      <div className="flex flex-wrap justify-center gap-3">
-        <SecondaryButton
-          href={`/booking-status?code=${summary.code}`}
+    <fieldset className="space-y-4 border-b border-slate-200/80 pb-5">
+      <legend className="text-sm font-bold text-[var(--theme-text)]">
+        {title}
+      </legend>
+      {children}
+    </fieldset>
+  );
+}
+
+function TrustPoint({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
+      <CheckCircle2 className="h-4 w-4 text-[#0F9D8A]" />
+      {children}
+    </span>
+  );
+}
+
+function ContactCard({
+  phone,
+  whatsapp,
+}: {
+  phone: string;
+  whatsapp: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-white/80 bg-white/50 p-4 shadow-sm backdrop-blur-xl">
+      <Brand imageClassName="h-12 w-12" />
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <a
+          href={`tel:${phone.replace(/\D/g, "")}`}
+          className="text-sm font-semibold text-slate-700 transition-colors hover:text-[var(--theme-text)]"
         >
-          Check booking status
+          Prefer to talk? Call {phone}
+        </a>
+        <SecondaryButton
+          href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("Hello, I would like to book an appointment.")}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <MessageCircle className="h-4 w-4" />
+          WhatsApp
         </SecondaryButton>
-        {whatsapp && (
-          <SecondaryButton
-            target="_blank"
-            rel="noreferrer"
-            href={`https://wa.me/${whatsapp}?text=${message}`}
-          >
-            <MessageCircle className="h-4 w-4" />
-            Chat on WhatsApp
-          </SecondaryButton>
-        )}
       </div>
     </div>
   );
 }
+
+function formatSlot(value: string) {
+  const [hours, minutes] = value.split(":").map(Number);
+  const period = hours >= 12 ? "PM" : "AM";
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${period}`;
+}
+
+function Success({
+  summary,
+  whatsapp,
+  copied,
+  setCopied,
+}: {
+  summary: Summary;
+  whatsapp: string;
+  copied: boolean;
+  setCopied: (value: boolean) => void;
+}) {
+  const message = encodeURIComponent(
+    `Hello, I would like to check booking ${summary.code}.`,
+  );
+  const saveBookingMessage = encodeURIComponent(
+    `Hi Suvida Medix, I just booked an appointment. Booking ID: ${summary.code}, Name: ${summary.fullName}, Date: ${summary.date}, Time: ${formatSlot(summary.time)}`,
+  );
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(summary.code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch (copyError) {
+      console.error("[Booking] Could not copy booking ID:", copyError);
+    }
+  };
+  return (
+    <div className="booking-success space-y-5 text-center">
+      <Brand className="mx-auto" imageClassName="h-12 w-12" />
+      <span className="booking-success-check mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#0F9D8A]/10 text-[#0F9D8A]">
+        <Check className="h-7 w-7" />
+      </span>
+      <div>
+        <h2 className="text-2xl font-bold text-[var(--theme-text)] md:text-3xl">
+          Thank you, {summary.fullName}!
+        </h2>
+        <p className="mt-2 text-sm text-slate-600">
+          Your request has been received.
+        </p>
+      </div>
+      <div className="rounded-2xl border border-white/80 bg-white/55 p-5 text-left shadow-sm backdrop-blur-md">
+        <p className="text-xs font-semibold text-slate-500">Booking ID</p>
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <span className="rounded-full border border-white/80 bg-white/75 px-4 py-2 text-lg font-bold tracking-wide text-[var(--theme-text)]">
+            {summary.code}
+          </span>
+          <button
+            type="button"
+            onClick={() => void copyCode()}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-white"
+          >
+            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/80 bg-white/55 px-3 py-2.5">
+          <p className="text-xs leading-5 text-slate-600">
+            Please save your Booking ID: <strong>{summary.code}</strong>.
+            You&apos;ll need it to check your status.
+          </p>
+          <button
+            type="button"
+            onClick={() => void copyCode()}
+            aria-label="Copy Booking ID"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-white"
+          >
+            <Copy className="h-3.5 w-3.5" />
+            Copy ID
+          </button>
+        </div>
+        <div className="mt-4 space-y-2 border-t border-slate-200/80 pt-4 text-sm text-slate-600">
+          <p>
+            <span className="font-semibold text-slate-800">Doctor:</span>{" "}
+            {summary.doctor}
+          </p>
+          <p>
+            <span className="font-semibold text-slate-800">Date:</span>{" "}
+            {summary.date}
+          </p>
+          <p>
+            <span className="font-semibold text-slate-800">Time:</span>{" "}
+            {formatSlot(summary.time)}
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap justify-center gap-3">
+        <SecondaryButton
+          href={`https://wa.me/9779743622500?text=${saveBookingMessage}`}
+          target="_blank"
+          rel="noreferrer"
+          className="w-full sm:w-auto"
+        >
+          <MessageCircle className="h-4 w-4" />
+          Save my Booking ID on WhatsApp
+        </SecondaryButton>
+        <SecondaryButton href={`/booking-status?code=${summary.code}`}>
+          Check booking status
+        </SecondaryButton>
+        <SecondaryButton
+          target="_blank"
+          rel="noreferrer"
+          href={`https://wa.me/${whatsapp}?text=${message}`}
+        >
+          <MessageCircle className="h-4 w-4" />
+          Chat on WhatsApp
+        </SecondaryButton>
+      </div>
+    </div>
+  );
+}
+
 function Select({
   label,
   value,
   onChange,
   options,
   labels,
-  disabled = false,
+  icon: Icon,
+  error,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   options: string[];
   labels?: Record<string, string>;
-  disabled?: boolean;
+  icon: LucideIcon;
+  error?: string;
 }) {
   return (
-    <label className="block text-xs font-medium uppercase tracking-wider text-slate-400">
+    <label className="block text-sm font-medium text-slate-700">
       {label}
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        disabled={disabled}
-        className="mt-1.5 w-full rounded-xl border border-white/20 bg-slate-800 px-4 py-2.5 text-sm normal-case tracking-normal text-white disabled:opacity-50"
-      >
-        <option value="">
-          {disabled ? "Unavailable" : `Select ${label.toLowerCase()}`}
-        </option>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {labels?.[option] || option}
-          </option>
-        ))}
-      </select>
+      <span className="relative mt-2 block">
+        <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <select
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          aria-invalid={Boolean(error)}
+          className="h-12 w-full appearance-none rounded-[14px] border border-white/80 bg-white/70 pl-10 pr-4 text-sm text-slate-800 outline-none transition-all duration-200 focus:border-[#0F9D8A]/40 focus:bg-white focus:ring-4 focus:ring-[#0F9D8A]/10"
+        >
+          <option value="">Select {label.toLowerCase()}</option>
+          {options.map((option) => (
+            <option key={option} value={option}>
+              {labels?.[option] || option}
+            </option>
+          ))}
+        </select>
+      </span>
+      {error && <span className="mt-1.5 block text-xs text-rose-700">{error}</span>}
     </label>
   );
 }
+
 function Field({
   name,
   label,
@@ -553,7 +1186,10 @@ function Field({
   min,
   value,
   onChange,
-  disabled,
+  onInput,
+  icon: Icon,
+  prefix,
+  error,
 }: {
   name: string;
   label: string;
@@ -563,22 +1199,39 @@ function Field({
   min?: string;
   value?: string;
   onChange?: (value: string) => void;
-  disabled?: boolean;
+  onInput?: () => void;
+  icon: LucideIcon;
+  prefix?: string;
+  error?: string;
 }) {
   return (
-    <label className="block text-xs font-medium uppercase tracking-wider text-slate-400">
+    <label className="block text-sm font-medium text-slate-700">
       {label}
-      <input
-        name={name}
-        required={required}
-        type={type}
-        min={min}
-        value={value}
-        onChange={(event) => onChange?.(event.target.value)}
-        placeholder={placeholder}
-        disabled={disabled}
-        className="mt-1.5 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm normal-case tracking-normal text-white placeholder-slate-500 disabled:opacity-50"
-      />
+      <span className="relative mt-2 flex h-12 items-center">
+        <Icon className="pointer-events-none absolute left-3 z-10 h-4 w-4 text-slate-400" />
+        {prefix && (
+          <span className="absolute left-9 z-10 border-r border-slate-200 pr-2 text-xs font-semibold text-slate-600">
+            {prefix}
+          </span>
+        )}
+        <input
+          name={name}
+          required={required}
+          type={type}
+          min={min}
+          value={value}
+          onChange={(event) => {
+            onChange?.(event.target.value);
+            onInput?.();
+          }}
+          placeholder={placeholder}
+          aria-invalid={Boolean(error)}
+          className={`h-12 w-full rounded-[14px] border border-white/80 bg-white/70 ${
+            prefix ? "pl-[76px]" : "pl-10"
+          } pr-4 text-sm text-slate-800 outline-none transition-all duration-200 placeholder:text-slate-400 focus:border-[#0F9D8A]/40 focus:bg-white focus:ring-4 focus:ring-[#0F9D8A]/10`}
+        />
+      </span>
+      {error && <span className="mt-1.5 block text-xs text-rose-700">{error}</span>}
     </label>
   );
 }

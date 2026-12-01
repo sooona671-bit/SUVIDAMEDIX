@@ -41,6 +41,33 @@ body {
     ),
     linear-gradient(135deg, #abbbb9 0%, #cac3c1 35%, #dcc8c5 70%, #ceb4ba 100%);
 }
+.about-photo-image {
+  transform: scale(1.06);
+  transition: transform 1200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.about-reveal-visible .about-photo-image {
+  transform: scale(1);
+}
+.about-text-enter {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.about-reveal-visible .about-text-enter {
+  animation: about-fade-up 650ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+.about-card-enter {
+  opacity: 0;
+  transform: translateY(18px);
+}
+.about-reveal-visible .about-card-enter {
+  animation: about-fade-up 650ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+@keyframes about-fade-up {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 .card-gradient-overlay {
   background: linear-gradient(
     180deg,
@@ -62,6 +89,12 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 .hero-entrance {
   animation: hero-fade-up 700ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+.hero-mark-drop {
+  animation: hero-mark-drop 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.hero-mark-float {
+  animation: hero-mark-float 5s ease-in-out 900ms infinite;
 }
 .hero-logo-pill {
   animation: hero-float 4s ease-in-out infinite;
@@ -96,6 +129,32 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     transform: translateY(0);
   }
 }
+@keyframes hero-mark-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(2px);
+  }
+  90% {
+    transform: translateY(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes hero-mark-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
 @keyframes hero-float {
   0%,
   100% {
@@ -116,7 +175,19 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .about-photo-image,
+  .about-text-enter,
+  .about-reveal-visible .about-text-enter,
+  .about-card-enter,
+  .about-reveal-visible .about-card-enter {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
   .hero-entrance,
+  .hero-mark-drop,
+  .hero-mark-float,
   .hero-logo-pill,
   .hero-logo-pill::after {
     animation: none;
@@ -126,5 +197,75 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
   .hero-logo-pill-hover {
     transition: none;
+  }
+}
+.booking-enter {
+  opacity: 0;
+  transform: translateY(18px);
+}
+.booking-enter-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.booking-success {
+  animation: booking-fade-up 350ms ease-out both;
+}
+.booking-success-check {
+  animation: booking-check-pop 450ms cubic-bezier(0.2, 0.8, 0.2, 1.2) both;
+}
+@keyframes booking-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes booking-check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .booking-enter,
+  .booking-enter-visible,
+  .booking-success,
+  .booking-success-check {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+.doctor-card-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.doctor-card-reveal-visible .doctor-card-reveal {
+  animation: doctor-card-fade-up 500ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+@keyframes doctor-card-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doctor-card-reveal,
+  .doctor-card-reveal-visible .doctor-card-reveal {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }

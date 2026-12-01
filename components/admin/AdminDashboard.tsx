@@ -6,6 +6,7 @@ import {
   type SetStateAction,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import Image from "next/image";
@@ -25,6 +26,7 @@ import {
   LogOut,
   MapPin,
   MessageCircle,
+  MoreHorizontal,
   Phone,
   Plus,
   Settings,
@@ -33,6 +35,7 @@ import {
   Trash2,
   Upload,
   UsersRound,
+  UserRound,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -160,7 +163,13 @@ type SiteSettings = {
   stat_4_label: string;
 };
 type Notice = { type: "success" | "error"; text: string } | null;
-type AppointmentView = "today" | "upcoming" | "new" | "all";
+type AppointmentView =
+  | "needs_action"
+  | "today"
+  | "upcoming"
+  | "completed"
+  | "cancelled"
+  | "all";
 
 const emptyDoctor = (): Partial<Doctor> => ({
   name: "",
@@ -242,7 +251,6 @@ const emptySettings: SiteSettings = {
   stat_4_value: "",
   stat_4_label: "",
 };
-const statusOptions = ["new", "confirmed", "completed", "cancelled", "no_show"];
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100";
 
@@ -259,7 +267,7 @@ function dateLabel(value: string | null) {
     : "Not set";
 }
 function timeLabel(value: string | null) {
-  return value ? value.slice(0, 5) : "Not set";
+  return formatDoctorTime(value);
 }
 function formatDoctorTime(value: string | null | undefined) {
   if (!value) return "Not set";
@@ -298,6 +306,7 @@ function slotsForDoctor(
   if (
     !doctor ||
     !date ||
+    date < localDate() ||
     closedDates.some((item) => item.closed_date === date) ||
     !dayIsAvailable(doctor.available_days || "Sun-Fri", date)
   )
@@ -340,8 +349,9 @@ function notifyAppointment(
   booking: Appointment,
   clinic: ClinicSettings,
   doctorName?: string,
-) {
-  void fetch("/api/notifications", {
+): Promise<"sent" | "failed" | "no_email"> {
+  if (!booking.email) return Promise.resolve("no_email");
+  return fetch("/api/notifications", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -349,12 +359,29 @@ function notifyAppointment(
       booking: { ...booking, doctor_name: doctorName || null },
       clinic,
     }),
-  }).catch((notificationError) => {
-    console.error(
-      "[Email] Appointment notification request failed:",
-      notificationError,
-    );
-  });
+  })
+    .then(async (response) => {
+      const result = (await response.json()) as {
+        ok?: boolean;
+        patientEmailSent?: boolean;
+        error?: string;
+      };
+      if (!response.ok || !result.ok || !result.patientEmailSent) {
+        console.error(
+          "[Email] Patient notification could not be sent:",
+          result.error || response.statusText,
+        );
+        return "failed";
+      }
+      return "sent";
+    })
+    .catch((notificationError) => {
+      console.error(
+        "[Email] Appointment notification request failed:",
+        notificationError,
+      );
+      return "failed";
+    });
 }
 
 export default function AdminDashboard() {
@@ -375,6 +402,9 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [selectedAppointment, setSelectedAppointment] =
     useState<Appointment | null>(null);
+  const [emailDelivery, setEmailDelivery] = useState<
+    Record<string, "sent" | "failed" | "no_email">
+  >({});
   const [editingDoctor, setEditingDoctor] = useState<Partial<Doctor> | null>(
     null,
   );
@@ -383,9 +413,8 @@ export default function AdminDashboard() {
   const [editingLocation, setEditingLocation] =
     useState<Partial<Location> | null>(null);
   const [appointmentSearch, setAppointmentSearch] = useState("");
-  const [appointmentStatus, setAppointmentStatus] = useState("all");
   const [appointmentView, setAppointmentView] =
-    useState<AppointmentView>("today");
+    useState<AppointmentView>("needs_action");
   const [calendarMode, setCalendarMode] = useState<"day" | "week">("day");
   const [calendarDate, setCalendarDate] = useState(localDate());
   const flash = (type: "success" | "error", text: string) => {
@@ -538,12 +567,16 @@ export default function AdminDashboard() {
           : previous?.status === "confirmed"
             ? "rescheduled"
             : "confirmed";
-      notifyAppointment(
+      const emailResult = await notifyAppointment(
         event,
         updated,
         clinic,
         doctors.find((doctor) => doctor.id === updated.doctor_id)?.name,
       );
+      setEmailDelivery((current) => ({
+        ...current,
+        [id]: emailResult,
+      }));
     }
     flash("success", success);
     return true;
@@ -897,30 +930,29 @@ export default function AdminDashboard() {
   };
   const filteredAppointments = useMemo(() => {
     const today = localDate();
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
     const query = appointmentSearch.toLowerCase();
     return appointments.filter((item) => {
       const date = item.confirmed_date || item.preferred_date;
       const view =
-        appointmentView === "today"
-          ? date === today
-          : appointmentView === "upcoming"
-            ? date >= localDate(tomorrow)
-            : appointmentView === "new"
-              ? item.status === "new"
-              : true;
-      const filter =
-        appointmentStatus === "all" || item.status === appointmentStatus;
+        appointmentView === "needs_action"
+          ? item.status === "new"
+          : appointmentView === "today"
+            ? date === today
+            : appointmentView === "upcoming"
+              ? item.status === "confirmed" && date > today
+              : appointmentView === "completed"
+                ? item.status === "completed"
+                : appointmentView === "cancelled"
+                  ? item.status === "cancelled"
+                  : true;
       return (
         view &&
-        filter &&
         `${item.full_name} ${item.phone} ${item.booking_code || ""} ${item.specialty}`
           .toLowerCase()
           .includes(query)
       );
     });
-  }, [appointments, appointmentSearch, appointmentStatus, appointmentView]);
+  }, [appointments, appointmentSearch, appointmentView]);
   const newCount = appointments.filter((item) => item.status === "new").length;
   const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
     { id: "appointments", label: "Appointments", icon: CalendarDays },
@@ -939,7 +971,7 @@ export default function AdminDashboard() {
     <div className="min-h-screen bg-slate-50 text-slate-800">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-slate-200 bg-white p-5 lg:flex">
         <div className="px-3 py-4">
-          <Brand imageClassName="h-11 w-11" />
+          <Brand imageClassName="h-12 w-12" />
           <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[.2em] text-slate-400">
             Admin Console
           </span>
@@ -1010,8 +1042,6 @@ export default function AdminDashboard() {
                   setView={setAppointmentView}
                   search={appointmentSearch}
                   setSearch={setAppointmentSearch}
-                  status={appointmentStatus}
-                  setStatus={setAppointmentStatus}
                   newCount={newCount}
                   update={updateStatus}
                   save={saveAppointment}
@@ -1020,6 +1050,7 @@ export default function AdminDashboard() {
                   calendarDate={calendarDate}
                   setCalendarDate={setCalendarDate}
                   clinic={clinic}
+                  emailDelivery={emailDelivery}
                 />
               )}
               {tab === "doctors" && (
@@ -1261,8 +1292,6 @@ function Appointments({
   setView,
   search,
   setSearch,
-  status,
-  setStatus,
   newCount,
   update,
   save,
@@ -1271,6 +1300,7 @@ function Appointments({
   calendarDate,
   setCalendarDate,
   clinic,
+  emailDelivery,
 }: {
   appointments: Appointment[];
   all: Appointment[];
@@ -1282,8 +1312,6 @@ function Appointments({
   setView: (value: AppointmentView) => void;
   search: string;
   setSearch: (value: string) => void;
-  status: string;
-  setStatus: (value: string) => void;
   newCount: number;
   update: (appointment: Appointment, status: string) => void;
   save: (
@@ -1296,32 +1324,73 @@ function Appointments({
   calendarDate: string;
   setCalendarDate: (value: string) => void;
   clinic: ClinicSettings;
+  emailDelivery: Record<string, "sent" | "failed" | "no_email">;
 }) {
   const [doctorFilter, setDoctorFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("");
+  const [showHowItWorks, setShowHowItWorks] = useState(true);
+  useEffect(() => {
+    try {
+      setShowHowItWorks(
+        window.localStorage.getItem("suvida-admin-how-it-works-dismissed") !==
+          "true",
+      );
+    } catch (storageError) {
+      console.error(
+        "[Admin] Could not read receptionist tip preference:",
+        storageError,
+      );
+    }
+  }, []);
   const shownAppointments = appointments.filter(
     (item) =>
       (doctorFilter === "all" || item.doctor_id === doctorFilter) &&
       (!dateFilter ||
         (item.confirmed_date || item.preferred_date) === dateFilter),
   );
-  const tabs: { id: AppointmentView; label: string; count: number }[] = [
+  const tabs: {
+    id: AppointmentView;
+    label: string;
+    count: number;
+    hint: string;
+  }[] = [
+    {
+      id: "needs_action",
+      label: "Needs action",
+      count: newCount,
+      hint: "New requests to review",
+    },
     {
       id: "today",
       label: "Today",
       count: all.filter(
         (item) => (item.confirmed_date || item.preferred_date) === localDate(),
       ).length,
+      hint: "Appointments for today",
     },
     {
       id: "upcoming",
       label: "Upcoming",
       count: all.filter(
-        (item) => (item.confirmed_date || item.preferred_date) >= localDate(),
+        (item) =>
+          item.status === "confirmed" &&
+          (item.confirmed_date || item.preferred_date) > localDate(),
       ).length,
+      hint: "Confirmed future visits",
     },
-    { id: "new", label: "New (pending)", count: newCount },
-    { id: "all", label: "All", count: all.length },
+    {
+      id: "completed",
+      label: "Completed",
+      count: all.filter((item) => item.status === "completed").length,
+      hint: "Finished appointments",
+    },
+    {
+      id: "cancelled",
+      label: "Cancelled",
+      count: all.filter((item) => item.status === "cancelled").length,
+      hint: "Cancelled appointments",
+    },
+    { id: "all", label: "All", count: all.length, hint: "Every booking" },
   ];
   const exportCsv = () => {
     const header = [
@@ -1364,20 +1433,75 @@ function Appointments({
   };
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         {tabs.map((item) => (
           <button
             key={item.id}
             onClick={() => setView(item.id)}
-            className={`rounded-2xl border p-4 text-left ${view === item.id ? "border-teal-300 bg-teal-50" : "border-slate-200 bg-white"}`}
+            aria-pressed={view === item.id}
+            className={`rounded-2xl border p-4 text-left shadow-sm backdrop-blur-md transition ${
+              view === item.id
+                ? "border-[#0F9D8A]/30 bg-white/80 ring-2 ring-[#0F9D8A]/15"
+                : "border-white/80 bg-white/55 hover:bg-white/75"
+            }`}
           >
-            <p className="text-xs font-semibold text-slate-500">{item.label}</p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">
-              {item.count}
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-bold text-slate-800">{item.label}</p>
+              <span
+                className={`rounded-full px-2.5 py-1 text-xs font-bold ${
+                  item.id === "needs_action"
+                    ? "bg-amber-100 text-amber-800"
+                    : view === item.id
+                      ? "bg-[#0F9D8A]/10 text-[#0F9D8A]"
+                      : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                {item.count}
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] leading-4 text-slate-500">
+              {item.hint}
             </p>
           </button>
         ))}
       </div>
+      {showHowItWorks && (
+        <div className="flex items-start justify-between gap-4 rounded-2xl border border-white/80 bg-white/60 p-4 shadow-sm backdrop-blur-xl">
+          <div className="flex gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F9D8A]/10 text-[#0F9D8A]">
+              <Check className="h-4 w-4" />
+            </span>
+            <p className="text-sm leading-6 text-slate-600">
+              <strong className="text-slate-800">How it works:</strong>{" "}
+              1. New requests appear in <strong>Needs action</strong>. 2. Open
+              a request, check the doctor and time, then press{" "}
+              <strong>Confirm</strong>. 3. Send the WhatsApp message to the
+              patient. They also get an email automatically.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss how it works"
+            onClick={() => {
+              setShowHowItWorks(false);
+              try {
+                window.localStorage.setItem(
+                  "suvida-admin-how-it-works-dismissed",
+                  "true",
+                );
+              } catch (storageError) {
+                console.error(
+                  "[Admin] Could not save receptionist tip preference:",
+                  storageError,
+                );
+              }
+            }}
+            className="rounded-full p-1.5 text-slate-500 transition hover:bg-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
       <Card>
         <div className="mb-5 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
           <div>
@@ -1410,29 +1534,17 @@ function Appointments({
             </button>
           </div>
         </div>
-        <div className="mb-5 grid gap-3 md:grid-cols-4">
+        <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search name, phone or Booking ID"
-            className={inputClass.replace("mt-1.5 ", "")}
+            className={`${inputClass.replace("mt-1.5 ", "")} min-w-0 flex-1`}
           />
-          <select
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-            className={inputClass.replace("mt-1.5 ", "")}
-          >
-            <option value="all">All statuses</option>
-            {statusOptions.map((value) => (
-              <option key={value} value={value}>
-                {value.replace("_", " ")}
-              </option>
-            ))}
-          </select>
           <select
             value={doctorFilter}
             onChange={(event) => setDoctorFilter(event.target.value)}
-            className={inputClass.replace("mt-1.5 ", "")}
+            className={`${inputClass.replace("mt-1.5 ", "")} sm:w-52`}
           >
             <option value="all">All doctors</option>
             {doctors.map((item) => (
@@ -1443,39 +1555,169 @@ function Appointments({
           </select>
           <input
             type="date"
+            aria-label="Filter appointments by date"
             value={dateFilter}
             onChange={(event) => setDateFilter(event.target.value)}
-            className={inputClass.replace("mt-1.5 ", "")}
+            className={`${inputClass.replace("mt-1.5 ", "")} sm:w-44`}
           />
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setDoctorFilter("all");
+              setDateFilter("");
+            }}
+            className="shrink-0 px-2 py-2 text-xs font-semibold text-[#0F9D8A] hover:underline"
+          >
+            Clear filters
+          </button>
         </div>
         <div className="space-y-3">
-          {shownAppointments.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setSelected(item)}
-              className={`w-full rounded-xl border p-4 text-left transition hover:border-teal-300 ${selected?.id === item.id ? "border-teal-400 bg-teal-50/40" : "border-slate-100 bg-slate-50"}`}
-            >
-              <div className="flex flex-col justify-between gap-2 md:flex-row">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-bold text-slate-900">
-                      {item.full_name}
-                    </h3>
-                    <span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      {item.status.replace("_", " ")}
+          {shownAppointments.map((item) => {
+            const doctor = doctors.find((entry) => entry.id === item.doctor_id);
+            const appointmentDate =
+              item.confirmed_date || item.preferred_date;
+            const appointmentTime =
+              item.confirmed_time || item.preferred_time;
+            const overdue =
+              item.status === "new" && appointmentDate < localDate();
+            const statusUrl = `${(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "")}/booking-status?code=${encodeURIComponent(item.booking_code || "")}`;
+            const badgeClass =
+              item.status === "new"
+                ? "bg-amber-100 text-amber-800"
+                : item.status === "confirmed"
+                  ? "bg-[#0F9D8A]/10 text-[#0F9D8A]"
+                  : item.status === "completed"
+                    ? "bg-slate-800 text-white"
+                    : item.status === "cancelled"
+                      ? "bg-rose-100 text-rose-700"
+                      : "bg-slate-100 text-slate-600";
+            const whatsappText = encodeURIComponent(
+              `Namaste ${item.full_name}, Suvida Medix here regarding your appointment ${item.booking_code || ""}.\n\nCheck your booking status: ${statusUrl}`,
+            );
+            return (
+              <article
+                key={item.id}
+                className={`rounded-2xl border p-3 shadow-sm transition hover:border-[#0F9D8A]/30 hover:shadow-md sm:p-4 ${
+                  selected?.id === item.id
+                    ? "border-[#0F9D8A]/40 bg-white/80"
+                    : "border-white/80 bg-white/55"
+                }`}
+              >
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(item)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    {doctor ? (
+                      <DoctorThumbnail doctor={doctor} />
+                    ) : (
+                      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                        <UserRound className="h-6 w-6" />
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-slate-900">
+                          {item.full_name}
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-[10px] font-bold capitalize ${badgeClass}`}
+                        >
+                          {item.status === "new"
+                            ? "New"
+                            : item.status.replace("_", " ")}
+                        </span>
+                        {overdue && (
+                          <span className="rounded-full bg-rose-100 px-2 py-1 text-[10px] font-bold text-rose-700">
+                            Overdue
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-1 block truncate text-xs text-slate-500">
+                        {item.booking_code || "No booking ID"} · {item.specialty}
+                      </span>
+                      <span className="mt-2 block text-sm font-semibold text-slate-800">
+                        {new Date(`${appointmentDate}T12:00:00`).toLocaleDateString(
+                          undefined,
+                          { weekday: "short", day: "numeric", month: "short" },
+                        )}{" "}
+                        · {timeLabel(appointmentTime)}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-slate-500">
+                        {doctor?.name || "No doctor yet"}
+                      </span>
                     </span>
+                  </button>
+                  <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                    {item.status === "new" && (
+                      <button
+                        type="button"
+                        onClick={() => setSelected(item)}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--theme-primary)] px-4 text-xs font-bold text-white shadow-sm transition hover:-translate-y-px hover:shadow-md"
+                      >
+                        <Check className="h-4 w-4" />
+                        Confirm
+                      </button>
+                    )}
+                    <a
+                      href={`tel:${item.phone.replace(/[^\d+]/g, "")}`}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-white"
+                    >
+                      <Phone className="h-4 w-4" />
+                      Call
+                    </a>
+                    <a
+                      href={`https://wa.me/${(clinic.whatsapp_number || item.phone).replace(/\D/g, "")}?text=${whatsappText}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#0F9D8A]/20 bg-[#0F9D8A]/5 px-3 text-xs font-semibold text-[#0F9D8A] transition hover:bg-[#0F9D8A]/10"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      WhatsApp
+                    </a>
+                    <details className="relative">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-full border border-white/80 bg-white/70 px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-white">
+                        <MoreHorizontal className="h-4 w-4" />
+                        More
+                      </summary>
+                      <div className="absolute right-0 z-20 mt-2 w-48 rounded-2xl border border-white/80 bg-white/95 p-2 shadow-xl backdrop-blur-xl">
+                        <button
+                          type="button"
+                          onClick={() => setSelected(item)}
+                          className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          Change time
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void update(item, "completed")}
+                          className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          Mark completed
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void update(item, "no_show")}
+                          className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          No-show
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void update(item, "cancelled")}
+                          className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-rose-700 hover:bg-rose-50"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </details>
                   </div>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {item.booking_code || "No booking ID"} / {item.specialty}
-                  </p>
                 </div>
-                <div className="text-left text-xs font-semibold text-slate-600 md:text-right">
-                  <p>{dateLabel(item.confirmed_date || item.preferred_date)}</p>
-                  <p>{timeLabel(item.confirmed_time || item.preferred_time)}</p>
-                </div>
-              </div>
-            </button>
-          ))}
+              </article>
+            );
+          })}
           {shownAppointments.length === 0 && (
             <p className="py-8 text-center text-sm text-slate-400">
               No appointments match this filter.
@@ -1498,6 +1740,10 @@ function Appointments({
           appointments={all}
           closedDates={closedDates}
           clinic={clinic}
+          emailStatus={
+            emailDelivery[selected.id] ||
+            (!selected.email ? "no_email" : "idle")
+          }
           close={() => setSelected(null)}
           update={update}
           save={save}
@@ -1513,6 +1759,7 @@ function AppointmentPanel({
   appointments,
   closedDates,
   clinic,
+  emailStatus,
   close,
   update,
   save,
@@ -1522,6 +1769,7 @@ function AppointmentPanel({
   appointments: Appointment[];
   closedDates: { closed_date: string; reason: string | null }[];
   clinic: ClinicSettings;
+  emailStatus: "sent" | "failed" | "no_email" | "idle";
   close: () => void;
   update: (appointment: Appointment, status: string) => void;
   save: (
@@ -1531,15 +1779,14 @@ function AppointmentPanel({
   ) => Promise<boolean>;
 }) {
   const [doctorId, setDoctorId] = useState(appointment.doctor_id || "");
-  const [date, setDate] = useState(
-    appointment.confirmed_date || appointment.preferred_date,
-  );
-  const [time, setTime] = useState(
-    appointment.confirmed_time?.slice(0, 5) ||
-      appointment.preferred_time?.slice(0, 5) ||
-      "",
-  );
+  const [date, setDate] = useState(appointment.preferred_date);
+  const [time, setTime] = useState(appointment.preferred_time?.slice(0, 5) || "");
   const [notes, setNotes] = useState(appointment.admin_notes || "");
+  const [justConfirmed, setJustConfirmed] = useState(false);
+  const [editingConfirmed, setEditingConfirmed] = useState(
+    appointment.status === "new",
+  );
+  const notesInitialized = useRef(false);
   const doctor = doctors.find((item) => item.id === doctorId);
   const slots = slotsForDoctor(
     doctor,
@@ -1548,16 +1795,83 @@ function AppointmentPanel({
     closedDates,
     appointment.id,
   );
+  const slotOptions = slots;
+  const specialtyDoctors = doctors
+    .filter(
+      (item) =>
+        (item.is_active || item.id === appointment.doctor_id) &&
+        (item.department ?? "").toLowerCase() ===
+          (appointment.specialty ?? "").toLowerCase(),
+    )
+    .sort(
+      (first, second) =>
+        Number(first.id !== appointment.doctor_id) -
+        Number(second.id !== appointment.doctor_id),
+    );
   const whatsapp = (clinic.whatsapp_number || appointment.phone).replace(
     /\D/g,
     "",
   );
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000")
+    .replace(/\/+$/, "");
+  const statusUrl = `${siteUrl}/booking-status?code=${encodeURIComponent(appointment.booking_code || "")}`;
   const message = encodeURIComponent(
-    `Namaste ${appointment.full_name}, your appointment at Suvida Medix with ${doctor?.name || "our doctor"} is ${appointment.status === "cancelled" ? `cancelled. Reason: ${appointment.cancel_reason || "Please contact the clinic"}` : `confirmed for ${dateLabel(date)} at ${timeLabel(time)}. Booking ID: ${appointment.booking_code || "pending"}.`}\n\nनमस्ते ${appointment.full_name}, Suvida Medix मा तपाईंको भेट ${doctor?.name || "डाक्टर"} सँग ${appointment.status === "cancelled" ? "रद्द गरिएको छ" : `${dateLabel(date)} ${timeLabel(time)} मा निश्चित गरिएको छ`}। Booking ID: ${appointment.booking_code || "pending"}।`,
+    `Namaste ${appointment.full_name}, your appointment at Suvida Medix with ${doctor?.name || "our doctor"} is ${appointment.status === "cancelled" ? `cancelled. Reason: ${appointment.cancel_reason || "Please contact the clinic"}` : `confirmed for ${dateLabel(date)} at ${timeLabel(time)}. Booking ID: ${appointment.booking_code || "pending"}.`}\n\nCheck your booking status: ${statusUrl}\n\nनमस्ते ${appointment.full_name}, Suvida Medix मा तपाईंको भेट ${doctor?.name || "डाक्टर"} सँग ${appointment.status === "cancelled" ? "रद्द गरिएको छ" : `${dateLabel(date)} ${timeLabel(time)} मा निश्चित गरिएको छ`}। Booking ID: ${appointment.booking_code || "pending"}।`,
   );
+  const confirmReason = !doctorId
+    ? "Choose a doctor first"
+    : !time || !slots.includes(time)
+      ? "Choose a time first"
+      : "";
+  const emailLabel =
+    emailStatus === "sent"
+    ? "Email sent ✓"
+    : emailStatus === "failed"
+      ? "Email could not be sent"
+      : appointment.email
+        ? null
+        : "No email provided";
+  const emailStyle =
+    emailStatus === "sent"
+    ? "text-[#0F9D8A]"
+    : emailStatus === "failed"
+      ? "text-rose-700"
+      : "text-slate-500";
+  const statusClass =
+    appointment.status === "new"
+    ? "bg-amber-100 text-amber-800"
+    : appointment.status === "confirmed"
+      ? "bg-[#0F9D8A]/10 text-[#0F9D8A]"
+      : appointment.status === "completed"
+        ? "bg-slate-800 text-white"
+        : appointment.status === "cancelled"
+          ? "bg-rose-100 text-rose-700"
+          : "bg-slate-100 text-slate-600";
+  useEffect(() => {
+    if (!notesInitialized.current) {
+      notesInitialized.current = true;
+      return;
+    }
+    if (notes === (appointment.admin_notes || "")) return;
+    const timer = window.setTimeout(() => {
+      void save(
+        appointment.id,
+        { admin_notes: notes || null },
+        "Internal notes saved.",
+      );
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [notes, appointment.admin_notes, appointment.id, save]);
   const saveBooking = async () => {
-    if (!doctorId || !date || !time) return;
-    await save(
+    if (
+      !doctorId ||
+      !date ||
+      date < localDate() ||
+      !time ||
+      !slots.includes(time)
+    )
+      return;
+    const saved = await save(
       appointment.id,
       {
         doctor_id: doctorId,
@@ -1568,26 +1882,7 @@ function AppointmentPanel({
       },
       "Appointment confirmed and saved.",
     );
-  };
-  const saveReschedule = async () => {
-    if (!date || !time) return;
-    await save(
-      appointment.id,
-      {
-        confirmed_date: date,
-        confirmed_time: time,
-        status: "confirmed",
-        admin_notes: notes || null,
-      },
-      "Appointment rescheduled.",
-    );
-  };
-  const saveNotes = async () => {
-    await save(
-      appointment.id,
-      { admin_notes: notes || null },
-      "Internal notes saved.",
-    );
+    if (saved) setJustConfirmed(true);
   };
   return (
     <div
@@ -1595,181 +1890,292 @@ function AppointmentPanel({
       onClick={close}
     >
       <aside
-        className="h-full w-full max-w-xl overflow-y-auto bg-white p-6 shadow-2xl"
+        className="h-full w-full max-w-2xl overflow-y-auto border-l border-white/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl sm:p-7"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-teal-600">
-              Booking details
-            </p>
-            <h2 className="mt-1 text-2xl font-bold text-slate-950">
-              {appointment.full_name}
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              {appointment.booking_code || "No Booking ID"}
-            </p>
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200/80 pb-5">
+          <div className="flex min-w-0 items-center gap-3">
+            {doctor ? (
+              <DoctorThumbnail doctor={doctor} />
+            ) : (
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                <UserRound className="h-6 w-6" />
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#0F9D8A]">
+                Appointment details
+              </p>
+              <h2 className="mt-1 truncate text-xl font-bold text-slate-950 sm:text-2xl">
+                {appointment.full_name}
+              </h2>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="text-xs text-slate-500">
+                  {appointment.booking_code || "No Booking ID"}
+                </span>
+                <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold capitalize ${statusClass}`}>
+                  {appointment.status === "new"
+                    ? "New"
+                    : appointment.status.replace("_", " ")}
+                </span>
+              </div>
+            </div>
           </div>
           <button
+            type="button"
+            aria-label="Close appointment details"
             onClick={close}
-            className="rounded-full p-2 hover:bg-slate-100"
+            className="rounded-full p-2 text-slate-500 transition hover:bg-slate-100"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="mt-6 grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm">
-          <p>
-            <strong>Phone:</strong>{" "}
-            <a className="text-teal-700" href={`tel:${appointment.phone}`}>
-              {appointment.phone}
-            </a>
-          </p>
-          {appointment.email && (
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          <a
+            href={`tel:${appointment.phone.replace(/[^\d+]/g, "")}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--theme-primary)] px-5 text-xs font-bold text-white shadow-sm transition hover:-translate-y-px hover:shadow-md"
+          >
+            <Phone className="h-4 w-4" />
+            Call patient
+          </a>
+          <a
+            href={`https://wa.me/${whatsapp}?text=${message}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#0F9D8A]/20 bg-[#0F9D8A]/5 px-5 text-xs font-bold text-[#0F9D8A] transition hover:bg-[#0F9D8A]/10"
+          >
+            <MessageCircle className="h-4 w-4" />
+            WhatsApp
+          </a>
+        </div>
+
+        <div className="mt-5 rounded-2xl border border-white/80 bg-slate-50/80 p-4 text-sm">
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-slate-600">
             <p>
-              <strong>Email:</strong> {appointment.email}
+              <strong className="text-slate-800">Phone:</strong>{" "}
+              <a href={`tel:${appointment.phone}`} className="text-[#0F9D8A]">
+                {appointment.phone}
+              </a>
             </p>
-          )}
-          <p>
-            <strong>Specialty:</strong> {appointment.specialty}
+            {appointment.email && (
+              <p>
+                <strong className="text-slate-800">Email:</strong>{" "}
+                {appointment.email}
+              </p>
+            )}
+          </div>
+          <p className="mt-2 text-slate-600">
+            <strong className="text-slate-800">Specialty:</strong>{" "}
+            {appointment.specialty}
           </p>
-          <p>
-            <strong>Requested:</strong> {dateLabel(appointment.preferred_date)}{" "}
-            at {timeLabel(appointment.preferred_time)}
-          </p>
-          <p>
-            <strong>Status:</strong>{" "}
-            <span className="capitalize">
-              {appointment.status.replace("_", " ")}
-            </span>
+          <p className="mt-2 text-slate-600">
+            <strong className="text-slate-800">
+              {appointment.status === "confirmed" ? "Confirmed" : "Requested"}:
+            </strong>{" "}
+            {dateLabel(
+              appointment.confirmed_date || appointment.preferred_date,
+            )}{" "}
+            ·{" "}
+            {timeLabel(
+              appointment.confirmed_time || appointment.preferred_time,
+            )}
           </p>
           {appointment.notes && (
-            <p>
-              <strong>Patient notes:</strong> {appointment.notes}
+            <p className="mt-3 rounded-xl border border-white/80 bg-white/70 p-3 leading-5 text-slate-600">
+              <strong className="text-slate-800">Patient notes:</strong>{" "}
+              {appointment.notes}
             </p>
           )}
         </div>
-        <div className="mt-6 space-y-4">
-          <h3 className="font-bold text-slate-950">Confirm or reschedule</h3>
-          <label className="block text-xs font-semibold text-slate-500">
-            Doctor
-            <select
-              value={doctorId}
-              onChange={(event) => {
-                setDoctorId(event.target.value);
-                setTime("");
-              }}
-              className={inputClass}
-            >
-              <option value="">Choose doctor</option>
-              {doctors
-                .filter(
-                  (item) =>
-                    item.is_active &&
-                    (item.department ?? "").toLowerCase() ===
-                      (appointment.specialty ?? "").toLowerCase(),
-                )
-                .map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-semibold text-slate-500">
-              Date
-              <input
-                type="date"
-                min={localDate()}
-                value={date}
-                onChange={(event) => {
-                  setDate(event.target.value);
-                  setTime("");
-                }}
-                className={inputClass}
-              />
-            </label>
-            <label className="block text-xs font-semibold text-slate-500">
-              Free time
-              <select
-                value={time}
-                onChange={(event) => setTime(event.target.value)}
-                className={inputClass}
-              >
-                <option value="">Choose time</option>
-                {slots.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <TextArea label="Internal notes" value={notes} onChange={setNotes} />
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={saveBooking}
-              disabled={!doctorId || !time}
-              className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50"
-            >
-              <Check className="h-4 w-4" />
-              Confirm
-            </button>
-            <button
-              onClick={saveReschedule}
-              disabled={!time}
-              className="rounded-full border border-slate-300 px-4 py-2.5 text-xs font-bold disabled:opacity-50"
-            >
-              Reschedule
-            </button>
-            <button
-              onClick={saveNotes}
-              className="rounded-full border border-slate-300 px-4 py-2.5 text-xs font-bold"
-            >
-              Save notes
-            </button>
-          </div>
-        </div>
-        <div className="mt-6 flex flex-wrap gap-2 border-t border-slate-100 pt-6">
-          <button
-            onClick={() => update(appointment, "completed")}
-            className="rounded-full bg-slate-900 px-4 py-2.5 text-xs font-bold text-white"
-          >
-            Mark completed
-          </button>
-          <button
-            onClick={() => update(appointment, "no_show")}
-            className="rounded-full border border-slate-300 px-4 py-2.5 text-xs font-bold"
-          >
-            No-show
-          </button>
-          <button
-            onClick={() => update(appointment, "cancelled")}
-            className="rounded-full border border-rose-200 px-4 py-2.5 text-xs font-bold text-rose-700"
-          >
-            Cancel
-          </button>
-        </div>
-        {["confirmed", "cancelled"].includes(appointment.status) && (
-          <div className="mt-6 flex flex-wrap gap-2">
+
+        {(justConfirmed ||
+          (appointment.status !== "new" && !editingConfirmed)) ? (
+          <div className="mt-5 rounded-2xl border border-[#0F9D8A]/20 bg-[#0F9D8A]/5 p-4">
+            <p className="font-bold capitalize text-slate-800">
+              {appointment.status === "confirmed" || justConfirmed
+                ? "Appointment confirmed"
+                : `Appointment ${appointment.status.replace("_", " ")}`}
+            </p>
             <a
               href={`https://wa.me/${whatsapp}?text=${message}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-green-500 px-4 py-2.5 text-xs font-bold text-white"
+              className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0F9D8A] px-5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-px hover:shadow-md"
             >
-              <MessageCircle className="h-4 w-4" />
-              Send on WhatsApp
+              <MessageCircle className="h-5 w-5" />
+              Send WhatsApp to patient
             </a>
-            <a
-              href={`tel:${appointment.phone}`}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-4 py-2.5 text-xs font-bold"
-            >
-              <Phone className="h-4 w-4" />
-              Call
-            </a>
+            {emailLabel && (
+              <p
+                className={`mt-3 text-center text-xs font-semibold ${emailStyle}`}
+              >
+                {emailLabel}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="mt-6 space-y-5">
+            <section>
+              <h3 className="text-sm font-bold text-slate-900">
+                Step 1 – Choose a doctor
+              </h3>
+              {specialtyDoctors.length ? (
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {specialtyDoctors.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={doctorId === item.id}
+                      onClick={() => {
+                        setDoctorId(item.id);
+                        setTime("");
+                      }}
+                      className={`flex min-h-[76px] items-center gap-3 rounded-2xl border p-3 text-left transition ${
+                        doctorId === item.id
+                          ? "border-[#0F9D8A]/35 bg-[#0F9D8A]/5 ring-2 ring-[#0F9D8A]/10"
+                          : "border-white/80 bg-white/65 hover:bg-white"
+                      }`}
+                    >
+                      <DoctorThumbnail doctor={item} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-bold text-slate-800">
+                          {item.name}
+                        </span>
+                        <span className="mt-1 block truncate text-xs text-slate-500">
+                          {item.title || item.department}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                  No active doctors are available for this specialty.
+                </p>
+              )}
+            </section>
+
+            <section className="rounded-2xl border border-white/80 bg-white/55 p-4">
+              <h3 className="text-sm font-bold text-slate-900">
+                Step 2 – Choose date and time
+              </h3>
+              <label className="mt-3 block text-xs font-semibold text-slate-600">
+                Appointment date
+                <input
+                  type="date"
+                  min={localDate()}
+                  value={date}
+                  onChange={(event) => {
+                    setDate(event.target.value);
+                    setTime("");
+                  }}
+                  className={`${inputClass.replace("mt-1.5 ", "")} mt-2`}
+                />
+              </label>
+              {doctorId && date ? (
+                slotOptions.length ? (
+                  <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+                    {slotOptions.map((item) => (
+                      <button
+                        key={item}
+                        type="button"
+                        aria-pressed={time === item}
+                        onClick={() => setTime(item)}
+                        className={`h-9 rounded-full border px-2 text-[13px] font-semibold transition-colors ${
+                          time === item
+                            ? "border-[var(--theme-primary)] bg-[var(--theme-primary)] text-white shadow-sm"
+                            : "border-white/80 bg-white/65 text-slate-700 hover:border-[#0F9D8A]/40"
+                        }`}
+                      >
+                        {formatDoctorTime(item)}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-slate-500">
+                    No free times for this doctor on this date.
+                  </p>
+                )
+              ) : (
+                <p className="mt-3 text-xs text-slate-500">
+                  Choose a doctor to see available times.
+                </p>
+              )}
+            </section>
+
+            <div>
+              <button
+                type="button"
+                onClick={() => void saveBooking()}
+                disabled={Boolean(confirmReason)}
+                className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-[var(--theme-primary)] px-5 text-sm font-bold text-white shadow-md transition hover:-translate-y-px hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Check className="h-5 w-5" />
+                {appointment.status === "confirmed"
+                  ? "Save appointment changes"
+                  : "Confirm appointment"}
+              </button>
+              {confirmReason && (
+                <p className="mt-2 text-center text-xs font-semibold text-rose-700">
+                  {confirmReason}
+                </p>
+              )}
+            </div>
           </div>
         )}
+
+        <section className="mt-6 border-t border-slate-200/80 pt-5">
+          <h3 className="text-sm font-bold text-slate-900">Internal notes</h3>
+          <label className="mt-2 block text-xs text-slate-500">
+            Notes for clinic staff (saved automatically)
+            <textarea
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              rows={3}
+              className={`${inputClass.replace("mt-1.5 ", "")} mt-2`}
+            />
+          </label>
+        </section>
+
+        <section className="mt-6 border-t border-slate-200/80 pt-5">
+          <h3 className="text-sm font-bold text-slate-900">Other actions</h3>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {appointment.status === "confirmed" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingConfirmed(true);
+                  setJustConfirmed(false);
+                }}
+                className="min-h-11 rounded-full border border-white/80 bg-white/75 px-4 text-xs font-bold text-slate-700 transition hover:bg-white disabled:opacity-50"
+              >
+                Reschedule
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void update(appointment, "completed")}
+              className="min-h-11 rounded-full bg-slate-800 px-4 text-xs font-bold text-white"
+            >
+              Mark completed
+            </button>
+            <button
+              type="button"
+              onClick={() => void update(appointment, "no_show")}
+              className="min-h-11 rounded-full border border-white/80 bg-white/75 px-4 text-xs font-bold text-slate-700"
+            >
+              No-show
+            </button>
+            <button
+              type="button"
+              onClick={() => void update(appointment, "cancelled")}
+              className="min-h-11 rounded-full border border-rose-200 bg-rose-50/70 px-4 text-xs font-bold text-rose-700"
+            >
+              Cancel
+            </button>
+          </div>
+        </section>
       </aside>
     </div>
   );
@@ -1800,65 +2206,149 @@ function CalendarView({
       item.status === "confirmed" && dates.includes(item.confirmed_date || ""),
   );
   return (
-    <Card>
+    <Card className="border border-white/80 bg-white/60 shadow-sm backdrop-blur-xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-950">
-            Confirmed calendar
-          </h2>
+          <h2 className="text-lg font-bold text-slate-950">Today&apos;s schedule</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Appointments grouped by doctor.
+            Confirmed appointments, shown in local time.
           </p>
         </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setMode("day")}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold ${mode === "day" ? "bg-slate-900 text-white" : "border border-slate-200"}`}
-          >
-            Day
-          </button>
-          <button
-            onClick={() => setMode("week")}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold ${mode === "week" ? "bg-slate-900 text-white" : "border border-slate-200"}`}
-          >
-            Week
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-full border border-white/80 bg-white/55 p-1">
+            {(["day", "week"] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setMode(value)}
+                className={`rounded-full px-4 py-2 text-xs font-bold capitalize transition ${
+                  mode === value
+                    ? "bg-[var(--theme-primary)] text-white shadow-sm"
+                    : "text-slate-600 hover:bg-white"
+                }`}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
           <input
             type="date"
+            aria-label="Schedule date"
             value={date}
             onChange={(event) => setDate(event.target.value)}
-            className="rounded-full border border-slate-200 px-3 py-1.5 text-xs"
+            className="min-h-10 rounded-full border border-white/80 bg-white/70 px-3 text-xs text-slate-700"
           />
         </div>
       </div>
-      <div className="mt-5 grid gap-3 md:grid-cols-2">
-        {doctors.map((doctor) => (
-          <div
-            key={doctor.id}
-            className="rounded-xl border border-slate-100 p-4"
-          >
-            <p className="font-bold text-slate-900">{doctor.name}</p>
-            {dates.map((day) => (
-              <div key={day} className="mt-2 border-t border-slate-100 pt-2">
-                <p className="text-[11px] font-bold uppercase text-slate-400">
-                  {dateLabel(day)}
+      {mode === "day" ? (
+        <div className="mt-5">
+          {confirmed.length === 0 ? (
+            <p className="rounded-2xl border border-white/80 bg-white/50 px-4 py-8 text-center text-sm text-slate-500">
+              No confirmed appointments for this day.
+            </p>
+          ) : (
+            <div className="divide-y divide-slate-200/70">
+              {[...confirmed]
+                .sort((a, b) =>
+                  (a.confirmed_time || "").localeCompare(
+                    b.confirmed_time || "",
+                  ),
+                )
+                .map((item) => {
+                  const doctor = doctors.find(
+                    (entry) => entry.id === item.doctor_id,
+                  );
+                  return (
+                    <div
+                      key={item.id}
+                      className="grid gap-3 py-4 sm:grid-cols-[110px_1fr_auto] sm:items-center"
+                    >
+                      <p className="text-base font-bold text-slate-800">
+                        {timeLabel(item.confirmed_time)}
+                      </p>
+                      <div>
+                        <p className="font-bold text-slate-900">
+                          {item.full_name}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {item.booking_code || "No Booking ID"} ·{" "}
+                          {item.specialty}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 sm:min-w-48">
+                        {doctor && (
+                          <DoctorThumbnail doctor={doctor} small />
+                        )}
+                        <div>
+                          <p className="text-xs font-semibold text-slate-700">
+                            {doctor?.name || "No doctor assigned"}
+                          </p>
+                          <span className="mt-1 inline-flex rounded-full bg-[#0F9D8A]/10 px-2 py-0.5 text-[10px] font-bold text-[#0F9D8A]">
+                            Confirmed
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="no-scrollbar mt-5 grid grid-cols-7 gap-2 overflow-x-auto pb-2">
+          {dates.map((day) => {
+            const dayAppointments = confirmed
+              .filter((item) => item.confirmed_date === day)
+              .sort((a, b) =>
+                (a.confirmed_time || "").localeCompare(
+                  b.confirmed_time || "",
+                ),
+              );
+            return (
+              <div
+                key={day}
+                className="min-h-48 min-w-[120px] rounded-2xl border border-white/80 bg-white/50 p-2"
+              >
+                <p className="border-b border-slate-200/70 pb-2 text-center text-[11px] font-bold text-slate-700">
+                  {new Date(`${day}T12:00:00`).toLocaleDateString(undefined, {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                  })}
                 </p>
-                {confirmed
-                  .filter(
-                    (item) =>
-                      item.doctor_id === doctor.id &&
-                      (item.confirmed_date || "") === day,
-                  )
-                  .map((item) => (
-                    <p key={item.id} className="mt-1 text-xs text-slate-700">
-                      {timeLabel(item.confirmed_time)} / {item.full_name}
-                    </p>
-                  ))}
+                <div className="mt-2 space-y-2">
+                  {dayAppointments.map((item) => {
+                    const doctor = doctors.find(
+                      (entry) => entry.id === item.doctor_id,
+                    );
+                    return (
+                      <div
+                        key={item.id}
+                        className="rounded-xl border border-[#0F9D8A]/10 bg-[#0F9D8A]/5 p-2"
+                      >
+                        <p className="text-[10px] font-bold text-[#0F9D8A]">
+                          {timeLabel(item.confirmed_time)}
+                        </p>
+                        <p className="mt-1 truncate text-[11px] font-bold text-slate-800">
+                          {item.full_name}
+                        </p>
+                        <div className="mt-1 flex items-center gap-1">
+                          {doctor && (
+                            <DoctorThumbnail doctor={doctor} small />
+                          )}
+                          <p className="truncate text-[10px] text-slate-500">
+                            {doctor?.name || "No doctor"}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            ))}
-          </div>
-        ))}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </Card>
   );
 }
@@ -1876,19 +2366,30 @@ function doctorInitials(name: string) {
   ).toUpperCase();
 }
 
-function DoctorThumbnail({ doctor }: { doctor: Doctor }) {
+function DoctorThumbnail({
+  doctor,
+  small = false,
+}: {
+  doctor: Doctor;
+  small?: boolean;
+}) {
   const [failed, setFailed] = useState(!doctor.photo_url);
+  useEffect(() => {
+    setFailed(!doctor.photo_url);
+  }, [doctor.id, doctor.photo_url]);
   return (
     <div
       key={`${doctor.id}-${doctor.photo_url || "no-photo"}`}
-      className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-sm font-bold text-slate-600"
+      className={`relative flex ${
+        small ? "h-8 w-8 text-[10px]" : "h-14 w-14 text-sm"
+      } shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 font-bold text-slate-600`}
     >
       {doctor.photo_url && !failed ? (
         <Image
           src={doctor.photo_url}
           alt={`${doctor.name} photo`}
           fill
-          sizes="56px"
+          sizes={small ? "32px" : "56px"}
           className="object-cover"
           onError={() => setFailed(true)}
         />

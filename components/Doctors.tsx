@@ -1,49 +1,12 @@
 "use client";
 
-import Image from "next/image";
-import { ArrowLeft, ArrowRight, CalendarDays, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import Autoplay from "embla-carousel-autoplay";
 import useEmblaCarousel from "embla-carousel-react";
-import { MouseEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { Doctor } from "@/lib/content";
-import { doctorSlug } from "@/lib/doctors";
-import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
-
-function initials(name: string) {
-  const parts = name
-    .replace(/^dr\.?\s+/i, "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  return (
-    parts.length > 1
-      ? `${parts[0][0]}${parts.at(-1)?.[0]}`
-      : parts[0]?.[0] || "SM"
-  ).toUpperCase();
-}
-
-function DoctorPhoto({ doctor }: { doctor: Doctor }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-teal-50 to-blue-100">
-      {doctor.photo_url && !failed ? (
-        <Image
-          src={doctor.photo_url}
-          alt={doctor.name}
-          fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          className="object-cover transition-transform duration-[600ms] ease-out group-hover:scale-105"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <div className="flex h-full flex-col items-center justify-center gap-2 text-teal-700">
-          <UserRound className="h-12 w-12" strokeWidth={1.4} />
-          <span className="text-2xl font-bold">{initials(doctor.name)}</span>
-        </div>
-      )}
-    </div>
-  );
-}
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Doctor } from "@/lib/content";
+import { DoctorCard } from "@/components/DoctorCard";
+import { SecondaryButton } from "@/components/ui/Buttons";
 
 function openBooking(doctor: Doctor) {
   window.dispatchEvent(
@@ -78,6 +41,24 @@ export function Doctors({ doctors }: { doctors: Doctor[] }) {
   );
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [scrollSnaps, setScrollSnaps] = useState<number[]>([]);
+  const [sectionVisible, setSectionVisible] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setSectionVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.08 },
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
 
   const onSelect = useCallback(() => {
     if (!emblaApi) return;
@@ -112,103 +93,85 @@ export function Doctors({ doctors }: { doctors: Doctor[] }) {
     };
   }, [autoplay, emblaApi, onSelect]);
 
-  const card = (doctor: Doctor, index: number) => (
-    <article
-      key={doctor.id}
-      className={`group min-w-0 snap-start rounded-3xl border border-slate-100 bg-slate-50/70 p-4 transition-[transform,opacity,box-shadow] duration-700 ease-out hover:-translate-y-1 hover:shadow-xl motion-reduce:transition-none ${hasSlider && selectedIndex !== index ? "scale-[0.96] opacity-90" : "scale-100 opacity-100"}`}
-    >
-      <DoctorPhoto doctor={doctor} />
-      <div className="p-3 text-left">
-        <h3 className="text-lg font-bold text-slate-900">{doctor.name}</h3>
-        <p className="mt-1 text-xs font-semibold text-[var(--theme-muted)]">
-          {doctor.title || doctor.department || "Medical specialist"}
-        </p>
-        {doctor.experience_years ? (
-          <p className="mt-2 text-xs text-slate-500">
-            {doctor.experience_years}+ years of experience
-          </p>
-        ) : null}
-        <div className="mt-5 flex gap-2">
-          <SecondaryButton href={`/doctors/${doctorSlug(doctor)}`} className="flex-1 px-3">
-            View Profile
-          </SecondaryButton>
-          <PrimaryButton
-            href={`/?doctorId=${encodeURIComponent(doctor.id)}#booking`}
-            onClick={(event: MouseEvent<HTMLAnchorElement>) => {
-              if (window.location.pathname !== "/") return;
-              event.preventDefault();
-              window.history.pushState(
-                null,
-                "",
-                `/?doctorId=${encodeURIComponent(doctor.id)}#booking`,
-              );
-              openBooking(doctor);
-            }}
-            className="flex-1 gap-1 px-3"
-          >
-            <CalendarDays className="h-3.5 w-3.5" />
-            Book Consultation
-          </PrimaryButton>
-        </div>
-      </div>
-    </article>
-  );
+  const handleBook = useCallback((doctor: Doctor) => {
+    if (window.location.pathname !== "/") return false;
+    window.history.pushState(
+      null,
+      "",
+      `/?doctorId=${encodeURIComponent(doctor.id)}#booking`,
+    );
+    openBooking(doctor);
+    return true;
+  }, []);
 
   return (
-    <section id="doctors" className="bg-white py-24">
+    <section
+      ref={sectionRef}
+      id="doctors"
+      className="relative isolate overflow-hidden bg-slate-50/70 py-20 md:py-24"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-24 top-32 -z-10 h-80 w-80 rounded-full bg-[#0F9D8A]/10 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-24 bottom-12 -z-10 h-80 w-80 rounded-full bg-sky-200/35 blur-3xl"
+      />
       <div className="mx-auto max-w-[1440px] px-6 lg:px-14">
-        <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <div className="max-w-2xl">
-            <span className="text-xs font-bold uppercase tracking-widest text-slate-400">
-              Board-certified faculty
-            </span>
-            <h2 className="mt-2 text-3xl font-bold text-slate-950 md:text-4xl">
-              Meet Our Leading Physicians
-            </h2>
-            <p className="mt-3 text-sm text-slate-500">
-              Trained at the world&apos;s most distinguished medical
-              institutions, providing patient-centric, empathetic care.
-            </p>
+        <div className="mx-auto mb-11 max-w-2xl text-center">
+          <p className="text-xs font-bold uppercase tracking-[.2em] text-[#0F9D8A]">
+            OUR DOCTORS
+          </p>
+          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[var(--theme-text)] md:text-4xl">
+            Meet Our Specialists
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-600 md:text-base">
+            Experienced, caring doctors who take the time to listen and
+            explain, so you always feel at ease.
+          </p>
+          <div className="mt-5">
+            <SecondaryButton href="/doctors" className="min-h-9 px-4 py-2 text-[10px]">
+              View all doctors <ArrowRight className="h-3.5 w-3.5" />
+            </SecondaryButton>
           </div>
-          <div className="flex items-center gap-4">
-            <a
-              href="/doctors"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--theme-text)]"
-            >
-              View all doctors <ArrowRight className="h-4 w-4" />
-            </a>
-            {hasSlider && (
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  aria-label="Previous doctors"
-                  onClick={() => emblaApi?.scrollPrev()}
-                  className="rounded-full border border-slate-200 p-3 text-slate-700 transition hover:bg-slate-50"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Next doctors"
-                  onClick={() => emblaApi?.scrollNext()}
-                  className="rounded-full border border-slate-200 p-3 text-slate-700 transition hover:bg-slate-50"
-                >
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
-          </div>
+          {hasSlider && (
+            <div className="mt-5 flex justify-center gap-2">
+              <button
+                type="button"
+                aria-label="Previous doctors"
+                onClick={() => emblaApi?.scrollPrev()}
+                className="rounded-full border border-white/80 bg-white/60 p-2.5 text-slate-700 shadow-sm backdrop-blur-md transition hover:bg-white/85"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next doctors"
+                onClick={() => emblaApi?.scrollNext()}
+                className="rounded-full border border-white/80 bg-white/60 p-2.5 text-slate-700 shadow-sm backdrop-blur-md transition hover:bg-white/85"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
         </div>
         {hasSlider ? (
           <>
             <div ref={emblaRef} className="overflow-hidden">
-              <div className="-ml-6 flex touch-pan-y">
+              <div className="-ml-5 flex touch-pan-y">
                 {featured.map((doctor, index) => (
                   <div
                     key={doctor.id}
-                    className="min-w-0 flex-[0_0_86.95%] pl-6 sm:flex-[0_0_calc(50%)] lg:flex-[0_0_calc(33.333%)]"
+                    className={`min-w-0 flex-[0_0_86.95%] pl-5 sm:flex-[0_0_50%] lg:flex-[0_0_33.333%] ${
+                      sectionVisible ? "doctor-card-reveal-visible" : ""
+                    }`}
                   >
-                    {card(doctor, index)}
+                    <DoctorCard
+                      doctor={doctor}
+                      index={index}
+                      onBook={handleBook}
+                    />
                   </div>
                 ))}
               </div>
@@ -229,13 +192,19 @@ export function Doctors({ doctors }: { doctors: Doctor[] }) {
             </div>
           </>
         ) : (
-          <div className="flex flex-wrap justify-center gap-6">
+          <div className="flex flex-wrap justify-center gap-5">
             {featured.map((doctor, index) => (
               <div
                 key={doctor.id}
-                className="w-full sm:max-w-[calc(50%-12px)] lg:max-w-[calc(33.333%-16px)]"
+                className={`w-[86.95%] sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] ${
+                  sectionVisible ? "doctor-card-reveal-visible" : ""
+                }`}
               >
-                {card(doctor, index)}
+                <DoctorCard
+                  doctor={doctor}
+                  index={index}
+                  onBook={handleBook}
+                />
               </div>
             ))}
           </div>

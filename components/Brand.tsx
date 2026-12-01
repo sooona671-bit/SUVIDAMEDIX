@@ -8,7 +8,7 @@ type BrandProps = {
 
 export function Brand({
   className = "",
-  imageClassName = "h-11 w-11",
+  imageClassName = "h-9 w-9 sm:h-11 sm:w-11",
   priority = false,
 }: BrandProps) {
   return (
@@ -18,10 +18,10 @@ export function Brand({
       className={`group inline-flex items-center gap-[10px] transition-transform duration-300 hover:scale-[1.02] ${className}`}
     >
       <Image
-        src="/images/logo.png"
+        src="/images/logo-trimmed.png"
         alt=""
-        width={48}
-        height={48}
+        width={56}
+        height={56}
         className={`${imageClassName} shrink-0 object-contain`}
         priority={priority}
       />

@@ -1,7 +1,7 @@
 "use client";
 
 import { type MouseEvent, useEffect, useState } from "react";
-import { PrimaryButton } from "@/components/ui/Buttons";
+import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
 import { Brand } from "@/components/Brand";
 
 const links = [
@@ -103,6 +103,12 @@ export function Navbar() {
         </nav>
         <div className="flex items-center gap-3">
           <PrimaryButton href="/#booking">Book Appointment</PrimaryButton>
+          <SecondaryButton
+            href="/booking-status"
+            className="hidden min-h-9 px-3 py-2 text-[10px] tracking-wide md:inline-flex"
+          >
+            Track Booking
+          </SecondaryButton>
           <button
             type="button"
             aria-label="Toggle menu"
@@ -129,6 +135,13 @@ export function Navbar() {
               {label}
             </a>
           ))}
+          <a
+            href="/booking-status"
+            onClick={() => setOpen(false)}
+            className="mt-2 block rounded-full border border-white/60 bg-white/60 px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur-md"
+          >
+            Track Booking
+          </a>
         </nav>
       )}
     </header>

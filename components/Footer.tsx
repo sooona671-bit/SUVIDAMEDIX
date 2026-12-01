@@ -1,11 +1,102 @@
 import { Clock3, Mail, MapPin, PhoneCall } from "lucide-react";
-import { ClinicSettings } from "@/lib/content";
+import type { ClinicSettings } from "@/lib/content";
 import { Brand } from "@/components/Brand";
 
-export function Footer({ clinic }: { clinic?: ClinicSettings | null }) {
+export function Footer({
+  clinic,
+}: {
+  clinic?: Partial<ClinicSettings> | null;
+}) {
   const phone = clinic?.phone || "+977 974-3622500";
   const email = clinic?.email || "suvidamedix@gmail.com";
   const address = [clinic?.address, clinic?.city].filter(Boolean).join(", ");
-  const social = [clinic?.facebook_url && ["Facebook", clinic.facebook_url], clinic?.instagram_url && ["Instagram", clinic.instagram_url], clinic?.tiktok_url && ["TikTok", clinic.tiktok_url], clinic?.youtube_url && ["YouTube", clinic.youtube_url]].filter(Boolean) as string[][];
-  return <footer className="border-t border-slate-200 bg-white py-12 text-xs text-slate-500"><div className="mx-auto grid max-w-[1440px] gap-8 px-6 lg:grid-cols-[1.3fr_1fr_1fr] lg:px-14"><div><Brand imageClassName="h-10 w-10" /><p className="mt-4 max-w-sm">© {new Date().getFullYear()} Suvida Medix Multi-Specialty Clinic. Expert care designed around you.</p></div><div className="space-y-3"><p className="font-bold uppercase tracking-wider text-slate-900">Contact</p><a className="flex items-center gap-2 hover:text-slate-900" href={`tel:${phone.replace(/\D/g, "")}`}><PhoneCall className="h-4 w-4" />{phone}</a><a className="flex items-center gap-2 hover:text-slate-900" href={`mailto:${email}`}><Mail className="h-4 w-4" />{email}</a>{address && <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0" />{address}</p>}{(clinic?.opd_hours || clinic?.opening_hours) && <p className="flex items-start gap-2"><Clock3 className="mt-0.5 h-4 w-4 shrink-0" />{clinic.opd_hours || clinic.opening_hours}</p>}</div><div className="space-y-2"><p className="font-bold uppercase tracking-wider text-slate-900">Quick links</p><a className="block hover:text-slate-900" href="#services">Services</a><a className="block hover:text-slate-900" href="#specialties">Specialties</a><a className="block hover:text-slate-900" href="#doctors">Doctors</a><a className="block hover:text-slate-900" href="#contact">Contact</a><a className="block hover:text-slate-900" href="#">Privacy Policy</a>{social.length > 0 && <div className="flex flex-wrap gap-3 pt-3">{social.map(([label, url]) => <a key={label} href={url} target="_blank" rel="noreferrer" className="font-semibold hover:text-slate-900">{label}</a>)}</div>}</div></div></footer>;
+  const social = [
+    clinic?.facebook_url && ["Facebook", clinic.facebook_url],
+    clinic?.instagram_url && ["Instagram", clinic.instagram_url],
+    clinic?.tiktok_url && ["TikTok", clinic.tiktok_url],
+    clinic?.youtube_url && ["YouTube", clinic.youtube_url],
+  ].filter(Boolean) as string[][];
+
+  return (
+    <footer className="border-t border-slate-200 bg-white py-12 text-xs text-slate-500">
+      <div className="mx-auto grid max-w-[1440px] gap-8 px-6 lg:grid-cols-[1.3fr_1fr_1fr] lg:px-14">
+        <div>
+          <Brand imageClassName="h-14 w-14" />
+          <p className="mt-4 max-w-sm">
+            © {new Date().getFullYear()} Suvida Medix Multi-Specialty Clinic.
+            Expert care designed around you.
+          </p>
+        </div>
+        <div className="space-y-3">
+          <p className="font-bold uppercase tracking-wider text-slate-900">
+            Contact
+          </p>
+          <a
+            className="flex items-center gap-2 hover:text-slate-900"
+            href={`tel:${phone.replace(/\D/g, "")}`}
+          >
+            <PhoneCall className="h-4 w-4" />
+            {phone}
+          </a>
+          <a
+            className="flex items-center gap-2 hover:text-slate-900"
+            href={`mailto:${email}`}
+          >
+            <Mail className="h-4 w-4" />
+            {email}
+          </a>
+          {address && (
+            <p className="flex items-start gap-2">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
+              {address}
+            </p>
+          )}
+          {(clinic?.opd_hours || clinic?.opening_hours) && (
+            <p className="flex items-start gap-2">
+              <Clock3 className="mt-0.5 h-4 w-4 shrink-0" />
+              {clinic.opd_hours || clinic.opening_hours}
+            </p>
+          )}
+        </div>
+        <div className="space-y-2">
+          <p className="font-bold uppercase tracking-wider text-slate-900">
+            Quick links
+          </p>
+          <a className="block hover:text-slate-900" href="/#services">
+            Services
+          </a>
+          <a className="block hover:text-slate-900" href="/#specialties">
+            Specialties
+          </a>
+          <a className="block hover:text-slate-900" href="/#doctors">
+            Doctors
+          </a>
+          <a className="block hover:text-slate-900" href="/#contact">
+            Contact
+          </a>
+          <a className="block font-semibold text-[#0F9D8A] hover:underline" href="/booking-status">
+            Track Booking
+          </a>
+          <a className="block hover:text-slate-900" href="#">
+            Privacy Policy
+          </a>
+          {social.length > 0 && (
+            <div className="flex flex-wrap gap-3 pt-3">
+              {social.map(([label, url]) => (
+                <a
+                  key={label}
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold hover:text-slate-900"
+                >
+                  {label}
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </footer>
+  );
 }
