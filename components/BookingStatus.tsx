@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import {
   CalendarDays,
   Check,
@@ -22,6 +23,7 @@ import { Brand } from "@/components/Brand";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import type { ClinicSettings } from "@/lib/content";
+import { optimizedLocalImage } from "@/lib/image-assets";
 
 type Result = {
   status: string;
@@ -294,9 +296,12 @@ export function BookingStatus() {
           >
             <div className="mb-6 flex items-center gap-3 border-b border-slate-200/80 pb-5">
               <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/80 bg-white/60 shadow-sm">
-                <img
+                <Image
                   src="/images/logo-trimmed.png"
                   alt="Suvida Medix"
+                  width={48}
+                  height={48}
+                  unoptimized
                   className="h-12 w-12 object-contain"
                 />
               </span>
@@ -453,9 +458,13 @@ export function BookingStatus() {
                 </p>
                 <div className="flex items-center gap-2 text-sm text-slate-600">
                   {result.doctor_photo_url ? (
-                    <img
-                      src={result.doctor_photo_url}
+                    <Image
+                      src={optimizedLocalImage(result.doctor_photo_url)}
                       alt=""
+                      width={36}
+                      height={36}
+                      quality={90}
+                      sizes="36px"
                       className="h-9 w-9 rounded-full object-cover"
                     />
                   ) : (

@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { Doctor } from "@/lib/content";
 import { doctorSlug } from "@/lib/doctors";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
+import { optimizedLocalImage } from "@/lib/image-assets";
 
 function initials(name: string) {
   const parts = name
@@ -56,10 +57,11 @@ export function DoctorCard({
           <div className="relative h-full w-full overflow-hidden rounded-full border-2 border-white bg-gradient-to-br from-[#0F9D8A]/15 to-white shadow-[0_0_22px_rgba(15,157,138,0.18)]">
             {doctor.photo_url && !photoFailed ? (
               <Image
-                src={doctor.photo_url}
+                src={optimizedLocalImage(doctor.photo_url)}
                 alt={doctor.name}
                 fill
-                sizes="128px"
+                quality={90}
+                sizes="(max-width: 768px) 112px, 128px"
                 className="object-cover object-[center_30%] transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
                 onError={() => setPhotoFailed(true)}
               />

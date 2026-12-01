@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import {
   ArrowRight,
   CalendarDays,
@@ -461,9 +462,17 @@ export function Booking({
     >
       <div
         aria-hidden="true"
-        className="absolute -inset-10 -z-30 scale-110 bg-cover bg-center blur-[40px]"
-        style={{ backgroundImage: "url('/images/hero-main.jpg')" }}
-      />
+        className="absolute -inset-10 -z-30 overflow-hidden blur-[40px]"
+      >
+        <Image
+          src="/images/hero-main.webp"
+          alt=""
+          fill
+          quality={90}
+          sizes="100vw"
+          className="object-cover object-center"
+        />
+      </div>
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-20 bg-gradient-to-br from-white/85 via-white/80 to-emerald-50/80"
@@ -565,9 +574,12 @@ export function Booking({
                   </div>
                   <div className="flex items-center gap-3 border-b border-slate-200/80 pb-5">
                     <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/80 bg-white/60 shadow-sm backdrop-blur-md">
-                      <img
+                      <Image
                         src="/images/logo-trimmed.png"
                         alt="Suvida Medix"
+                        width={48}
+                        height={48}
+                        unoptimized
                         className="h-12 w-12 object-contain"
                       />
                     </span>

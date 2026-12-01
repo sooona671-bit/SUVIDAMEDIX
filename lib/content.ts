@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 export type SiteSettings = {
   hero_headline: string;
   hero_subtext: string;
+  hero_image_url: string;
   features_heading: string;
   features_subtext: string;
   stat_1_value: string;
@@ -95,7 +96,7 @@ export const defaultAboutContent: AboutContent = {
     { title: "Transparent pricing", description: "No hidden charges." },
     { title: "Care for all ages", description: "From newborns to seniors." },
   ],
-  photo_url: "/images/about-team.jpg",
+  photo_url: "/images/about-team.webp",
 };
 export type ClinicSettings = {
   id?: number;
@@ -139,6 +140,7 @@ function getServerClient() {
 
 const fallbackSettings: SiteSettings = {
   hero_headline: "CARE THAT\nFEELS LIKE\nFAMILY",
+  hero_image_url: "/images/hero-main.webp",
   hero_subtext:
     "At Suvida Medix, every patient is treated like one of our own. Experienced doctors, honest advice and modern care, all under one roof and always close to home.",
   features_heading: "Everything you need for Better health—in one place.",
@@ -261,6 +263,9 @@ export async function getSiteContent() {
   const settings: SiteSettings = {
     hero_headline: row?.hero_headline || fallbackSettings.hero_headline,
     hero_subtext: row?.hero_subtext || fallbackSettings.hero_subtext,
+    hero_image_url: String(
+      row?.hero_image_url || fallbackSettings.hero_image_url,
+    ),
     features_heading:
       row?.features_heading || fallbackSettings.features_heading,
     features_subtext:

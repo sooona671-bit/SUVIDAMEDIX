@@ -14,6 +14,7 @@ import {
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { doctorSlug } from "@/lib/doctors";
+import { optimizedLocalImage } from "@/lib/image-assets";
 import { getSiteContent, Doctor } from "@/lib/content";
 import { PrimaryButton } from "@/components/ui/Buttons";
 
@@ -43,11 +44,12 @@ function ProfilePhoto({ doctor }: { doctor: Doctor }) {
     <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-gradient-to-br from-teal-50 to-blue-100">
       {doctor.photo_url ? (
         <Image
-          src={doctor.photo_url}
+          src={optimizedLocalImage(doctor.photo_url)}
           alt={doctor.name}
           fill
           priority
-          sizes="(max-width: 1024px) 100vw, 420px"
+          quality={90}
+          sizes="(max-width: 768px) 100vw, 420px"
           className="object-cover"
         />
       ) : (

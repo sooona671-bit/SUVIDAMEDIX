@@ -4,6 +4,7 @@ import Image from "next/image";
 import { ArrowDown, CalendarDays, Search } from "lucide-react";
 import { SiteSettings } from "@/lib/content";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
+import { optimizedLocalImage } from "@/lib/image-assets";
 
 export function Hero({ settings }: { settings: SiteSettings | null }) {
   const stats = [
@@ -39,13 +40,18 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
     <section
       id="home"
       className="relative flex min-h-[90vh] w-full items-center overflow-hidden pt-20"
-      style={{
-        backgroundImage: "url('/images/hero-main.jpg')",
-        backgroundSize: "cover",
-        backgroundPosition: "70% center",
-        backgroundRepeat: "no-repeat",
-      }}
     >
+      <Image
+        src={optimizedLocalImage(
+          settings?.hero_image_url || "/images/hero-main.webp",
+        )}
+        alt=""
+        fill
+        priority
+        quality={90}
+        sizes="100vw"
+        className="object-cover object-[70%_center]"
+      />
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -64,6 +70,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
                   alt="Suvida Medix logo"
                   width={120}
                   height={120}
+                  unoptimized
                   className="hero-mark-float h-[88px] w-[88px] object-contain drop-shadow-[0_4px_24px_rgba(255,255,255,0.35)] sm:h-[120px] sm:w-[120px]"
                   priority
                 />
@@ -91,6 +98,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
                               alt="Suvida Medix logo"
                               width={72}
                               height={40}
+                              unoptimized
                               className="h-full w-full object-contain"
                             />
                           </span>

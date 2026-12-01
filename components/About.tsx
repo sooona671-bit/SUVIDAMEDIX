@@ -14,6 +14,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { AboutContent, SiteSettings } from "@/lib/content";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
+import { optimizedLocalImage } from "@/lib/image-assets";
 
 const whyIcons = [
   Stethoscope,
@@ -71,10 +72,11 @@ export function About({
           <div className="relative h-[420px] overflow-hidden rounded-[32px] bg-gradient-to-br from-slate-200 via-slate-100 to-slate-300 sm:h-[520px] lg:h-[620px]">
             {!photoFailed && content.photo_url ? (
               <Image
-                src={content.photo_url}
+                src={optimizedLocalImage(content.photo_url)}
                 alt="Suvida Medix care team"
                 fill
-                sizes="(max-width: 1024px) 100vw, 90vw"
+                quality={90}
+                sizes="(max-width: 768px) 100vw, 80vw"
                 className="about-photo-image object-cover object-[center_30%]"
                 onError={() => setPhotoFailed(true)}
                 priority={false}

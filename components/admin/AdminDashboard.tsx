@@ -49,6 +49,8 @@ import { specialtyIconOptions } from "@/lib/specialty-icons";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { FeatureCardsAdmin } from "@/components/admin/FeatureCardsAdmin";
 import { Brand } from "@/components/Brand";
+import { optimizedLocalImage } from "@/lib/image-assets";
+import { getImageSizeWarning } from "@/lib/image-upload";
 
 type Tab =
   | "appointments"
@@ -151,6 +153,7 @@ type SiteSettings = {
   id?: string;
   hero_headline: string;
   hero_subtext: string;
+  hero_image_url: string;
   features_heading: string;
   features_subtext: string;
   stat_1_value: string;
@@ -240,6 +243,7 @@ const emptyClinic: ClinicSettings = {
 const emptySettings: SiteSettings = {
   hero_headline: "",
   hero_subtext: "",
+  hero_image_url: "",
   features_heading: "",
   features_subtext: "",
   stat_1_value: "",
@@ -397,6 +401,7 @@ export default function AdminDashboard() {
   const [settings, setSettings] = useState<SiteSettings>(emptySettings);
   const [about, setAbout] = useState<AboutContent>(defaultAboutContent);
   const [savingDoctor, setSavingDoctor] = useState(false);
+  const [uploadWarning, setUploadWarning] = useState("");
   const [userEmail, setUserEmail] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
   const [loading, setLoading] = useState(true);
@@ -689,8 +694,8 @@ export default function AdminDashboard() {
   const uploadDoctorImage = async (file: File) => {
     if (!file.type.startsWith("image/"))
       throw new Error("Choose a valid image file.");
-    if (file.size > 2 * 1024 * 1024)
-      throw new Error("Choose an image smaller than 2MB.");
+    if (file.size > 4 * 1024 * 1024)
+      throw new Error("Choose an image smaller than 4MB.");
     const extension = file.name.split(".").pop() || "jpg";
     const path = `doctors/${crypto.randomUUID()}.${extension}`;
     const client = createSupabaseBrowserClient();
@@ -704,6 +709,10 @@ export default function AdminDashboard() {
     return publicUrl;
   };
   const uploadImage = async (file: File, folder: string) => {
+    if (!file.type.startsWith("image/"))
+      throw new Error("Choose a valid image file.");
+    if (file.size > 4 * 1024 * 1024)
+      throw new Error("Choose an image smaller than 4MB.");
     const extension = file.name.split(".").pop() || "jpg";
     const path = `${folder}/${crypto.randomUUID()}.${extension}`;
     const client = createSupabaseBrowserClient();
@@ -892,6 +901,7 @@ export default function AdminDashboard() {
     const payload = {
       hero_headline: settings.hero_headline,
       hero_subtext: settings.hero_subtext,
+      hero_image_url: settings.hero_image_url || null,
       stat1_value: settings.stat_1_value,
       stat1_label: settings.stat_1_label,
       stat2_value: settings.stat_2_value,
@@ -1064,6 +1074,8 @@ export default function AdminDashboard() {
                   remove={remove}
                   move={move}
                   upload={uploadDoctorImage}
+                  uploadWarning={uploadWarning}
+                  setUploadWarning={setUploadWarning}
                   saving={savingDoctor}
                 />
               )}
@@ -1072,11 +1084,16 @@ export default function AdminDashboard() {
                   settings={settings}
                   setSettings={setSettings}
                   save={saveHero}
+                  upload={uploadImage}
+                  uploadWarning={uploadWarning}
+                  setUploadWarning={setUploadWarning}
                 />
               )}
               {tab === "features" && (
                 <FeatureCardsAdmin
                   upload={uploadImage}
+                  uploadWarning={uploadWarning}
+                  setUploadWarning={setUploadWarning}
                   heading={settings.features_heading}
                   subtext={settings.features_subtext}
                   setHeading={(value) =>
@@ -1097,6 +1114,8 @@ export default function AdminDashboard() {
                   remove={remove}
                   move={move}
                   upload={uploadImage}
+                  uploadWarning={uploadWarning}
+                  setUploadWarning={setUploadWarning}
                 />
               )}
               {tab === "locations" && (
@@ -1116,6 +1135,8 @@ export default function AdminDashboard() {
                   setAbout={setAbout}
                   saveAbout={saveAbout}
                   upload={uploadImage}
+                  uploadWarning={uploadWarning}
+                  setUploadWarning={setUploadWarning}
                   closedDates={closedDates}
                   add={addClosedDate}
                   remove={deleteClosedDate}
@@ -2386,10 +2407,11 @@ function DoctorThumbnail({
     >
       {doctor.photo_url && !failed ? (
         <Image
-          src={doctor.photo_url}
+          src={optimizedLocalImage(doctor.photo_url)}
           alt={`${doctor.name} photo`}
           fill
           sizes={small ? "32px" : "56px"}
+          quality={90}
           className="object-cover"
           onError={() => setFailed(true)}
         />
@@ -2411,6 +2433,8 @@ function Doctors({
   remove,
   move,
   upload,
+  uploadWarning,
+  setUploadWarning,
 }: {
   doctors: Doctor[];
   specialties: Specialty[];
@@ -2427,6 +2451,8 @@ function Doctors({
     direction: -1 | 1,
   ) => void;
   upload: (file: File) => Promise<string>;
+  uploadWarning: string;
+  setUploadWarning: (value: string) => void;
 }) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -2559,8 +2585,10 @@ function Doctors({
                   event.target.value = "";
                   if (!file) return;
                   setUploadError("");
+                  setUploadWarning("");
                   setUploading(true);
                   try {
+                    setUploadWarning(await getImageSizeWarning(file, 600, 600));
                     const url = await upload(file);
                     setEditing((current) =>
                       current ? { ...current, photo_url: url } : current,
@@ -2576,6 +2604,14 @@ function Doctors({
                 }}
               />
             </label>
+            <p className="mt-1 text-[11px] text-slate-500">
+            Recommended photo size: 600×600px. Maximum file size: 4MB.
+            </p>
+            {uploadWarning && (
+            <p role="status" className="mt-1 text-xs text-amber-700">
+              {uploadWarning}
+            </p>
+            )}
             {uploading && (
               <p role="status" className="mt-2 text-xs text-slate-500">
                 Uploading photo...
@@ -2589,11 +2625,12 @@ function Doctors({
             {editing.photo_url && (
               <div className="relative mt-3 h-32 w-32 overflow-hidden rounded-full bg-slate-100">
                 <Image
-                  src={editing.photo_url}
+                  src={optimizedLocalImage(editing.photo_url)}
                   alt="Doctor preview"
                   fill
+                  quality={90}
                   className="object-cover"
-                  sizes="128px"
+                  sizes="(max-width: 768px) 128px, 128px"
                 />
               </div>
             )}
@@ -2934,11 +2971,18 @@ function HeroSettings({
   settings,
   setSettings,
   save,
+  upload,
+  uploadWarning,
+  setUploadWarning,
 }: {
   settings: SiteSettings;
   setSettings: (value: SiteSettings) => void;
   save: (event: FormEvent<HTMLFormElement>) => void;
+  upload: (file: File, folder: string) => Promise<string | null>;
+  uploadWarning: string;
+  setUploadWarning: (value: string) => void;
 }) {
+  const [uploadError, setUploadError] = useState("");
   return (
     <Card>
       <SectionTitle
@@ -2960,6 +3004,61 @@ function HeroSettings({
             setSettings({ ...settings, hero_subtext: value })
           }
         />
+        <div className="md:col-span-2">
+          <label className="block text-xs font-semibold text-slate-500">
+            Hero background image
+            <input
+              type="file"
+              accept="image/*"
+              className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+              onChange={async (event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (!file) return;
+                setUploadError("");
+                setUploadWarning("");
+                try {
+                  setUploadWarning(await getImageSizeWarning(file, 2560, 1440));
+                  const url = await upload(file, "hero");
+                  if (url)
+                    setSettings({ ...settings, hero_image_url: url });
+                  else
+                    setUploadError("Hero image upload failed. Check the upload notice above.");
+                } catch (error) {
+                  console.error("[Admin] Hero image upload failed:", error);
+                  setUploadError(
+                    error instanceof Error ? error.message : String(error),
+                  );
+                }
+              }}
+            />
+          </label>
+          <p className="mt-1 text-[11px] text-slate-500">
+            Recommended photo size: 2560×1440px. Maximum file size: 4MB.
+          </p>
+          {uploadWarning && (
+            <p role="status" className="mt-1 text-xs text-amber-700">
+              {uploadWarning}
+            </p>
+          )}
+          {uploadError && (
+            <p role="alert" className="mt-1 text-xs text-rose-700">
+              {uploadError}
+            </p>
+          )}
+          {settings.hero_image_url && (
+            <div className="relative mt-3 h-32 w-full max-w-sm overflow-hidden rounded-xl bg-slate-100">
+              <Image
+                src={optimizedLocalImage(settings.hero_image_url)}
+                alt="Hero background preview"
+                fill
+                quality={90}
+                sizes="(max-width: 640px) 100vw, 384px"
+                className="object-cover"
+              />
+            </div>
+          )}
+        </div>
         {[1, 2, 3, 4].map((index) => (
           <div key={index} className="grid grid-cols-2 gap-3">
             <TextInput
@@ -3001,6 +3100,8 @@ function Specialties({
   remove,
   move,
   upload,
+  uploadWarning,
+  setUploadWarning,
 }: {
   items: Specialty[];
   editing: Partial<Specialty> | null;
@@ -3014,7 +3115,10 @@ function Specialties({
     direction: -1 | 1,
   ) => void;
   upload: (file: File, folder: string) => Promise<string | null>;
+  uploadWarning: string;
+  setUploadWarning: (value: string) => void;
 }) {
+  const [uploadError, setUploadError] = useState("");
   return (
     <Card>
       <SectionTitle
@@ -3078,22 +3182,46 @@ function Specialties({
                 className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
                 onChange={async (event) => {
                   const file = event.target.files?.[0];
+                  event.target.value = "";
                   if (!file) return;
-                  if (file.size > 2 * 1024 * 1024) {
-                    window.alert("Please choose an image smaller than 2MB.");
-                    return;
+                  setUploadError("");
+                  setUploadWarning("");
+                  try {
+                    setUploadWarning(
+                      await getImageSizeWarning(file, 800, 600),
+                    );
+                    const url = await upload(file, "specialties");
+                    if (url)
+                      setEditing({ ...editing, image_url: url });
+                  } catch (error) {
+                    console.error("[Admin] Specialty image upload failed:", error);
+                    setUploadError(
+                      error instanceof Error ? error.message : String(error),
+                    );
                   }
-                  const url = await upload(file, "specialties");
-                  if (url) setEditing({ ...editing, image_url: url });
                 }}
               />
             </label>
+            <p className="mt-1 text-[11px] text-slate-500">
+              Recommended photo size: 800×600px. Maximum file size: 4MB.
+            </p>
+            {uploadWarning && (
+              <p role="status" className="mt-1 text-xs text-amber-700">
+                {uploadWarning}
+              </p>
+            )}
+            {uploadError && (
+              <p role="alert" className="mt-1 text-xs text-rose-700">
+                {uploadError}
+              </p>
+            )}
             {editing.image_url && (
               <div className="relative mt-3 h-32 w-56 overflow-hidden rounded-xl bg-slate-100">
                 <Image
-                  src={editing.image_url}
+                  src={optimizedLocalImage(editing.image_url)}
                   alt="Specialty preview"
                   fill
+                  quality={90}
                   className="object-cover"
                   sizes="224px"
                 />
@@ -3126,9 +3254,10 @@ function Specialties({
             <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-teal-50">
               {item.image_url ? (
                 <Image
-                  src={item.image_url}
+                  src={optimizedLocalImage(item.image_url)}
                   alt={item.name}
                   fill
+                  quality={90}
                   className="object-cover"
                   sizes="80px"
                 />
@@ -3261,6 +3390,8 @@ function SettingsSection({
   setAbout,
   saveAbout,
   upload,
+  uploadWarning,
+  setUploadWarning,
   closedDates,
   add,
   remove,
@@ -3272,10 +3403,13 @@ function SettingsSection({
   setAbout: (value: AboutContent) => void;
   saveAbout: (event: FormEvent<HTMLFormElement>) => void;
   upload: (file: File, folder: string) => Promise<string | null>;
+  uploadWarning: string;
+  setUploadWarning: (value: string) => void;
   closedDates: { closed_date: string; reason: string | null }[];
   add: (event: FormEvent<HTMLFormElement>) => void;
   remove: (date: string) => void;
 }) {
+  const [aboutUploadError, setAboutUploadError] = useState("");
   return (
     <div className="space-y-5">
       <Card>
@@ -3419,25 +3553,48 @@ function SettingsSection({
                 className="hidden"
                 onChange={async (event) => {
                   const file = event.target.files?.[0];
+                  event.target.value = "";
                   if (file) {
-                    if (file.size > 5 * 1024 * 1024) {
-                      window.alert("Choose an image smaller than 5MB.");
-                      return;
+                    setAboutUploadError("");
+                    setUploadWarning("");
+                    try {
+                      setUploadWarning(
+                        await getImageSizeWarning(file, 2000, 1300),
+                      );
+                      const url = await upload(file, "about");
+                      if (url) setAbout({ ...about, photo_url: url });
+                    } catch (error) {
+                      console.error("[Admin] About photo upload failed:", error);
+                      setAboutUploadError(
+                        error instanceof Error ? error.message : String(error),
+                      );
                     }
-                    const url = await upload(file, "about");
-                    if (url) setAbout({ ...about, photo_url: url });
                   }
                 }}
               />
             </label>
+            <p className="mt-1 text-[11px] text-slate-500">
+              Recommended photo size: 2000×1300px. Maximum file size: 4MB.
+            </p>
+            {uploadWarning && (
+              <p role="status" className="mt-1 text-xs text-amber-700">
+                {uploadWarning}
+              </p>
+            )}
+            {aboutUploadError && (
+              <p role="alert" className="mt-1 text-xs text-rose-700">
+                {aboutUploadError}
+              </p>
+            )}
             {about.photo_url && (
               <div className="relative mt-3 h-40 w-full max-w-sm overflow-hidden rounded-xl bg-slate-100">
                 <Image
-                  src={about.photo_url}
+                  src={optimizedLocalImage(about.photo_url)}
                   alt="About team preview"
                   fill
+                  quality={90}
                   className="object-cover"
-                  sizes="384px"
+                  sizes="(max-width: 640px) 100vw, 384px"
                 />
               </div>
             )}

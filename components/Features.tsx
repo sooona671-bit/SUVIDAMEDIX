@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { FeatureCard, SiteSettings } from "@/lib/content";
+import Image from "next/image";
+import { optimizedLocalImage } from "@/lib/image-assets";
 
 const fallbackCards: FeatureCard[] = [
   {
@@ -18,7 +20,7 @@ const fallbackCards: FeatureCard[] = [
     title: "Comprehensive Care",
     description:
       "From preventive medicine to advanced specialist consultations.",
-    image_url: "/images/features/comprehensive-care.jpg",
+    image_url: "/images/features/comprehensive-care.webp",
     link: "#specialties",
     display_order: 0,
     is_active: true,
@@ -27,7 +29,7 @@ const fallbackCards: FeatureCard[] = [
     id: "collaborative-doctors",
     title: "Collaborative Doctors",
     description: "Specialists work together to build complete treatment plans.",
-    image_url: "/images/features/collaborative-doctors.jpg",
+    image_url: "/images/features/collaborative-doctors.webp",
     link: "#doctors",
     display_order: 1,
     is_active: true,
@@ -37,7 +39,7 @@ const fallbackCards: FeatureCard[] = [
     title: "Modern Diagnostics",
     description:
       "Fast laboratory testing and digital imaging with quick reporting.",
-    image_url: "/images/features/modern-diagnostics.jpg",
+    image_url: "/images/features/modern-diagnostics.webp",
     link: "#booking",
     display_order: 2,
     is_active: true,
@@ -47,7 +49,7 @@ const fallbackCards: FeatureCard[] = [
     title: "Convenient Scheduling",
     description:
       "Book online, choose your physician, and manage appointments easily.",
-    image_url: "/images/features/convenient-scheduling.jpg",
+    image_url: "/images/features/convenient-scheduling.webp",
     link: "#booking",
     display_order: 3,
     is_active: true,
@@ -64,11 +66,15 @@ const iconFor = (title: string) => {
 function FeatureImage({ title, src }: { title: string; src: string | null }) {
   const isDiagnostic = title.toLowerCase().includes("diagnostic");
   const fallbackSrc = isDiagnostic
-    ? "/images/features/modern-diagnostics.jpg"
+    ? "/images/features/modern-diagnostics.webp"
     : null;
   const [usingFallback, setUsingFallback] = useState(!src);
   const [failed, setFailed] = useState(false);
-  const imageSrc = usingFallback ? fallbackSrc : src;
+  const imageSrc = usingFallback
+    ? fallbackSrc
+    : src
+      ? optimizedLocalImage(src)
+      : null;
   const Icon = iconFor(title);
   useEffect(() => {
     setUsingFallback(!src);
@@ -87,9 +93,12 @@ function FeatureImage({ title, src }: { title: string; src: string | null }) {
     );
   }
   return (
-    <img
+    <Image
       src={imageSrc}
       alt={title}
+      fill
+      quality={90}
+      sizes="(max-width: 768px) 85vw, 25vw"
       onError={() => {
         if (fallbackSrc && imageSrc !== fallbackSrc) {
           setUsingFallback(true);
@@ -97,10 +106,8 @@ function FeatureImage({ title, src }: { title: string; src: string | null }) {
         }
         setFailed(true);
       }}
-      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-      style={{
-        objectPosition: isDiagnostic ? "center top" : "center",
-      }}
+      className="object-cover transition duration-500 group-hover:scale-[1.04]"
+      style={{ objectPosition: isDiagnostic ? "center top" : "center" }}
     />
   );
 }

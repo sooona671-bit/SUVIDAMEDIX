@@ -22,6 +22,7 @@ export function Brand({
         alt=""
         width={56}
         height={56}
+        unoptimized
         className={`${imageClassName} shrink-0 object-contain`}
         priority={priority}
       />

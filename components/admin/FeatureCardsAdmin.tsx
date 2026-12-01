@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Image from "next/image";
 import {
   ArrowDown,
   ArrowUp,
@@ -14,6 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { optimizedLocalImage } from "@/lib/image-assets";
+import { getImageSizeWarning } from "@/lib/image-upload";
 
 type FeatureCard = {
   id: string;
@@ -39,6 +42,8 @@ const emptyDraft = (): Draft => ({
 
 export function FeatureCardsAdmin({
   upload,
+  uploadWarning,
+  setUploadWarning,
   heading,
   subtext,
   setHeading,
@@ -46,6 +51,8 @@ export function FeatureCardsAdmin({
   saveContent,
 }: {
   upload: (file: File, folder: string) => Promise<string | null>;
+  uploadWarning: string;
+  setUploadWarning: (value: string) => void;
   heading: string;
   subtext: string;
   setHeading: (value: string) => void;
@@ -56,6 +63,7 @@ export function FeatureCardsAdmin({
   const [editing, setEditing] = useState<Draft | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const flash = (type: "success" | "error", text: string) => {
     setNotice({ type, text });
     window.setTimeout(() => setNotice(null), 4500);
@@ -142,15 +150,20 @@ export function FeatureCardsAdmin({
     else void load();
   };
   const uploadCardImage = async (file: File) => {
-    if (!file.type.startsWith("image/"))
-      return flash("error", "Please choose an image file.");
-    if (file.size > 2 * 1024 * 1024)
-      return flash("error", "Images must be 2MB or smaller.");
+    setUploadError("");
+    setUploadWarning("");
     setUploading(true);
-    const url = await upload(file, "features");
-    setUploading(false);
-    if (url)
-      setEditing((value) => (value ? { ...value, image_url: url } : value));
+    try {
+      setUploadWarning(await getImageSizeWarning(file, 1000, 1300));
+      const url = await upload(file, "features");
+      if (url)
+        setEditing((value) => (value ? { ...value, image_url: url } : value));
+    } catch (error) {
+      console.error("[Admin] Feature image upload failed:", error);
+      setUploadError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setUploading(false);
+    }
   };
   return (
     <div className="space-y-5">
@@ -216,6 +229,8 @@ export function FeatureCardsAdmin({
             cancel={() => setEditing(null)}
             upload={uploadCardImage}
             uploading={uploading}
+            uploadError={uploadError}
+            uploadWarning={uploadWarning}
           />
         )}
         <div className="space-y-3">
@@ -224,15 +239,15 @@ export function FeatureCardsAdmin({
               key={card.id}
               className="flex flex-col gap-3 rounded-xl border border-slate-100 p-3 sm:flex-row sm:items-center"
             >
-              <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+              <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-slate-100">
                 {card.image_url ? (
-                  <img
-                    src={card.image_url}
+                  <Image
+                    src={optimizedLocalImage(card.image_url)}
                     alt={card.title}
-                    className="h-full w-full object-cover"
-                    onError={(event) => {
-                      event.currentTarget.style.display = "none";
-                    }}
+                    fill
+                    quality={90}
+                    sizes="112px"
+                    className="object-cover"
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-teal-700">
@@ -305,6 +320,8 @@ function Editor({
   cancel,
   upload,
   uploading,
+  uploadError,
+  uploadWarning,
 }: {
   draft: Draft;
   setDraft: (value: Draft) => void;
@@ -312,6 +329,8 @@ function Editor({
   cancel: () => void;
   upload: (file: File) => Promise<void>;
   uploading: boolean;
+  uploadError: string;
+  uploadWarning: string;
 }) {
   const preset = [
     "#specialties",
@@ -403,16 +422,35 @@ function Editor({
               disabled={uploading}
               onChange={(event) => {
                 const file = event.target.files?.[0];
+                event.target.value = "";
                 if (file) void upload(file);
               }}
             />
           </label>
+          <p className="mt-1 text-[11px] text-slate-500">
+            Recommended photo size: 1000×1300px. Maximum file size: 4MB.
+          </p>
+          {uploadWarning && (
+            <p role="status" className="mt-1 text-xs text-amber-700">
+              {uploadWarning}
+            </p>
+          )}
+          {uploadError && (
+            <p role="alert" className="mt-1 text-xs text-rose-700">
+              {uploadError}
+            </p>
+          )}
           {draft.image_url && (
-            <img
-              src={draft.image_url}
+            <div className="relative mt-3 h-24 w-36 overflow-hidden rounded-lg">
+              <Image
+              src={optimizedLocalImage(draft.image_url)}
               alt="Preview"
-              className="mt-3 h-24 w-36 rounded-lg object-cover"
-            />
+              fill
+              quality={90}
+              sizes="144px"
+              className="object-cover"
+              />
+            </div>
           )}
         </div>
         <label className="flex items-center gap-2 pt-3 text-xs font-semibold">
