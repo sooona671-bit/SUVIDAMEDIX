@@ -21,7 +21,7 @@ export default async function Home() {
       <TopInfoBar clinic={clinic} />
       <Navbar />
       <PublicDataRefresh />
-      <main>
+      <main className="pb-24 md:pb-0">
         <Hero settings={settings} />
         <Features settings={settings} cards={features} />
         <Specialties specialties={specialties} />

@@ -34,6 +34,7 @@ export function About({
 }) {
   const [photoFailed, setPhotoFailed] = useState(!content.photo_url);
   const [visible, setVisible] = useState(false);
+  const [paragraphExpanded, setParagraphExpanded] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export function About({
     >
       <div className="mx-auto max-w-[1440px] px-6 lg:px-14">
         <div className="relative mb-8 lg:mb-14">
-          <div className="relative h-[420px] overflow-hidden rounded-[32px] bg-gradient-to-br from-slate-200 via-slate-100 to-slate-300 sm:h-[520px] lg:h-[620px]">
+          <div className="relative h-[300px] overflow-hidden rounded-[24px] bg-gradient-to-br from-slate-200 via-slate-100 to-slate-300 md:h-[520px] md:rounded-[32px] lg:h-[620px]">
             {!photoFailed && content.photo_url ? (
               <Image
                 src={optimizedLocalImage(content.photo_url)}
@@ -77,7 +78,7 @@ export function About({
                 fill
                 quality={90}
                 sizes="(max-width: 768px) 100vw, 80vw"
-                className="about-photo-image object-cover object-[center_30%]"
+                className="about-photo-image object-cover object-[center_25%] md:object-[center_30%]"
                 onError={() => setPhotoFailed(true)}
                 priority={false}
               />
@@ -86,52 +87,68 @@ export function About({
             )}
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,27,51,0.9)_0%,rgba(11,27,51,0.76)_30%,rgba(11,27,51,0.46)_58%,transparent_100%),linear-gradient(0deg,rgba(11,27,51,0.25),transparent_38%)] max-sm:bg-[linear-gradient(90deg,rgba(11,27,51,0.88)_0%,rgba(11,27,51,0.68)_65%,rgba(11,27,51,0.28)_100%),linear-gradient(0deg,rgba(11,27,51,0.34),transparent_48%)]"
+              className="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,27,51,0.9)_0%,rgba(11,27,51,0.76)_30%,rgba(11,27,51,0.46)_58%,transparent_100%),linear-gradient(0deg,rgba(11,27,51,0.25),transparent_38%)] max-md:bg-[linear-gradient(0deg,rgba(11,27,51,0.22),transparent_42%)]"
             />
-            <div className="absolute right-5 top-5 rounded-full border border-white/60 bg-white/70 px-4 py-2.5 text-slate-900 shadow-lg backdrop-blur-xl sm:right-8 sm:top-8">
-              <p className="text-lg font-extrabold leading-tight tracking-tight sm:text-xl">
+            <div className="absolute bottom-4 left-4 w-[140px] rounded-2xl border border-white/60 bg-white/75 px-3 py-2 text-slate-900 shadow-lg backdrop-blur-xl md:bottom-auto md:left-auto md:right-5 md:top-5 md:w-auto md:rounded-full md:px-4 md:py-2.5 lg:right-8 lg:top-8">
+              <p className="truncate text-base font-extrabold leading-tight tracking-tight md:text-lg lg:text-xl">
                 {settings.stat_1_value}
               </p>
-              <p className="text-[11px] font-semibold text-slate-600">
+              <p
+                title={settings.stat_1_label}
+                className="truncate text-[10px] font-semibold text-slate-600 md:text-[11px]"
+              >
                 {settings.stat_1_label}
               </p>
             </div>
-            <div className="absolute inset-y-0 left-0 flex w-full max-w-[620px] flex-col justify-center px-6 py-12 sm:px-10 lg:px-14">
+          </div>
+          <div className="flex w-full flex-col pt-7 md:absolute md:inset-y-0 md:left-0 md:max-w-[620px] md:justify-center md:px-10 md:py-12 lg:px-14">
               <p
-                className="about-text-enter flex items-center gap-3 text-xs font-bold uppercase tracking-[.2em] text-white/90"
+                className="about-text-enter flex items-center gap-3 text-xs font-bold uppercase tracking-[.2em] text-[#0F9D8A] md:text-white/90"
                 style={{ animationDelay: "100ms" }}
               >
                 <span className="h-px w-8 bg-[#0F9D8A]" />
                 ABOUT US
               </p>
               <h2
-                className="about-text-enter mt-4 text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl"
+                className="about-text-enter mt-3 text-[30px] font-bold leading-tight tracking-tight text-[var(--theme-text)] md:mt-4 md:text-4xl md:text-white lg:text-5xl"
                 style={{ animationDelay: "220ms" }}
               >
                 {content.heading}
               </h2>
               <p
-                className="about-text-enter mt-5 max-w-[540px] text-sm leading-7 text-white/90 sm:text-base"
+                className={`about-text-enter mt-4 max-w-[540px] overflow-hidden text-[15px] leading-[1.7] text-slate-600 transition-[max-height] duration-300 ease-in-out md:mt-5 md:max-h-none md:text-base md:leading-7 md:text-white/90 ${
+                  paragraphExpanded ? "max-h-[1000px]" : "max-h-[4.85rem]"
+                }`}
                 style={{ animationDelay: "340ms" }}
               >
                 {content.paragraph}
               </p>
+              <button
+                type="button"
+                aria-expanded={paragraphExpanded}
+                onClick={() => setParagraphExpanded((expanded) => !expanded)}
+                className="mt-1 self-start text-sm font-semibold text-[#0F9D8A] underline underline-offset-2 md:hidden"
+              >
+                {paragraphExpanded ? "Read less" : "Read more"}
+              </button>
               <div
-                className="about-text-enter mt-7 flex flex-wrap gap-3"
+                className="about-text-enter mt-6 flex w-full flex-col gap-3 pb-2 md:mt-7 md:w-auto md:flex-row md:flex-wrap md:pb-0"
                 style={{ animationDelay: "460ms" }}
               >
-                <PrimaryButton href="/#booking">
+                <PrimaryButton
+                  href="/#booking"
+                  className="min-h-12 w-full shrink-0 whitespace-nowrap px-4 md:w-auto"
+                >
                   BOOK AN APPOINTMENT
                 </PrimaryButton>
                 <SecondaryButton
                   href="/#doctors"
                   glass="photo"
-                  className="!text-white hover:!text-slate-900"
+                  className="min-h-12 w-full shrink-0 whitespace-nowrap px-4 !text-[var(--theme-text)] md:w-auto md:!text-white md:hover:!text-slate-900"
                 >
                   MEET OUR DOCTORS
                 </SecondaryButton>
               </div>
-            </div>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:absolute lg:-bottom-10 lg:left-8 lg:mt-0 lg:w-[min(760px,calc(100%-4rem))]">
             {statements.map(({ title, text, Icon }, index) => (
@@ -157,7 +174,7 @@ export function About({
           </div>
         </div>
 
-        <div className="mt-20">
+        <div className="mt-12 md:mt-20">
           <h3 className="text-2xl font-bold tracking-tight text-[var(--theme-text)] md:text-3xl">
             Why choose Suvida Medix
           </h3>

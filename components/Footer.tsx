@@ -18,7 +18,7 @@ export function Footer({
   ].filter(Boolean) as string[][];
 
   return (
-    <footer className="border-t border-slate-200 bg-white py-12 text-xs text-slate-500">
+    <footer className="border-t border-slate-200 bg-white py-12 pb-24 text-xs text-slate-500 md:pb-12">
       <div className="mx-auto grid max-w-[1440px] gap-8 px-6 lg:grid-cols-[1.3fr_1fr_1fr] lg:px-14">
         <div>
           <Brand imageClassName="h-14 w-14" />
