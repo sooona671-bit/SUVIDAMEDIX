@@ -11,7 +11,7 @@ import {
   Target,
   Users,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { AboutContent, SiteSettings } from "@/lib/content";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
 import { optimizedLocalImage } from "@/lib/image-assets";
@@ -56,6 +56,18 @@ export function About({
   useEffect(() => {
     setPhotoFailed(!content.photo_url);
   }, [content.photo_url]);
+
+  const setCardPointerPosition = (event: ReactPointerEvent<HTMLElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty(
+      "--card-pointer-x",
+      `${event.clientX - bounds.left}px`,
+    );
+    event.currentTarget.style.setProperty(
+      "--card-pointer-y",
+      `${event.clientY - bounds.top}px`,
+    );
+  };
 
   const statements = [
     { title: "Our Mission", text: content.mission, Icon: Target },
@@ -152,24 +164,33 @@ export function About({
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:absolute lg:-bottom-10 lg:left-8 lg:mt-0 lg:w-[min(760px,calc(100%-4rem))]">
             {statements.map(({ title, text, Icon }, index) => (
-              <article
+              <div
                 key={title}
-                className="about-card-enter rounded-2xl border border-white/80 bg-white/70 p-5 shadow-[0_16px_38px_rgba(15,23,42,0.16)] backdrop-blur-xl sm:p-6"
-                style={{ animationDelay: `${560 + index * 140}ms` }}
+                className="about-card-reveal"
+                style={{ animationDelay: `${560 + index * 80}ms` }}
               >
-                <div className="flex items-center gap-2.5">
-                  <Icon
-                    className="h-5 w-5 text-[#0F9D8A]"
-                    strokeWidth={1.8}
-                  />
-                  <h3 className="text-sm font-bold text-[var(--theme-text)]">
-                    {title}
-                  </h3>
-                </div>
-                <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                  {text}
-                </p>
-              </article>
+                <article
+                  tabIndex={0}
+                  onPointerMove={setCardPointerPosition}
+                  onPointerDown={setCardPointerPosition}
+                  className="about-interactive-card about-statement-card relative overflow-hidden rounded-2xl border border-white/80 bg-white/70 p-5 shadow-[0_16px_38px_rgba(15,23,42,0.16)] backdrop-blur-xl sm:p-6"
+                >
+                  <span className="about-card-ripple" aria-hidden="true" />
+                  <div className="about-card-content">
+                    <div className="flex items-center gap-2.5">
+                      <span className="about-statement-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/70 text-[#0F9D8A]">
+                        <Icon className="h-5 w-5" strokeWidth={1.8} />
+                      </span>
+                      <h3 className="about-card-title text-sm font-bold text-[var(--theme-text)]">
+                        {title}
+                      </h3>
+                    </div>
+                    <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                      {text}
+                    </p>
+                  </div>
+                </article>
+              </div>
             ))}
           </div>
         </div>
@@ -182,22 +203,34 @@ export function About({
             {content.why_items.slice(0, 6).map((item, index) => {
               const Icon = whyIcons[index];
               return (
-                <article
+                <div
                   key={`${item.title}-${index}`}
-                  className="flex items-start gap-4 rounded-2xl border border-[var(--theme-border)] bg-white p-5"
+                  className="about-card-reveal"
+                  style={{ animationDelay: `${index * 80}ms` }}
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[var(--theme-primary)]">
-                    <Icon className="h-5 w-5" strokeWidth={1.8} />
-                  </span>
-                  <div>
-                    <h4 className="text-sm font-bold text-[var(--theme-text)]">
-                      {item.title}
-                    </h4>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                      {item.description}
-                    </p>
-                  </div>
-                </article>
+                  <article
+                    tabIndex={0}
+                    onPointerMove={setCardPointerPosition}
+                    onPointerDown={setCardPointerPosition}
+                    className="about-interactive-card about-why-card relative flex items-start gap-4 overflow-hidden rounded-2xl border border-[var(--theme-border)] bg-white/90 p-5 backdrop-blur-xl"
+                  >
+                    <span className="about-card-ripple" aria-hidden="true" />
+                    <span
+                      className="about-why-icon relative z-[1] flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[var(--theme-primary)]"
+                      style={{ animationDelay: `${160 + index * 80}ms` }}
+                    >
+                      <Icon className="about-card-icon h-5 w-5" strokeWidth={1.8} />
+                    </span>
+                    <div className="about-card-content relative z-[1]">
+                      <h4 className="about-card-title text-sm font-bold text-[var(--theme-text)]">
+                        {item.title}
+                      </h4>
+                      <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                        {item.description}
+                      </p>
+                    </div>
+                  </article>
+                </div>
               );
             })}
           </div>

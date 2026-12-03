@@ -62,6 +62,220 @@ body {
 .about-reveal-visible .about-card-enter {
   animation: about-fade-up 650ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
+.about-card-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+}
+.about-reveal-visible .about-card-reveal {
+  animation: about-card-reveal 600ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+.about-interactive-card {
+  isolation: isolate;
+  outline: none;
+  transform: translateY(0) scale(1);
+  transition:
+    transform 300ms ease-out,
+    border-color 300ms ease-out,
+    background-color 300ms ease-out,
+    box-shadow 300ms ease-out;
+  will-change: transform;
+}
+.about-interactive-card::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: radial-gradient(
+    180px circle at var(--card-pointer-x, 50%) var(--card-pointer-y, 50%),
+    rgba(255, 255, 255, 0.12),
+    rgba(15, 157, 138, 0.1) 45%,
+    transparent 78%
+  );
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease-out;
+}
+.about-interactive-card::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.55) 48%,
+    transparent 66%
+  );
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-120%);
+}
+.about-reveal-visible .about-interactive-card::after {
+  animation: about-card-shine 850ms ease-out 650ms both;
+}
+.about-card-content {
+  position: relative;
+  z-index: 1;
+}
+.about-card-title {
+  position: relative;
+  width: fit-content;
+  transition: transform 300ms ease-out;
+}
+.about-card-title::after {
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  left: 0;
+  height: 1px;
+  background: #0f9d8a;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 300ms ease-out;
+}
+.about-statement-icon,
+.about-why-icon {
+  position: relative;
+  z-index: 1;
+  transition:
+    color 300ms ease-out,
+    background-color 300ms ease-out,
+    transform 380ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.about-why-icon {
+  opacity: 1;
+  transform: scale(1);
+}
+.about-reveal-visible .about-why-icon {
+  animation: about-icon-pop 450ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.about-statement-icon svg,
+.about-card-icon {
+  transition: transform 380ms cubic-bezier(0.2, 1.4, 0.4, 1), color 300ms ease-out;
+}
+.about-card-ripple {
+  position: absolute;
+  z-index: 0;
+  top: var(--card-pointer-y, 50%);
+  left: var(--card-pointer-x, 50%);
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(15, 157, 138, 0.45);
+  border-radius: 50%;
+  background: rgba(15, 157, 138, 0.12);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+}
+.about-interactive-card:focus-visible {
+  border-color: #0f9d8a;
+  box-shadow: 0 0 0 3px rgba(15, 157, 138, 0.28);
+}
+@keyframes about-card-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes about-card-shine {
+  0% {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(120%);
+  }
+}
+@keyframes about-card-ripple {
+  0% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(14);
+  }
+}
+@keyframes about-statement-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.12);
+  }
+}
+@keyframes about-icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (hover: hover) {
+  .about-interactive-card:hover {
+    transform: translateY(-6px) scale(1.02);
+    border-color: rgba(15, 157, 138, 0.48);
+    background-color: rgba(255, 255, 255, 0.88);
+    box-shadow:
+      0 22px 42px rgba(15, 23, 42, 0.14),
+      0 12px 30px rgba(15, 157, 138, 0.12);
+  }
+  .about-why-card:hover {
+    background-color: rgba(255, 255, 255, 0.96);
+  }
+  .about-interactive-card:hover::before {
+    opacity: 1;
+  }
+  .about-interactive-card:hover .about-card-title {
+    transform: translateX(2px);
+  }
+  .about-interactive-card:hover .about-card-title::after {
+    transform: scaleX(1);
+  }
+  .about-interactive-card:hover .about-statement-icon,
+  .about-interactive-card:hover .about-why-icon {
+    background-color: #0f9d8a;
+    color: #fff;
+    transform: scale(1.04);
+  }
+  .about-interactive-card:hover .about-statement-icon svg,
+  .about-interactive-card:hover .about-card-icon {
+    color: #fff;
+    transform: scale(1.1) rotate(-6deg);
+  }
+}
+.about-interactive-card:active {
+  transition-duration: 120ms;
+  transform: scale(0.98);
+}
+.about-interactive-card:active .about-card-ripple {
+  animation: about-card-ripple 420ms ease-out;
+}
+.about-interactive-card:active .about-statement-icon,
+.about-interactive-card:active .about-why-icon {
+  background-color: #0f9d8a;
+  color: #fff;
+}
+.about-interactive-card:active .about-statement-icon svg,
+.about-interactive-card:active .about-card-icon {
+  color: #fff;
+}
+.about-reveal-visible .about-statement-icon {
+  animation: about-statement-pulse 650ms ease-out 900ms;
+}
 @keyframes about-fade-up {
   to {
     opacity: 1;
@@ -192,11 +406,65 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   .about-text-enter,
   .about-reveal-visible .about-text-enter,
   .about-card-enter,
-  .about-reveal-visible .about-card-enter {
+  .about-reveal-visible .about-card-enter,
+  .about-card-reveal,
+  .about-reveal-visible .about-card-reveal,
+  .about-reveal-visible .about-interactive-card::after,
+  .about-reveal-visible .about-statement-icon {
     animation: none;
     opacity: 1;
     transform: none;
     transition: none;
+  }
+  .about-reveal-visible .about-why-icon {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .about-interactive-card {
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease,
+      color 150ms ease;
+    will-change: auto;
+  }
+  .about-interactive-card:hover,
+  .about-interactive-card:active {
+    transform: none;
+  }
+  .about-interactive-card:hover {
+    box-shadow: none;
+  }
+  .about-interactive-card::after,
+  .about-interactive-card:active .about-card-ripple,
+  .about-interactive-card:hover .about-card-title,
+  .about-interactive-card:hover .about-statement-icon,
+  .about-interactive-card:hover .about-why-icon,
+  .about-interactive-card:hover .about-statement-icon svg,
+  .about-interactive-card:hover .about-card-icon {
+    animation: none;
+    transform: none;
+  }
+  .about-interactive-card::after {
+    opacity: 0;
+  }
+  .about-interactive-card:hover::before {
+    opacity: 0;
+  }
+  .about-card-ripple {
+    display: none;
+  }
+  .about-card-title {
+    transition: color 150ms ease;
+  }
+  .about-statement-icon,
+  .about-why-icon,
+  .about-statement-icon svg,
+  .about-card-icon {
+    transition: color 150ms ease, background-color 150ms ease;
+  }
+  .about-card-title::after {
+    transition: background-color 150ms ease;
   }
   .hero-entrance,
   .navbar-drawer,
