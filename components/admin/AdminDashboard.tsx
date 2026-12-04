@@ -3,6 +3,7 @@
 import {
   FormEvent,
   type Dispatch,
+  type MouseEvent as ReactMouseEvent,
   type SetStateAction,
   useEffect,
   useMemo,
@@ -14,8 +15,10 @@ import {
   ArrowDown,
   ArrowUp,
   Bell,
+  CalendarCheck2,
   CalendarDays,
   Check,
+  ClipboardList,
   ChevronLeft,
   ChevronRight,
   Clock3,
@@ -35,7 +38,6 @@ import {
   Trash2,
   Upload,
   UsersRound,
-  UserRound,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -1350,6 +1352,11 @@ function Appointments({
   const [doctorFilter, setDoctorFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("");
   const [showHowItWorks, setShowHowItWorks] = useState(true);
+  const [openMenu, setOpenMenu] = useState<{
+    appointmentId: string;
+    left: number;
+    top: number;
+  } | null>(null);
   useEffect(() => {
     try {
       setShowHowItWorks(
@@ -1363,6 +1370,57 @@ function Appointments({
       );
     }
   }, []);
+  useEffect(() => {
+    if (!openMenu) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        !target.closest("[data-appointment-more]")
+      )
+        setOpenMenu(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenMenu(null);
+    };
+    const closeOnViewportChange = () => setOpenMenu(null);
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("scroll", closeOnViewportChange, true);
+    window.addEventListener("resize", closeOnViewportChange);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("scroll", closeOnViewportChange, true);
+      window.removeEventListener("resize", closeOnViewportChange);
+    };
+  }, [openMenu]);
+  const toggleMoreMenu = (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    appointmentId: string,
+  ) => {
+    if (openMenu?.appointmentId === appointmentId) {
+      setOpenMenu(null);
+      return;
+    }
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const menuWidth = 208;
+    const menuHeight = 224;
+    const left = Math.max(
+      12,
+      Math.min(bounds.right - menuWidth, window.innerWidth - menuWidth - 12),
+    );
+    const below = bounds.bottom + 8;
+    const top =
+      below + menuHeight <= window.innerHeight - 12
+        ? below
+        : Math.max(12, bounds.top - menuHeight - 8);
+    setOpenMenu({ appointmentId, left, top });
+  };
+  const runMoreAction = (action: () => void) => {
+    setOpenMenu(null);
+    action();
+  };
   const shownAppointments = appointments.filter(
     (item) =>
       (doctorFilter === "all" || item.doctor_id === doctorFilter) &&
@@ -1379,7 +1437,7 @@ function Appointments({
       id: "needs_action",
       label: "Needs action",
       count: newCount,
-      hint: "New requests to review",
+      hint: "Patients waiting for confirmation",
     },
     {
       id: "today",
@@ -1387,7 +1445,7 @@ function Appointments({
       count: all.filter(
         (item) => (item.confirmed_date || item.preferred_date) === localDate(),
       ).length,
-      hint: "Appointments for today",
+      hint: "Appointments scheduled for today",
     },
     {
       id: "upcoming",
@@ -1397,21 +1455,21 @@ function Appointments({
           item.status === "confirmed" &&
           (item.confirmed_date || item.preferred_date) > localDate(),
       ).length,
-      hint: "Confirmed future visits",
+      hint: "Confirmed future appointments",
     },
     {
       id: "completed",
       label: "Completed",
       count: all.filter((item) => item.status === "completed").length,
-      hint: "Finished appointments",
+      hint: "Appointments already completed",
     },
     {
       id: "cancelled",
       label: "Cancelled",
       count: all.filter((item) => item.status === "cancelled").length,
-      hint: "Cancelled appointments",
+      hint: "Appointments that were cancelled",
     },
-    { id: "all", label: "All", count: all.length, hint: "Every booking" },
+    { id: "all", label: "All", count: all.length, hint: "Every appointment" },
   ];
   const exportCsv = () => {
     const header = [
@@ -1486,23 +1544,50 @@ function Appointments({
           </button>
         ))}
       </div>
+      <p className="text-sm text-slate-600">
+        {view === "needs_action"
+          ? "These patients are waiting for you to confirm their appointment."
+          : view === "today"
+            ? "Here are the appointments scheduled for today."
+            : view === "upcoming"
+              ? "These patients have confirmed upcoming appointments."
+              : view === "completed"
+                ? "These appointments have been completed."
+                : view === "cancelled"
+                  ? "These appointments have been cancelled."
+                  : "All appointments are shown here."}
+      </p>
       {showHowItWorks && (
         <div className="flex items-start justify-between gap-4 rounded-2xl border border-white/80 bg-white/60 p-4 shadow-sm backdrop-blur-xl">
-          <div className="flex gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F9D8A]/10 text-[#0F9D8A]">
-              <Check className="h-4 w-4" />
-            </span>
-            <p className="text-sm leading-6 text-slate-600">
-              <strong className="text-slate-800">How it works:</strong>{" "}
-              1. New requests appear in <strong>Needs action</strong>. 2. Open
-              a request, check the doctor and time, then press{" "}
-              <strong>Confirm</strong>. 3. Send the WhatsApp message to the
-              patient. They also get an email automatically.
-            </p>
+          <div className="grid flex-1 gap-4 sm:grid-cols-3">
+            {[
+              {
+                title: "Review the request",
+                icon: ClipboardList,
+              },
+              {
+                title: "Choose a doctor and time",
+                icon: CalendarCheck2,
+              },
+              {
+                title: "Confirm and message",
+                icon: MessageCircle,
+              },
+            ].map(({ title, icon: StepIcon }, index) => (
+              <div key={title} className="flex items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F9D8A]/10 text-[#0F9D8A]">
+                  <StepIcon className="h-4 w-4" />
+                </span>
+                <p className="text-sm font-semibold text-slate-700">
+                  <span className="mr-1 text-[#0F9D8A]">{index + 1}.</span>
+                  {title}
+                </p>
+              </div>
+            ))}
           </div>
           <button
             type="button"
-            aria-label="Dismiss how it works"
+            aria-label="Dismiss appointment steps"
             onClick={() => {
               setShowHowItWorks(false);
               try {
@@ -1608,44 +1693,59 @@ function Appointments({
                 ? "bg-amber-100 text-amber-800"
                 : item.status === "confirmed"
                   ? "bg-[#0F9D8A]/10 text-[#0F9D8A]"
-                  : item.status === "completed"
-                    ? "bg-slate-800 text-white"
-                    : item.status === "cancelled"
-                      ? "bg-rose-100 text-rose-700"
-                      : "bg-slate-100 text-slate-600";
+                  : item.status === "cancelled"
+                    ? "bg-rose-100 text-rose-700"
+                    : "bg-slate-100 text-slate-600";
+            const initialsClass =
+              item.status === "new"
+                ? "bg-amber-100 text-amber-800"
+                : item.status === "confirmed"
+                  ? "bg-[#0F9D8A]/10 text-[#0F9D8A]"
+                  : item.status === "cancelled"
+                    ? "bg-rose-100 text-rose-700"
+                    : "bg-slate-100 text-slate-600";
             const whatsappText = encodeURIComponent(
               `Namaste ${item.full_name}, Suvida Medix here regarding your appointment ${item.booking_code || ""}.\n\nCheck your booking status: ${statusUrl}`,
             );
             return (
               <article
                 key={item.id}
-                className={`rounded-2xl border p-3 shadow-sm transition hover:border-[#0F9D8A]/30 hover:shadow-md sm:p-4 ${
+                onClick={() => setSelected(item)}
+                onKeyDown={(event) => {
+                  if (
+                    event.target === event.currentTarget &&
+                    (event.key === "Enter" || event.key === " ")
+                  ) {
+                    event.preventDefault();
+                    setSelected(item);
+                  }
+                }}
+                tabIndex={0}
+                aria-label={`Open appointment for ${item.full_name}`}
+                className={`cursor-pointer rounded-2xl border p-3 shadow-sm transition hover:border-[#0F9D8A]/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F9D8A]/40 sm:p-4 ${
                   selected?.id === item.id
                     ? "border-[#0F9D8A]/40 bg-white/80"
                     : "border-white/80 bg-white/55"
                 }`}
               >
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-                  <button
-                    type="button"
-                    onClick={() => setSelected(item)}
-                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                  >
-                    {doctor ? (
-                      <DoctorThumbnail doctor={doctor} />
-                    ) : (
-                      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                        <UserRound className="h-6 w-6" />
-                      </span>
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-slate-900">
-                          {item.full_name}
-                        </span>
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-[10px] font-bold capitalize ${badgeClass}`}
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-bold ${initialsClass}`}>
+                      {patientInitials(item.full_name)}
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setSelected(item);
+                          }}
+                          className="text-left text-lg font-bold leading-tight text-slate-900 hover:text-[#0F9D8A] focus-visible:outline-none focus-visible:underline"
                         >
+                          {item.full_name}
+                        </button>
+                        <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold capitalize ${badgeClass}`}>
                           {item.status === "new"
                             ? "New"
                             : item.status.replace("_", " ")}
@@ -1655,93 +1755,190 @@ function Appointments({
                             Overdue
                           </span>
                         )}
-                      </span>
-                      <span className="mt-1 block truncate text-xs text-slate-500">
-                        {item.booking_code || "No booking ID"} · {item.specialty}
-                      </span>
-                      <span className="mt-2 block text-sm font-semibold text-slate-800">
-                        {new Date(`${appointmentDate}T12:00:00`).toLocaleDateString(
-                          undefined,
-                          { weekday: "short", day: "numeric", month: "short" },
-                        )}{" "}
-                        · {timeLabel(appointmentTime)}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-slate-500">
-                        {doctor?.name || "No doctor yet"}
-                      </span>
-                    </span>
-                  </button>
-                  <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                        <a
+                          href={`tel:${item.phone.replace(/[^\d+]/g, "")}`}
+                          onClick={(event) => event.stopPropagation()}
+                          className="font-semibold text-[#0F9D8A] hover:underline"
+                        >
+                          {item.phone}
+                        </a>
+                        <span className="text-slate-500">
+                          Booking ID: {item.booking_code || "Not available"}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                        <span className="inline-flex items-center gap-1.5 font-bold text-slate-800">
+                          <CalendarDays className="h-4 w-4 text-[#0F9D8A]" />
+                          {new Date(`${appointmentDate}T12:00:00`).toLocaleDateString(
+                            "en-GB",
+                            { weekday: "short", day: "numeric", month: "short" },
+                          )}{" "}
+                          · {timeLabel(appointmentTime)}
+                        </span>
+                        <span className="text-slate-600">{item.specialty}</span>
+                      </div>
+                      <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-100/80 py-0.5 pl-1 pr-2.5 text-[11px] font-medium text-slate-600">
+                        {doctor ? (
+                          <>
+                            <DoctorThumbnail doctor={doctor} tiny />
+                            with Dr. {doctor.name.replace(/^dr\.?\s*/i, "")}
+                          </>
+                        ) : (
+                          "Doctor not assigned yet"
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2 sm:justify-end">
                     {item.status === "new" && (
                       <button
                         type="button"
-                        onClick={() => setSelected(item)}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--theme-primary)] px-4 text-xs font-bold text-white shadow-sm transition hover:-translate-y-px hover:shadow-md"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setSelected(item);
+                        }}
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--theme-primary)] px-5 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-[var(--theme-primary-hover)]"
                       >
                         <Check className="h-4 w-4" />
                         Confirm
                       </button>
                     )}
+                    {item.status === "confirmed" && (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          void update(item, "completed");
+                        }}
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#0F9D8A] px-4 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-[#0b8878]"
+                      >
+                        <Check className="h-4 w-4" />
+                        Mark completed
+                      </button>
+                    )}
                     <a
                       href={`tel:${item.phone.replace(/[^\d+]/g, "")}`}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-white"
+                      onClick={(event) => event.stopPropagation()}
+                      aria-label={`Call ${item.full_name}`}
+                      title="Call"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white/75 text-slate-700 shadow-sm transition hover:bg-white"
                     >
                       <Phone className="h-4 w-4" />
-                      Call
                     </a>
                     <a
                       href={`https://wa.me/${(clinic.whatsapp_number || item.phone).replace(/\D/g, "")}?text=${whatsappText}`}
+                      onClick={(event) => event.stopPropagation()}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#0F9D8A]/20 bg-[#0F9D8A]/5 px-3 text-xs font-semibold text-[#0F9D8A] transition hover:bg-[#0F9D8A]/10"
+                      aria-label={`WhatsApp ${item.full_name}`}
+                      title="WhatsApp"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#0F9D8A]/20 bg-[#0F9D8A]/5 text-[#0F9D8A] transition hover:bg-[#0F9D8A]/10"
                     >
                       <MessageCircle className="h-4 w-4" />
-                      WhatsApp
                     </a>
-                    <details className="relative">
-                      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-full border border-white/80 bg-white/70 px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-white">
-                        <MoreHorizontal className="h-4 w-4" />
-                        More
-                      </summary>
-                      <div className="absolute right-0 z-20 mt-2 w-48 rounded-2xl border border-white/80 bg-white/95 p-2 shadow-xl backdrop-blur-xl">
-                        <button
-                          type="button"
-                          onClick={() => setSelected(item)}
-                          className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    <div data-appointment-more className="relative">
+                      <button
+                        type="button"
+                        aria-haspopup="menu"
+                        aria-expanded={openMenu?.appointmentId === item.id}
+                        aria-label="More appointment actions"
+                        title="More actions"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          toggleMoreMenu(event, item.id);
+                        }}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white/75 text-slate-700 shadow-sm transition hover:bg-white"
+                      >
+                        <MoreHorizontal className="h-5 w-5" />
+                      </button>
+                      {openMenu?.appointmentId === item.id && (
+                        <div
+                          role="menu"
+                          data-appointment-more
+                          style={{
+                            position: "fixed",
+                            left: openMenu.left,
+                            top: openMenu.top,
+                          }}
+                          className="z-[70] max-h-[calc(100vh-24px)] w-52 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
                         >
-                          Change time
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void update(item, "completed")}
-                          className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          Mark completed
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void update(item, "no_show")}
-                          className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          No-show
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void update(item, "cancelled")}
-                          className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-rose-700 hover:bg-rose-50"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </details>
+                          {["new", "confirmed"].includes(item.status) && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                runMoreAction(() => setSelected(item));
+                              }}
+                              className="w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+                            >
+                              Change time
+                            </button>
+                          )}
+                          {item.status === "confirmed" && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                runMoreAction(() =>
+                                  void update(item, "no_show"),
+                                );
+                              }}
+                              className="w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+                            >
+                              No-show
+                            </button>
+                          )}
+                          {["new", "confirmed"].includes(item.status) && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                runMoreAction(() =>
+                                  void update(item, "cancelled"),
+                                );
+                              }}
+                              className="w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium text-rose-700 hover:bg-rose-50"
+                            >
+                              Cancel
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              runMoreAction(() => setSelected(item));
+                            }}
+                            className="w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+                          >
+                            Details
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </article>
             );
           })}
           {shownAppointments.length === 0 && (
-            <p className="py-8 text-center text-sm text-slate-400">
-              No appointments match this filter.
+            <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-10 text-center text-sm text-slate-500">
+              {view === "needs_action"
+                ? "You’re all caught up. There are no appointments waiting for confirmation."
+                : view === "today"
+                  ? "There are no appointments scheduled for today."
+                  : view === "upcoming"
+                    ? "There are no upcoming confirmed appointments yet."
+                    : view === "completed"
+                      ? "No appointments have been completed yet."
+                      : view === "cancelled"
+                        ? "There are no cancelled appointments."
+                        : "No appointments match these filters. Try clearing the filters or searching again."}
             </p>
           )}
         </div>
@@ -1756,6 +1953,7 @@ function Appointments({
       />
       {selected && (
         <AppointmentPanel
+          key={selected.id}
           appointment={selected}
           doctors={doctors}
           appointments={all}
@@ -1805,7 +2003,7 @@ function AppointmentPanel({
   const [notes, setNotes] = useState(appointment.admin_notes || "");
   const [justConfirmed, setJustConfirmed] = useState(false);
   const [editingConfirmed, setEditingConfirmed] = useState(
-    appointment.status === "new",
+    appointment.status === "new" || appointment.status === "confirmed",
   );
   const notesInitialized = useRef(false);
   const doctor = doctors.find((item) => item.id === doctorId);
@@ -1841,9 +2039,11 @@ function AppointmentPanel({
   );
   const confirmReason = !doctorId
     ? "Choose a doctor first"
-    : !time || !slots.includes(time)
-      ? "Choose a time first"
-      : "";
+    : !date || date < localDate()
+      ? "Choose a future date first"
+      : !time || !slots.includes(time)
+        ? "Choose an available time first"
+        : "";
   const emailLabel =
     emailStatus === "sent"
     ? "Email sent ✓"
@@ -1916,13 +2116,9 @@ function AppointmentPanel({
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200/80 pb-5">
           <div className="flex min-w-0 items-center gap-3">
-            {doctor ? (
-              <DoctorThumbnail doctor={doctor} />
-            ) : (
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                <UserRound className="h-6 w-6" />
-              </span>
-            )}
+            <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-base font-bold ${statusClass}`}>
+              {patientInitials(appointment.full_name)}
+            </span>
             <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-widest text-[#0F9D8A]">
                 Appointment details
@@ -1955,16 +2151,16 @@ function AppointmentPanel({
         <div className="mt-5 flex flex-wrap gap-2">
           <a
             href={`tel:${appointment.phone.replace(/[^\d+]/g, "")}`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--theme-primary)] px-5 text-xs font-bold text-white shadow-sm transition hover:-translate-y-px hover:shadow-md"
+            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--theme-primary)] px-6 text-sm font-bold text-white shadow-sm transition hover:-translate-y-px hover:shadow-md"
           >
             <Phone className="h-4 w-4" />
-            Call patient
+            Call
           </a>
           <a
             href={`https://wa.me/${whatsapp}?text=${message}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#0F9D8A]/20 bg-[#0F9D8A]/5 px-5 text-xs font-bold text-[#0F9D8A] transition hover:bg-[#0F9D8A]/10"
+            className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[#0F9D8A]/20 bg-[#0F9D8A]/5 px-6 text-sm font-bold text-[#0F9D8A] transition hover:bg-[#0F9D8A]/10"
           >
             <MessageCircle className="h-4 w-4" />
             WhatsApp
@@ -2387,12 +2583,23 @@ function doctorInitials(name: string) {
   ).toUpperCase();
 }
 
+function patientInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return (
+    parts.length > 1
+      ? `${parts[0][0]}${parts[parts.length - 1][0]}`
+      : parts[0]?.slice(0, 2) || "?"
+  ).toUpperCase();
+}
+
 function DoctorThumbnail({
   doctor,
   small = false,
+  tiny = false,
 }: {
   doctor: Doctor;
   small?: boolean;
+  tiny?: boolean;
 }) {
   const [failed, setFailed] = useState(!doctor.photo_url);
   useEffect(() => {
@@ -2402,7 +2609,11 @@ function DoctorThumbnail({
     <div
       key={`${doctor.id}-${doctor.photo_url || "no-photo"}`}
       className={`relative flex ${
-        small ? "h-8 w-8 text-[10px]" : "h-14 w-14 text-sm"
+        tiny
+          ? "h-5 w-5 text-[7px]"
+          : small
+            ? "h-8 w-8 text-[10px]"
+            : "h-14 w-14 text-sm"
       } shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 font-bold text-slate-600`}
     >
       {doctor.photo_url && !failed ? (
@@ -2410,7 +2621,7 @@ function DoctorThumbnail({
           src={optimizedLocalImage(doctor.photo_url)}
           alt={`${doctor.name} photo`}
           fill
-          sizes={small ? "32px" : "56px"}
+          sizes={tiny ? "20px" : small ? "32px" : "56px"}
           quality={90}
           className="object-cover"
           onError={() => setFailed(true)}
