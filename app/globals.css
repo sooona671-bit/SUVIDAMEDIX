@@ -80,6 +80,42 @@ body {
     box-shadow 300ms ease-out;
   will-change: transform;
 }
+.about-stats-glass {
+  overflow: hidden;
+  border-color: rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 18px 42px rgba(15, 23, 42, 0.18);
+}
+.about-stats-glass::before {
+  position: absolute;
+  inset: 1px 16px auto;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.72),
+    transparent
+  );
+  content: "";
+  pointer-events: none;
+}
+.about-stats-glass > div {
+  position: relative;
+  z-index: 1;
+}
+.about-statement-card {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.19),
+    rgba(255, 255, 255, 0.13)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 14px 32px rgba(15, 23, 42, 0.16);
+}
 .about-interactive-card::before {
   position: absolute;
   z-index: 0;
@@ -235,6 +271,13 @@ body {
   }
   .about-why-card:hover {
     background-color: rgba(255, 255, 255, 0.96);
+  }
+  .about-statement-card:hover {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.25),
+      rgba(255, 255, 255, 0.18)
+    );
   }
   .about-interactive-card:hover::before {
     opacity: 1;
