@@ -48,6 +48,8 @@ type Summary = {
   code: string;
   fullName: string;
   phone: string;
+  email: string | null;
+  emailSent: boolean;
   specialty: string;
   doctor: string;
   date: string;
@@ -345,7 +347,7 @@ export function Booking({
     )
       nextFieldErrors.phone =
         "Enter a valid Nepal mobile number with 10 digits.";
-    if (email && !/^\S+@\S+\.\S+$/.test(email))
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
       nextFieldErrors.email = "Enter a valid email address.";
     if (!specialty) nextFieldErrors.specialty = "Choose a specialty.";
     if (!date) nextFieldErrors.date = "Choose a date.";
@@ -385,35 +387,50 @@ export function Booking({
       notes: String(form.get("notes") ?? "").trim() || null,
       status: "new",
     });
-    setLoading(false);
-    if (result.error)
+    if (result.error) {
+      setLoading(false);
       return setError(
         "We could not submit your request. Please try again or call the clinic.",
       );
-    void fetch("/api/notifications", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        event: "new_booking",
-        booking: {
-          booking_code: code,
-          full_name: fullName,
-          phone,
-          email: email || null,
-          specialty,
-          doctor_name: selectedDoctor?.name || null,
-          preferred_date: date,
-          preferred_time: time,
-          notes: String(form.get("notes") ?? "").trim() || null,
-        },
-        clinic,
-      }),
-    }).catch((notificationError) => {
+    }
+    let emailSent = false;
+    try {
+      const notificationResponse = await fetch("/api/notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event: "new_booking",
+          booking: {
+            booking_code: code,
+            full_name: fullName,
+            phone,
+            email: email || null,
+            specialty,
+            doctor_name: selectedDoctor?.name || null,
+            preferred_date: date,
+            preferred_time: time,
+            notes: String(form.get("notes") ?? "").trim() || null,
+          },
+          clinic,
+        }),
+      });
+      const notification = (await notificationResponse.json()) as {
+        patientEmailSent?: boolean;
+        error?: string;
+      };
+      emailSent = notification.patientEmailSent === true;
+      if (email && !emailSent)
+        console.error(
+          "[Email] Booking was saved but the patient email was not sent:",
+          notification.error || notificationResponse.statusText,
+        );
+    } catch (notificationError) {
       console.error(
-        "[Email] New booking notification request failed:",
+        "[Email] Booking was saved but the notification request failed:",
         notificationError,
       );
-    });
+    }
+    setLoading(false);
     try {
       window.localStorage.setItem(`suvida-booking-${phone}`, String(Date.now()));
     } catch (storageError) {
@@ -423,6 +440,8 @@ export function Booking({
       code,
       fullName,
       phone,
+      email: email || null,
+      emailSent,
       specialty,
       doctor: selectedDoctor?.name || "Clinic team",
       date,
@@ -631,6 +650,7 @@ export function Booking({
                         placeholder="you@example.com"
                         type="email"
                         icon={Mail}
+                        helper="Add your email to receive your Booking ID and confirmation."
                         error={fieldErrors.email}
                         onInput={() =>
                           setFieldErrors((current) => ({
@@ -1122,6 +1142,13 @@ function Success({
           </p>
         </div>
       </div>
+      <p className="text-sm leading-6 text-slate-600" role="status">
+        {summary.email
+          ? summary.emailSent
+            ? `A confirmation email has been sent to ${summary.email}. Please check Spam if you don't see it.`
+            : `We couldn't send a confirmation email to ${summary.email}. Please save your Booking ID.`
+          : "No email provided. Please save your Booking ID."}
+      </p>
       <div className="flex flex-wrap justify-center gap-3">
         <SecondaryButton
           href={`https://wa.me/9779743622500?text=${saveBookingMessage}`}
@@ -1201,6 +1228,7 @@ function Field({
   onInput,
   icon: Icon,
   prefix,
+  helper,
   error,
 }: {
   name: string;
@@ -1214,6 +1242,7 @@ function Field({
   onInput?: () => void;
   icon: LucideIcon;
   prefix?: string;
+  helper?: string;
   error?: string;
 }) {
   return (
@@ -1243,7 +1272,8 @@ function Field({
           } pr-4 text-sm text-slate-800 outline-none transition-all duration-200 placeholder:text-slate-400 focus:border-[#0F9D8A]/40 focus:bg-white focus:ring-4 focus:ring-[#0F9D8A]/10`}
         />
       </span>
-      {error && <span className="mt-1.5 block text-xs text-rose-700">{error}</span>}
+        {helper && <span className="mt-1.5 block text-xs leading-5 text-slate-500">{helper}</span>}
+        {error && <span className="mt-1.5 block text-xs text-rose-700">{error}</span>}
     </label>
   );
 }

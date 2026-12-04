@@ -130,6 +130,22 @@ function makePatientContent(
       text: `Hello ${booking.full_name},\n\nYour appointment is confirmed.\nBooking ID: ${code}\nDoctor: ${doctor}\nDate: ${dateText(date)}\nTime: ${timeText(time)}\nClinic address: ${clinic.address || "Please contact the clinic for the address."}\n\nGoogle Maps: ${maps}\nCheck status: ${statusUrl}`,
     };
   }
+  if (event === "new_booking") {
+    const maps = safeWebUrl(
+      clinic.google_maps_link,
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clinic.address || "Suvida Medix")}`,
+    );
+    const address = clinic.address || "Please contact the clinic for the address.";
+    const largeBookingId = `<div style="margin:22px 0;padding:18px;border:1px solid #dcefeb;border-radius:16px;background:#f0fdfa;text-align:center"><div style="color:#64748b;font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:1px">Booking ID</div><div style="margin-top:7px;color:#0b1220;font-size:30px;font-weight:800;letter-spacing:1px">${escapeHtml(code)}</div></div>`;
+    const requestDetails = `<table role="presentation" style="width:100%;margin:20px 0;border-collapse:collapse">${row("Specialty", booking.specialty)}${row("Doctor", doctor)}${row("Requested date", dateText(booking.preferred_date))}${row("Requested time", timeText(booking.preferred_time))}</table>`;
+    const contactPhone = clinic.appointment_phone || clinic.phone || "+977 974-3622500";
+    return {
+      subject: `Suvida Medix booking received - ${code}`,
+      title: "We received your appointment request",
+      html: `${greeting}<p style="margin:0;color:#475569;line-height:1.7">Your appointment request has been received. Our team will contact you to confirm it.</p>${largeBookingId}${requestDetails}<p style="margin:16px 0;color:#475569;line-height:1.7"><strong>Clinic address:</strong><br>${escapeHtml(address)}</p>${button("Open Google Maps", maps)}${button("Check status", statusUrl)}`,
+      text: `Hello ${booking.full_name},\n\nWe received your appointment request. Our team will contact you to confirm it.\n\nBooking ID: ${code}\nSpecialty: ${booking.specialty}\nDoctor: ${doctor}\nRequested date: ${dateText(booking.preferred_date)}\nRequested time: ${timeText(booking.preferred_time)}\nClinic address: ${address}\nGoogle Maps: ${maps}\nCheck status: ${statusUrl}\nClinic phone: ${contactPhone}\nClinic WhatsApp: https://wa.me/${(clinic.whatsapp_number || contactPhone).replace(/\D/g, "")}`,
+    };
+  }
   if (event === "rescheduled") {
     return {
       subject: `Suvida Medix appointment rescheduled - ${code}`,
@@ -172,6 +188,7 @@ function makeAdminContent(
 }
 
 export async function POST(request: NextRequest) {
+  let patientEmailSent = false;
   try {
     const payload = (await request.json()) as {
       event: NotificationEvent;
@@ -216,19 +233,6 @@ export async function POST(request: NextRequest) {
     });
     const code = booking.booking_code?.trim() || "Pending";
     const patientEmail = booking.email?.trim();
-    let patientEmailSent = false;
-
-    if (event === "new_booking") {
-      const admin = makeAdminContent(booking, siteUrl, code);
-      await transporter.sendMail({
-        from: `Suvida Medix <${gmailUser}>`,
-        to: gmailUser,
-        subject: admin.subject,
-        html: layout(admin.title, admin.html, siteUrl, clinic),
-        text: admin.text,
-      });
-    }
-
     if (patientEmail) {
       const patient = makePatientContent(event, booking, siteUrl, clinic, code);
       await transporter.sendMail({
@@ -241,11 +245,22 @@ export async function POST(request: NextRequest) {
       patientEmailSent = true;
     }
 
+    if (event === "new_booking") {
+      const admin = makeAdminContent(booking, siteUrl, code);
+      await transporter.sendMail({
+        from: `Suvida Medix <${gmailUser}>`,
+        to: gmailUser,
+        subject: admin.subject,
+        html: layout(admin.title, admin.html, siteUrl, clinic),
+        text: admin.text,
+      });
+    }
+
     return NextResponse.json({ ok: true, patientEmailSent });
   } catch (error) {
     console.error("[Email] Notification failed:", error);
     return NextResponse.json(
-      { ok: false, error: "Notification failed", patientEmailSent: false },
+      { ok: false, error: "Notification failed", patientEmailSent },
       { status: 500 },
     );
   }
