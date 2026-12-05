@@ -53,6 +53,7 @@ import { FeatureCardsAdmin } from "@/components/admin/FeatureCardsAdmin";
 import { Brand } from "@/components/Brand";
 import { optimizedLocalImage } from "@/lib/image-assets";
 import { getImageSizeWarning } from "@/lib/image-upload";
+import { formatDoctorName } from "@/lib/doctors";
 
 type Tab =
   | "appointments"
@@ -1655,7 +1656,7 @@ function Appointments({
             <option value="all">All doctors</option>
             {doctors.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name}
+                {formatDoctorName(item.name)}
               </option>
             ))}
           </select>
@@ -1783,7 +1784,7 @@ function Appointments({
                         {doctor ? (
                           <>
                             <DoctorThumbnail doctor={doctor} tiny />
-                            with Dr. {doctor.name.replace(/^dr\.?\s*/i, "")}
+                            with {formatDoctorName(doctor.name)}
                           </>
                         ) : (
                           "Doctor not assigned yet"
@@ -2257,7 +2258,7 @@ function AppointmentPanel({
                       <DoctorThumbnail doctor={item} />
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-bold text-slate-800">
-                          {item.name}
+                          {formatDoctorName(item.name)}
                         </span>
                         <span className="mt-1 block truncate text-xs text-slate-500">
                           {item.title || item.department}
@@ -2619,7 +2620,7 @@ function DoctorThumbnail({
       {doctor.photo_url && !failed ? (
         <Image
           src={optimizedLocalImage(doctor.photo_url)}
-          alt={`${doctor.name} photo`}
+          alt={`${formatDoctorName(doctor.name)} photo`}
           fill
           sizes={tiny ? "20px" : small ? "32px" : "56px"}
           quality={90}
@@ -3105,7 +3106,9 @@ function Doctors({
                 doctor={doctor}
               />
               <div className="min-w-0">
-                <p className="font-bold text-slate-900">{doctor.name}</p>
+                <p className="font-bold text-slate-900">
+                  {formatDoctorName(doctor.name)}
+                </p>
                 <p className="text-xs text-slate-500">
                   {doctor.title} / {doctor.department}
                 </p>

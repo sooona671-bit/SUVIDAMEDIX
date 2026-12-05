@@ -15,19 +15,20 @@ export default async function DoctorsPage() {
   return (
     <>
       <Navbar />
-      <main className="bg-slate-50/70 px-6 py-24 lg:px-14">
-        <div className="mx-auto max-w-[1280px]">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#0F9D8A]">
-            Our doctors
+      <main className="bg-white px-6 py-24">
+        <div className="mx-auto max-w-[1100px]">
+          <div className="mx-auto max-w-2xl text-center">
+          <p className="text-xs font-semibold uppercase tracking-[.18em] text-slate-500">
+            OUR DOCTORS
           </p>
-          <h1 className="mt-3 text-4xl font-bold text-[var(--theme-text)] md:text-6xl">
-            Care from people who listen.
+          <h1 className="mt-3 text-3xl font-bold tracking-tight text-[var(--theme-text)] md:text-[40px]">
+            Meet Our Leading Physicians
           </h1>
-          <p className="mt-4 max-w-2xl text-slate-500">
-            Find the right specialist for your care and book a consultation with
-            confidence.
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-500">
+            Experienced, caring doctors who take the time to listen and explain.
           </p>
-          <div className="mt-12">
+          </div>
+          <div className="mt-10">
             <DoctorsDirectory doctors={doctors} specialties={specialties} />
           </div>
         </div>

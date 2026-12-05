@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
-import { doctorSlug } from "@/lib/doctors";
+import { doctorInitials, doctorSlug, formatDoctorName } from "@/lib/doctors";
 import { optimizedLocalImage } from "@/lib/image-assets";
 import { getSiteContent, Doctor } from "@/lib/content";
 import { PrimaryButton } from "@/components/ui/Buttons";
@@ -31,10 +31,10 @@ export async function generateMetadata({
   const doctor = await findDoctor((await params).slug);
   return doctor
     ? {
-        title: `${doctor.name} | Suvida Medix`,
+        title: `${formatDoctorName(doctor.name)} | Suvida Medix`,
         description:
           doctor.about ||
-          `${doctor.name}, ${doctor.title || doctor.department || "medical specialist"} at Suvida Medix.`,
+          `${formatDoctorName(doctor.name)}, ${doctor.title || doctor.department || "medical specialist"} at Suvida Medix.`,
       }
     : { title: "Doctor not found | Suvida Medix" };
 }
@@ -45,7 +45,7 @@ function ProfilePhoto({ doctor }: { doctor: Doctor }) {
       {doctor.photo_url ? (
         <Image
           src={optimizedLocalImage(doctor.photo_url)}
-          alt={doctor.name}
+          alt={formatDoctorName(doctor.name)}
           fill
           priority
           quality={90}
@@ -55,15 +55,7 @@ function ProfilePhoto({ doctor }: { doctor: Doctor }) {
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-3 text-teal-700">
           <UserRound className="h-20 w-20" strokeWidth={1.2} />
-          <span className="text-5xl font-bold">
-            {doctor.name
-              .replace(/^dr\.?\s+/i, "")
-              .split(/\s+/)
-              .map((part) => part[0])
-              .slice(0, 2)
-              .join("")
-              .toUpperCase()}
-          </span>
+          <span className="text-5xl font-bold">{doctorInitials(doctor.name)}</span>
         </div>
       )}
     </div>
@@ -114,7 +106,7 @@ export default async function DoctorProfilePage({
                 </span>
               </div>
               <h1 className="mt-4 text-4xl font-bold text-[#071B49] md:text-6xl">
-                {doctor.name}
+                {formatDoctorName(doctor.name)}
               </h1>
               <p className="mt-3 text-xl font-semibold text-teal-700">
                 {doctor.qualifications || doctor.title}

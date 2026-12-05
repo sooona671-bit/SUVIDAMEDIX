@@ -38,6 +38,7 @@ import {
   saveRecentBooking,
   type RecentBooking,
 } from "@/lib/recent-bookings";
+import { formatDoctorName } from "@/lib/doctors";
 
 type BookingProps = {
   specialties?: Specialty[];
@@ -690,7 +691,10 @@ export function Booking({
                         }}
                         options={matchingDoctors.map((item) => item.id)}
                         labels={Object.fromEntries(
-                          matchingDoctors.map((item) => [item.id, item.name]),
+                          matchingDoctors.map((item) => [
+                            item.id,
+                            formatDoctorName(item.name),
+                          ]),
                         )}
                         icon={UserRound}
                       />
