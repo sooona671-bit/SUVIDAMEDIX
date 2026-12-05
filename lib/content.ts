@@ -25,6 +25,17 @@ export type FeatureCard = {
   display_order: number;
   is_active: boolean;
 };
+export type HeroSlide = {
+  id: string;
+  image_url: string;
+  small_label: string;
+  headline: string;
+  subtext: string | null;
+  button_text: string;
+  button_link: string;
+  display_order: number;
+  is_active: boolean;
+};
 export type Doctor = {
   id: string;
   name: string;
@@ -191,6 +202,7 @@ export async function getSiteContent() {
     );
     return {
       settings: fallbackSettings,
+      heroSlides: [] as HeroSlide[],
       features: [] as FeatureCard[],
       doctors: [],
       specialties: [],
@@ -207,6 +219,7 @@ export async function getSiteContent() {
     specialtiesResult,
     locationsResult,
     clinicResult,
+    heroSlidesResult,
   ] = await Promise.all([
     client.from("site_settings").select("*").limit(1).maybeSingle(),
     client
@@ -227,6 +240,13 @@ export async function getSiteContent() {
       .order("display_order", { ascending: true }),
     client.from("locations").select("*"),
     client.from("clinic_settings").select("*").eq("id", 1).maybeSingle(),
+    client
+      .from("hero_slides")
+      .select(
+        "id,image_url,small_label,headline,subtext,button_text,button_link,display_order,is_active",
+      )
+      .eq("is_active", true)
+      .order("display_order", { ascending: true }),
   ]);
 
   if (settingsResult.error)
@@ -258,6 +278,11 @@ export async function getSiteContent() {
     console.error(
       "[Supabase] clinic_settings fetch failed:",
       clinicResult.error.message,
+    );
+  if (heroSlidesResult.error)
+    console.error(
+      "[Supabase] hero_slides fetch failed:",
+      heroSlidesResult.error.message,
     );
 
   const row = settingsResult.data as
@@ -305,6 +330,7 @@ export async function getSiteContent() {
   );
   return {
     settings,
+    heroSlides: (heroSlidesResult.data ?? []) as HeroSlide[],
     features: (featuresResult.data ?? []) as FeatureCard[],
     doctors: (doctorsResult.data ?? []) as Doctor[],
     specialties: (specialtiesResult.data ?? []) as Specialty[],

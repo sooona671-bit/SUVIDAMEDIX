@@ -9,7 +9,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CircleAlert,
   Clock3,
   Copy,
   LoaderCircle,
@@ -39,6 +38,7 @@ import {
   type RecentBooking,
 } from "@/lib/recent-bookings";
 import { formatDoctorName } from "@/lib/doctors";
+import { notify } from "@/lib/notify";
 
 type BookingProps = {
   specialties?: Specialty[];
@@ -129,7 +129,6 @@ export function Booking({
   const [showAllTimes, setShowAllTimes] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [booked, setBooked] = useState<string[]>([]);
-  const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -328,7 +327,6 @@ export function Booking({
   }, [date, doctorId, selectedDoctor]);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError("");
     setFieldErrors({});
     const form = new FormData(event.currentTarget);
     const fullName = String(form.get("full_name") ?? "").trim();
@@ -361,19 +359,23 @@ export function Booking({
         "This doctor is not available on the selected day.";
     if (Object.keys(nextFieldErrors).length) {
       setFieldErrors(nextFieldErrors);
+      notify.error("Please check your appointment details.", {
+        description: Object.values(nextFieldErrors)[0],
+      });
       return;
     }
     const last = Number(
       window.localStorage.getItem(`suvida-booking-${phone}`) || 0,
     );
     if (Date.now() - last < 60_000)
-      return setError(
-        "Please wait a minute before submitting another request.",
-      );
+      return notify.error("Please wait before submitting again.", {
+        description:
+          "You can submit another appointment request in about a minute.",
+      });
     if (!supabase)
-      return setError(
-        "We are unable to connect right now. Please try again shortly.",
-      );
+      return notify.error("We could not connect right now.", {
+        description: "Please try again shortly or call the clinic.",
+      });
     setLoading(true);
     const code = `SM-${Math.floor(1000 + Math.random() * 9000)}`;
     const result = await supabase.from("appointments").insert({
@@ -390,9 +392,9 @@ export function Booking({
     });
     if (result.error) {
       setLoading(false);
-      return setError(
-        "We could not submit your request. Please try again or call the clinic.",
-      );
+      return notify.error("We could not submit your request.", {
+        description: result.error.message,
+      });
     }
     let emailSent = false;
     try {
@@ -420,16 +422,28 @@ export function Booking({
         error?: string;
       };
       emailSent = notification.patientEmailSent === true;
-      if (email && !emailSent)
+      if (email && !emailSent) {
         console.error(
           "[Email] Booking was saved but the patient email was not sent:",
           notification.error || notificationResponse.statusText,
         );
+        notify.error("Your request was received, but the email could not be sent.", {
+          description:
+            notification.error || "Please save your Booking ID shown below.",
+        });
+      }
     } catch (notificationError) {
       console.error(
         "[Email] Booking was saved but the notification request failed:",
         notificationError,
       );
+      if (email)
+        notify.error("Your request was received, but the email could not be sent.", {
+          description:
+            notificationError instanceof Error
+              ? notificationError.message
+              : "Please save your Booking ID shown below.",
+        });
     }
     setLoading(false);
     try {
@@ -449,6 +463,9 @@ export function Booking({
       time,
     };
     setSummary(bookingSummary);
+    notify.success("Request sent", {
+      description: `Your Booking ID is ${code}.`,
+    });
     try {
       setRecentBooking(
         saveRecentBooking({
@@ -924,15 +941,6 @@ export function Booking({
                       className="mt-2 min-h-24 w-full rounded-[14px] border border-white/80 bg-white/70 px-4 py-3 text-sm text-slate-800 outline-none transition-all duration-200 placeholder:text-slate-400 focus:border-[#0F9D8A]/40 focus:bg-white focus:ring-4 focus:ring-[#0F9D8A]/10"
                     />
                   </label>
-                  {error && (
-                    <p
-                      role="alert"
-                      className="flex items-center gap-2 rounded-xl bg-rose-50/80 px-3 py-2.5 text-xs text-rose-700"
-                    >
-                      <CircleAlert className="h-4 w-4 shrink-0" />
-                      {error}
-                    </p>
-                  )}
                   <div>
                     <PrimaryButton
                       type="submit"
@@ -1083,8 +1091,17 @@ function Success({
       await navigator.clipboard.writeText(summary.code);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
+      notify.success("Copied", {
+        description: "Booking ID copied to clipboard.",
+      });
     } catch (copyError) {
       console.error("[Booking] Could not copy booking ID:", copyError);
+      notify.error("Could not copy Booking ID.", {
+        description:
+          copyError instanceof Error
+            ? copyError.message
+            : "Please copy it manually.",
+      });
     }
   };
   return (
@@ -1113,7 +1130,7 @@ function Success({
             className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-white"
           >
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            {copied ? "Copied" : "Copy"}
+            Copy
           </button>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/80 bg-white/55 px-3 py-2.5">
@@ -1158,6 +1175,7 @@ function Success({
           href={`https://wa.me/9779743622500?text=${saveBookingMessage}`}
           target="_blank"
           rel="noreferrer"
+          onClick={() => notify.info("WhatsApp opened")}
           className="w-full sm:w-auto"
         >
           <MessageCircle className="h-4 w-4" />
@@ -1170,6 +1188,7 @@ function Success({
           target="_blank"
           rel="noreferrer"
           href={`https://wa.me/${whatsapp}?text=${message}`}
+          onClick={() => notify.info("WhatsApp opened")}
         >
           <MessageCircle className="h-4 w-4" />
           Chat on WhatsApp
@@ -1215,7 +1234,6 @@ function Select({
           ))}
         </select>
       </span>
-      {error && <span className="mt-1.5 block text-xs text-rose-700">{error}</span>}
     </label>
   );
 }
@@ -1277,7 +1295,6 @@ function Field({
         />
       </span>
         {helper && <span className="mt-1.5 block text-xs leading-5 text-slate-500">{helper}</span>}
-        {error && <span className="mt-1.5 block text-xs text-rose-700">{error}</span>}
     </label>
   );
 }

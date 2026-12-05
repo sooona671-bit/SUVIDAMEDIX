@@ -17,6 +17,7 @@ import {
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { optimizedLocalImage } from "@/lib/image-assets";
 import { getImageSizeWarning } from "@/lib/image-upload";
+import { notify } from "@/lib/notify";
 
 type FeatureCard = {
   id: string;
@@ -28,7 +29,6 @@ type FeatureCard = {
   is_active: boolean;
 };
 type Draft = Partial<FeatureCard>;
-type Notice = { type: "success" | "error"; text: string } | null;
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100";
 const emptyDraft = (): Draft => ({
@@ -61,12 +61,10 @@ export function FeatureCardsAdmin({
 }) {
   const [cards, setCards] = useState<FeatureCard[]>([]);
   const [editing, setEditing] = useState<Draft | null>(null);
-  const [notice, setNotice] = useState<Notice>(null);
   const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState("");
   const flash = (type: "success" | "error", text: string) => {
-    setNotice({ type, text });
-    window.setTimeout(() => setNotice(null), 4500);
+    if (type === "success") notify.success(text);
+    else notify.error(text);
   };
   const load = async () => {
     const result = await createSupabaseBrowserClient()
@@ -76,7 +74,7 @@ export function FeatureCardsAdmin({
     if (result.error)
       flash(
         "error",
-        "Could not load feature cards. Run supabase/feature-cards.sql first.",
+        `Could not load feature cards: ${result.error.message}`,
       );
     else setCards((result.data || []) as FeatureCard[]);
   };
@@ -99,7 +97,8 @@ export function FeatureCardsAdmin({
     const result = editing.id
       ? await client.from("feature_cards").update(payload).eq("id", editing.id)
       : await client.from("feature_cards").insert(payload);
-    if (result.error) flash("error", "Could not save feature card.");
+    if (result.error)
+      flash("error", `Could not save feature card: ${result.error.message}`);
     else {
       setEditing(null);
       flash("success", "Feature card saved.");
@@ -112,9 +111,30 @@ export function FeatureCardsAdmin({
       .from("feature_cards")
       .delete()
       .eq("id", card.id);
-    if (result.error) flash("error", "Could not delete feature card.");
+    if (result.error)
+      flash("error", `Could not delete feature card: ${result.error.message}`);
     else {
-      flash("success", "Feature card deleted.");
+      notify.success("Feature card deleted.", {
+        duration: 5000,
+        action: {
+          label: "Undo",
+          onClick: () => {
+            void createSupabaseBrowserClient()
+              .from("feature_cards")
+              .insert(card)
+              .then(({ error }) => {
+                if (error)
+                  notify.error("Could not restore feature card.", {
+                    description: error.message,
+                  });
+                else {
+                  notify.success("Feature card restored.");
+                  void load();
+                }
+              });
+          },
+        },
+      });
       void load();
     }
   };
@@ -123,7 +143,8 @@ export function FeatureCardsAdmin({
       .from("feature_cards")
       .update({ is_active: !card.is_active })
       .eq("id", card.id);
-    if (result.error) flash("error", "Could not update visibility.");
+    if (result.error)
+      flash("error", `Could not update visibility: ${result.error.message}`);
     else {
       flash("success", `Card ${card.is_active ? "hidden" : "shown"}.`);
       void load();
@@ -146,21 +167,33 @@ export function FeatureCardsAdmin({
         .eq("id", other.id),
     ]);
     if (results.some((result) => result.error))
-      flash("error", "Could not reorder feature cards.");
-    else void load();
+      flash(
+        "error",
+        `Could not reorder feature cards: ${results.find((result) => result.error)?.error?.message || "Try again."}`,
+      );
+    else {
+      flash("success", "Feature card order updated.");
+      void load();
+    }
   };
   const uploadCardImage = async (file: File) => {
-    setUploadError("");
     setUploadWarning("");
     setUploading(true);
+    const toastId = notify.loading("Uploading feature photo...");
     try {
       setUploadWarning(await getImageSizeWarning(file, 1000, 1300));
       const url = await upload(file, "features");
-      if (url)
+      notify.dismiss(toastId);
+      if (url) {
         setEditing((value) => (value ? { ...value, image_url: url } : value));
+        notify.success("Feature photo uploaded.");
+      }
     } catch (error) {
       console.error("[Admin] Feature image upload failed:", error);
-      setUploadError(error instanceof Error ? error.message : String(error));
+      notify.dismiss(toastId);
+      notify.error("Feature photo upload failed.", {
+        description: error instanceof Error ? error.message : String(error),
+      });
     } finally {
       setUploading(false);
     }
@@ -185,13 +218,6 @@ export function FeatureCardsAdmin({
             Add card
           </button>
         </div>
-        {notice && (
-          <p
-            className={`mb-4 rounded-xl px-4 py-3 text-sm ${notice.type === "success" ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}
-          >
-            {notice.text}
-          </p>
-        )}
         <div className="mb-6 rounded-xl border border-teal-100 bg-teal-50/50 p-4">
           <h3 className="font-bold text-slate-900">Section content</h3>
           <div className="mt-3 grid gap-3">
@@ -229,7 +255,6 @@ export function FeatureCardsAdmin({
             cancel={() => setEditing(null)}
             upload={uploadCardImage}
             uploading={uploading}
-            uploadError={uploadError}
             uploadWarning={uploadWarning}
           />
         )}
@@ -320,7 +345,6 @@ function Editor({
   cancel,
   upload,
   uploading,
-  uploadError,
   uploadWarning,
 }: {
   draft: Draft;
@@ -329,7 +353,6 @@ function Editor({
   cancel: () => void;
   upload: (file: File) => Promise<void>;
   uploading: boolean;
-  uploadError: string;
   uploadWarning: string;
 }) {
   const preset = [
@@ -433,11 +456,6 @@ function Editor({
           {uploadWarning && (
             <p role="status" className="mt-1 text-xs text-amber-700">
               {uploadWarning}
-            </p>
-          )}
-          {uploadError && (
-            <p role="alert" className="mt-1 text-xs text-rose-700">
-              {uploadError}
             </p>
           )}
           {draft.image_url && (

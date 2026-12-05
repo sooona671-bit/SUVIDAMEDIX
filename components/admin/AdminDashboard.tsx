@@ -27,6 +27,7 @@ import {
   EyeOff,
   FileText,
   LogOut,
+  Layers,
   MapPin,
   MessageCircle,
   MoreHorizontal,
@@ -50,15 +51,18 @@ import { notifyDoctorsUpdated } from "@/components/PublicDataRefresh";
 import { specialtyIconOptions } from "@/lib/specialty-icons";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { FeatureCardsAdmin } from "@/components/admin/FeatureCardsAdmin";
+import { HeroSlidesAdmin } from "@/components/admin/HeroSlidesAdmin";
 import { Brand } from "@/components/Brand";
 import { optimizedLocalImage } from "@/lib/image-assets";
 import { getImageSizeWarning } from "@/lib/image-upload";
+import { notify, type NotifyOptions } from "@/lib/notify";
 import { formatDoctorName } from "@/lib/doctors";
 
 type Tab =
   | "appointments"
   | "doctors"
   | "hero"
+  | "heroSlides"
   | "features"
   | "specialties"
   | "locations"
@@ -169,7 +173,6 @@ type SiteSettings = {
   stat_4_value: string;
   stat_4_label: string;
 };
-type Notice = { type: "success" | "error"; text: string } | null;
 type AppointmentView =
   | "needs_action"
   | "today"
@@ -358,43 +361,52 @@ function notifyAppointment(
   booking: Appointment,
   clinic: ClinicSettings,
   doctorName?: string,
-): Promise<"sent" | "failed" | "no_email"> {
-  if (!booking.email) return Promise.resolve("no_email");
-  return fetch("/api/notifications", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      event,
-      booking: { ...booking, doctor_name: doctorName || null },
-      clinic,
-    }),
-  })
-    .then(async (response) => {
+): Promise<{ status: "sent" | "failed" | "no_email"; reason?: string }> {
+  if (!booking.email) return Promise.resolve({ status: "no_email" });
+  return (async () => {
+    try {
+      const response = await fetch("/api/notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event,
+          booking: { ...booking, doctor_name: doctorName || null },
+          clinic,
+        }),
+      });
       const result = (await response.json()) as {
         ok?: boolean;
         patientEmailSent?: boolean;
         error?: string;
       };
       if (!response.ok || !result.ok || !result.patientEmailSent) {
+        const reason = result.error || response.statusText;
         console.error(
           "[Email] Patient notification could not be sent:",
-          result.error || response.statusText,
+          reason,
         );
-        return "failed";
+        return { status: "failed" as const, reason };
       }
-      return "sent";
-    })
-    .catch((notificationError) => {
+      return { status: "sent" as const };
+    } catch (notificationError) {
       console.error(
         "[Email] Appointment notification request failed:",
         notificationError,
       );
-      return "failed";
-    });
+      return {
+        status: "failed" as const,
+        reason:
+          notificationError instanceof Error
+            ? notificationError.message
+            : String(notificationError),
+      };
+    }
+  })();
 }
 
 export default function AdminDashboard() {
   const [tab, setTab] = useState<Tab>("appointments");
+  const tabRef = useRef(tab);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
@@ -408,13 +420,11 @@ export default function AdminDashboard() {
   const [savingDoctor, setSavingDoctor] = useState(false);
   const [uploadWarning, setUploadWarning] = useState("");
   const [userEmail, setUserEmail] = useState("");
-  const [notice, setNotice] = useState<Notice>(null);
+  const [unsavedChanges, setUnsavedChanges] = useState(false);
+  const unsavedChangesRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [selectedAppointment, setSelectedAppointment] =
     useState<Appointment | null>(null);
-  const [emailDelivery, setEmailDelivery] = useState<
-    Record<string, "sent" | "failed" | "no_email">
-  >({});
   const [editingDoctor, setEditingDoctor] = useState<Partial<Doctor> | null>(
     null,
   );
@@ -427,10 +437,33 @@ export default function AdminDashboard() {
     useState<AppointmentView>("needs_action");
   const [calendarMode, setCalendarMode] = useState<"day" | "week">("day");
   const [calendarDate, setCalendarDate] = useState(localDate());
-  const flash = (type: "success" | "error", text: string) => {
-    setNotice({ type, text });
-    window.setTimeout(() => setNotice(null), 4500);
+  const flash = (
+    type: "success" | "error",
+    text: string,
+    options?: NotifyOptions,
+  ) => {
+    if (type === "success") {
+      unsavedChangesRef.current = false;
+      setUnsavedChanges(false);
+      notify.success(text, options);
+    } else {
+      notify.error(text, {
+        ...options,
+        description:
+          options?.description ||
+          "Please check your internet connection and try again.",
+      });
+    }
   };
+  useEffect(() => {
+    if (!unsavedChanges) return;
+    const warnBeforeLeave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeLeave);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeave);
+  }, [unsavedChanges]);
   const loadData = async (quiet = false) => {
     if (!quiet) setLoading(true);
     const client = createSupabaseBrowserClient();
@@ -449,16 +482,12 @@ export default function AdminDashboard() {
         client.from("closed_dates").select("*").order("closed_date"),
       ],
     );
-    if (
-      a.error ||
-      d.error ||
-      s.error ||
-      l.error ||
-      hero.error ||
-      c.error ||
-      closed.error
-    )
-      flash("error", "Some admin data could not be loaded.");
+    const dataError = [a.error, d.error, s.error, l.error, hero.error, c.error, closed.error]
+      .find((error) => error !== null);
+    if (dataError)
+      flash("error", "Some admin data could not be loaded.", {
+        description: dataError.message,
+      });
     setUserEmail(userData.user?.email || "");
     setAppointments((a.data || []) as Appointment[]);
     setDoctors((d.data || []) as Doctor[]);
@@ -521,20 +550,12 @@ export default function AdminDashboard() {
         { event: "*", schema: "public", table: "appointments" },
         (payload) => {
           if (payload.eventType === "INSERT") {
-            flash("success", "New booking received.");
-            if (
-              typeof Notification !== "undefined" &&
-              Notification.permission === "granted"
-            )
-              new Notification("New Suvida Medix booking");
-            try {
-              const context = new AudioContext();
-              const oscillator = context.createOscillator();
-              oscillator.connect(context.destination);
-              oscillator.frequency.value = 880;
-              oscillator.start();
-              oscillator.stop(context.currentTime + 0.15);
-            } catch {}
+            notify.info("New appointment request", {
+              action: {
+                label: "View",
+                onClick: () => navigateToTab("appointments"),
+              },
+            });
           }
           void loadData(true);
         },
@@ -556,7 +577,9 @@ export default function AdminDashboard() {
       .update(payload)
       .eq("id", id);
     if (error) {
-      flash("error", "Could not save this appointment.");
+      flash("error", "Could not save this appointment.", {
+        description: error.message,
+      });
       return false;
     }
     setAppointments((items) =>
@@ -584,10 +607,13 @@ export default function AdminDashboard() {
         clinic,
         doctors.find((doctor) => doctor.id === updated.doctor_id)?.name,
       );
-      setEmailDelivery((current) => ({
-        ...current,
-        [id]: emailResult,
-      }));
+      if (emailResult.status === "sent") notify.success("Email sent");
+      if (emailResult.status === "failed")
+        notify.error("Email could not be sent", {
+          description:
+            emailResult.reason ||
+            "The appointment was saved. You can try sending the email again.",
+        });
     }
     flash("success", success);
     return true;
@@ -726,7 +752,9 @@ export default function AdminDashboard() {
       .from("images")
       .upload(path, file, { upsert: false, contentType: file.type });
     if (result.error) {
-      flash("error", "Image upload failed.");
+      flash("error", "Image upload failed.", {
+        description: result.error.message,
+      });
       return null;
     }
     return client.storage.from("images").getPublicUrl(path).data.publicUrl;
@@ -736,7 +764,10 @@ export default function AdminDashboard() {
       .from("doctors")
       .update({ is_active: !doctor.is_active })
       .eq("id", doctor.id);
-    if (result.error) flash("error", "Could not update doctor visibility.");
+    if (result.error)
+      flash("error", "Could not update doctor visibility.", {
+        description: result.error.message,
+      });
     else {
       flash("success", `Doctor ${doctor.is_active ? "hidden" : "shown"}.`);
       void loadData(true);
@@ -762,7 +793,10 @@ export default function AdminDashboard() {
           .update(payload)
           .eq("id", editingSpecialty.id)
       : await client.from("specialties").insert(payload);
-    if (result.error) flash("error", "Could not save specialty.");
+    if (result.error)
+      flash("error", "Could not save specialty.", {
+        description: result.error.message,
+      });
     else {
       setEditingSpecialty(null);
       flash("success", "Specialty saved.");
@@ -787,7 +821,10 @@ export default function AdminDashboard() {
           .update(payload)
           .eq("id", editingLocation.id)
       : await client.from("locations").insert(payload);
-    if (result.error) flash("error", "Could not save location.");
+    if (result.error)
+      flash("error", "Could not save location.", {
+        description: result.error.message,
+      });
     else {
       setEditingLocation(null);
       flash("success", "Location saved.");
@@ -811,7 +848,10 @@ export default function AdminDashboard() {
     const result = await createSupabaseBrowserClient()
       .from("clinic_settings")
       .upsert({ id: 1, ...payload });
-    if (result.error) flash("error", "Could not save clinic settings.");
+    if (result.error)
+      flash("error", "Could not save clinic settings.", {
+        description: result.error.message,
+      });
     else flash("success", "Clinic settings saved.");
   };
   const saveAbout = async (event: FormEvent<HTMLFormElement>) => {
@@ -827,7 +867,10 @@ export default function AdminDashboard() {
         about_why_items: about.why_items,
         about_photo_url: about.photo_url,
       });
-    if (result.error) flash("error", "Could not save About Us content.");
+    if (result.error)
+      flash("error", "Could not save About Us content.", {
+        description: result.error.message,
+      });
     else flash("success", "About Us content saved.");
   };
   const addClosedDate = async (event: FormEvent<HTMLFormElement>) => {
@@ -839,7 +882,10 @@ export default function AdminDashboard() {
     const result = await createSupabaseBrowserClient()
       .from("closed_dates")
       .insert({ closed_date: date, reason: reason || null });
-    if (result.error) flash("error", "Could not add closed date.");
+    if (result.error)
+      flash("error", "Could not add closed date.", {
+        description: result.error.message,
+      });
     else {
       flash("success", "Closed date added.");
       event.currentTarget.reset();
@@ -848,14 +894,44 @@ export default function AdminDashboard() {
   };
   const deleteClosedDate = async (date: string) => {
     if (!window.confirm(`Remove closed date ${date}?`)) return;
+    const record = closedDates.find((item) => item.closed_date === date);
     const result = await createSupabaseBrowserClient()
       .from("closed_dates")
       .delete()
       .eq("closed_date", date);
-    if (result.error) flash("error", "Could not remove closed date.");
+    if (result.error)
+      flash("error", "Could not remove closed date.", {
+        description: result.error.message,
+      });
     else {
-      flash("success", "Closed date removed.");
       void loadData(true);
+      flash(
+        "success",
+        "Closed date removed.",
+        record
+          ? {
+              duration: 5000,
+              action: {
+                label: "Undo",
+                onClick: () => {
+                  void createSupabaseBrowserClient()
+                    .from("closed_dates")
+                    .insert(record)
+                    .then(({ error }) => {
+                      if (error)
+                        notify.error("Could not restore closed date.", {
+                          description: error.message,
+                        });
+                      else {
+                        notify.success("Closed date restored.");
+                        void loadData(true);
+                      }
+                    });
+                },
+              },
+            }
+          : undefined,
+      );
     }
   };
   const remove = async (
@@ -864,14 +940,50 @@ export default function AdminDashboard() {
     name: string,
   ) => {
     if (!window.confirm(`Delete ${name}?`)) return;
+    const record = (table === "doctors" ? doctors : specialties).find(
+      (item) => item.id === id,
+    );
     const result = await createSupabaseBrowserClient()
       .from(table)
       .delete()
       .eq("id", id);
-    if (result.error) flash("error", `Could not delete ${name}.`);
+    if (result.error)
+      flash("error", `Could not delete ${name}.`, {
+        description: result.error.message,
+      });
     else {
-      flash("success", `${name} deleted.`);
       void loadData(true);
+      flash(
+        "success",
+        `${name} deleted.`,
+        record
+          ? {
+              duration: 5000,
+              action: {
+                label: "Undo",
+                onClick: () => {
+                      const client = createSupabaseBrowserClient();
+                      const restore =
+                        table === "doctors"
+                          ? client.from("doctors").insert(record as Doctor)
+                          : client
+                              .from("specialties")
+                              .insert(record as Specialty);
+                      void restore.then(({ error }) => {
+                        if (error) {
+                          notify.error(`Could not restore ${name}.`, {
+                            description: error.message,
+                          });
+                          return;
+                        }
+                        notify.success(`${name} restored.`);
+                        void loadData(true);
+                      });
+                    },
+              },
+            }
+          : undefined,
+      );
     }
   };
   const move = async (
@@ -896,7 +1008,9 @@ export default function AdminDashboard() {
         .eq("id", other.id),
     ]);
     if (results.some((item) => item.error))
-      flash("error", "Could not reorder items.");
+      flash("error", "Could not reorder items.", {
+        description: results.find((item) => item.error)?.error?.message,
+      });
     else {
       flash("success", "Order updated.");
       void loadData(true);
@@ -926,7 +1040,10 @@ export default function AdminDashboard() {
       : await createSupabaseBrowserClient()
           .from("site_settings")
           .insert(payload);
-    if (result.error) flash("error", "Could not save hero settings.");
+    if (result.error)
+      flash("error", "Could not save hero settings.", {
+        description: result.error.message,
+      });
     else flash("success", "Hero and stats saved.");
   };
   const saveFeatureContent = async () => {
@@ -942,7 +1059,10 @@ export default function AdminDashboard() {
       : await createSupabaseBrowserClient()
           .from("site_settings")
           .insert(payload);
-    if (result.error) flash("error", "Could not save feature section content.");
+    if (result.error)
+      flash("error", "Could not save feature section content.", {
+        description: result.error.message,
+      });
     else flash("success", "Feature section content saved.");
   };
   const filteredAppointments = useMemo(() => {
@@ -975,14 +1095,41 @@ export default function AdminDashboard() {
     { id: "appointments", label: "Appointments", icon: CalendarDays },
     { id: "doctors", label: "Doctors", icon: UsersRound },
     { id: "hero", label: "Hero & Stats", icon: Sparkles },
+    { id: "heroSlides", label: "Hero Slides", icon: Layers },
     { id: "features", label: "Feature Cards", icon: FileText },
     { id: "specialties", label: "Specialties", icon: Stethoscope },
     { id: "locations", label: "Locations", icon: MapPin },
     { id: "settings", label: "Settings", icon: Settings },
   ];
+  const navigateToTab = (nextTab: Tab) => {
+    if (
+      unsavedChangesRef.current &&
+      nextTab !== tabRef.current &&
+      !window.confirm("You have unsaved changes. Leave without saving?")
+    )
+      return;
+    unsavedChangesRef.current = false;
+    tabRef.current = nextTab;
+    setUnsavedChanges(false);
+    setTab(nextTab);
+  };
   const logout = async () => {
-    await createSupabaseBrowserClient().auth.signOut();
-    window.location.href = "/admin/login";
+    if (
+      unsavedChangesRef.current &&
+      !window.confirm("You have unsaved changes. Log out without saving?")
+    )
+      return;
+    unsavedChangesRef.current = false;
+    setUnsavedChanges(false);
+    const { error } = await createSupabaseBrowserClient().auth.signOut();
+    if (error) {
+      notify.error("Could not log out.", { description: error.message });
+      return;
+    }
+    notify.success("Logged out");
+    window.setTimeout(() => {
+      window.location.href = "/admin/login";
+    }, 500);
   };
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
@@ -999,7 +1146,7 @@ export default function AdminDashboard() {
               key={item.id}
               item={item}
               active={tab === item.id}
-              onClick={() => setTab(item.id)}
+              onClick={() => navigateToTab(item.id)}
               badge={item.id === "appointments" ? newCount : 0}
             />
           ))}
@@ -1032,15 +1179,13 @@ export default function AdminDashboard() {
             Log out
           </button>
         </header>
-        <main className="mx-auto max-w-7xl p-5 pb-28 lg:p-10 lg:pb-10">
-          {notice && (
-            <div
-              role="status"
-              className={`mb-6 rounded-xl border px-4 py-3 text-sm ${notice.type === "success" ? "border-green-200 bg-green-50 text-green-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}
-            >
-              {notice.text}
-            </div>
-          )}
+        <main
+          className="mx-auto max-w-7xl p-5 pb-28 lg:p-10 lg:pb-10"
+          onChangeCapture={() => {
+            unsavedChangesRef.current = true;
+            setUnsavedChanges(true);
+          }}
+        >
           {loading ? (
             <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
               Loading admin data...
@@ -1067,7 +1212,6 @@ export default function AdminDashboard() {
                   calendarDate={calendarDate}
                   setCalendarDate={setCalendarDate}
                   clinic={clinic}
-                  emailDelivery={emailDelivery}
                 />
               )}
               {tab === "doctors" && (
@@ -1096,6 +1240,7 @@ export default function AdminDashboard() {
                   setUploadWarning={setUploadWarning}
                 />
               )}
+              {tab === "heroSlides" && <HeroSlidesAdmin upload={uploadImage} />}
               {tab === "features" && (
                 <FeatureCardsAdmin
                   upload={uploadImage}
@@ -1153,13 +1298,13 @@ export default function AdminDashboard() {
           )}
         </main>
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-slate-200 bg-white/95 px-1 py-2 backdrop-blur lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-7 border-t border-slate-200 bg-white/95 px-1 py-2 backdrop-blur lg:hidden">
         {tabs.map((item) => (
           <TabButton
             key={item.id}
             item={item}
             active={tab === item.id}
-            onClick={() => setTab(item.id)}
+            onClick={() => navigateToTab(item.id)}
             badge={item.id === "appointments" ? newCount : 0}
             mobile
           />
@@ -1328,7 +1473,6 @@ function Appointments({
   calendarDate,
   setCalendarDate,
   clinic,
-  emailDelivery,
 }: {
   appointments: Appointment[];
   all: Appointment[];
@@ -1352,7 +1496,6 @@ function Appointments({
   calendarDate: string;
   setCalendarDate: (value: string) => void;
   clinic: ClinicSettings;
-  emailDelivery: Record<string, "sent" | "failed" | "no_email">;
 }) {
   const [doctorFilter, setDoctorFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("");
@@ -1834,7 +1977,10 @@ function Appointments({
                     </a>
                     <a
                       href={`https://wa.me/${(clinic.whatsapp_number || item.phone).replace(/\D/g, "")}?text=${whatsappText}`}
-                      onClick={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        notify.info("WhatsApp opened");
+                      }}
                       target="_blank"
                       rel="noreferrer"
                       aria-label={`WhatsApp ${item.full_name}`}
@@ -1964,10 +2110,6 @@ function Appointments({
           appointments={all}
           closedDates={closedDates}
           clinic={clinic}
-          emailStatus={
-            emailDelivery[selected.id] ||
-            (!selected.email ? "no_email" : "idle")
-          }
           close={() => setSelected(null)}
           update={update}
           save={save}
@@ -1983,7 +2125,6 @@ function AppointmentPanel({
   appointments,
   closedDates,
   clinic,
-  emailStatus,
   close,
   update,
   save,
@@ -1993,7 +2134,6 @@ function AppointmentPanel({
   appointments: Appointment[];
   closedDates: { closed_date: string; reason: string | null }[];
   clinic: ClinicSettings;
-  emailStatus: "sent" | "failed" | "no_email" | "idle";
   close: () => void;
   update: (appointment: Appointment, status: string) => void;
   save: (
@@ -2049,20 +2189,6 @@ function AppointmentPanel({
       : !time || !slots.includes(time)
         ? "Choose an available time first"
         : "";
-  const emailLabel =
-    emailStatus === "sent"
-    ? "Email sent ✓"
-    : emailStatus === "failed"
-      ? "Email could not be sent"
-      : appointment.email
-        ? null
-        : "No email provided";
-  const emailStyle =
-    emailStatus === "sent"
-    ? "text-[#0F9D8A]"
-    : emailStatus === "failed"
-      ? "text-rose-700"
-      : "text-slate-500";
   const statusClass =
     appointment.status === "new"
     ? "bg-amber-100 text-amber-800"
@@ -2165,6 +2291,7 @@ function AppointmentPanel({
             href={`https://wa.me/${whatsapp}?text=${message}`}
             target="_blank"
             rel="noreferrer"
+            onClick={() => notify.info("WhatsApp opened")}
             className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[#0F9D8A]/20 bg-[#0F9D8A]/5 px-6 text-sm font-bold text-[#0F9D8A] transition hover:bg-[#0F9D8A]/10"
           >
             <MessageCircle className="h-4 w-4" />
@@ -2223,18 +2350,12 @@ function AppointmentPanel({
               href={`https://wa.me/${whatsapp}?text=${message}`}
               target="_blank"
               rel="noreferrer"
+              onClick={() => notify.info("WhatsApp opened")}
               className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0F9D8A] px-5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-px hover:shadow-md"
             >
               <MessageCircle className="h-5 w-5" />
               Send WhatsApp to patient
             </a>
-            {emailLabel && (
-              <p
-                className={`mt-3 text-center text-xs font-semibold ${emailStyle}`}
-              >
-                {emailLabel}
-              </p>
-            )}
           </div>
         ) : (
           <div className="mt-6 space-y-5">
@@ -2671,7 +2792,6 @@ function Doctors({
   setUploadWarning: (value: string) => void;
 }) {
   const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState("");
   return (
     <Card>
       <SectionTitle
@@ -2680,7 +2800,6 @@ function Doctors({
         action={
           <button
             onClick={() => {
-              setUploadError("");
               setEditing(emptyDoctor());
             }}
             className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white"
@@ -2800,20 +2919,24 @@ function Doctors({
                   const file = event.target.files?.[0];
                   event.target.value = "";
                   if (!file) return;
-                  setUploadError("");
                   setUploadWarning("");
                   setUploading(true);
+                  const toastId = notify.loading("Uploading photo...");
                   try {
                     setUploadWarning(await getImageSizeWarning(file, 600, 600));
                     const url = await upload(file);
                     setEditing((current) =>
                       current ? { ...current, photo_url: url } : current,
                     );
+                    notify.dismiss(toastId);
+                    notify.success("Doctor photo uploaded.");
                   } catch (error) {
                     console.error("[Admin] Doctor photo upload failed:", error);
-                    setUploadError(
-                      `Photo upload failed: ${error instanceof Error ? error.message : String(error)}`,
-                    );
+                    notify.dismiss(toastId);
+                    notify.error("Photo upload failed.", {
+                      description:
+                        error instanceof Error ? error.message : String(error),
+                    });
                   } finally {
                     setUploading(false);
                   }
@@ -2827,16 +2950,6 @@ function Doctors({
             <p role="status" className="mt-1 text-xs text-amber-700">
               {uploadWarning}
             </p>
-            )}
-            {uploading && (
-              <p role="status" className="mt-2 text-xs text-slate-500">
-                Uploading photo...
-              </p>
-            )}
-            {uploadError && (
-              <p role="alert" className="mt-2 text-xs text-rose-700">
-                {uploadError}
-              </p>
             )}
             {editing.photo_url && (
               <div className="relative mt-3 h-32 w-32 overflow-hidden rounded-full bg-slate-100">
@@ -3138,7 +3251,6 @@ function Doctors({
               </button>
               <button
                 onClick={() => {
-                  setUploadError("");
                   setEditing(doctor);
                 }}
                 className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-teal-700"
@@ -3200,7 +3312,6 @@ function HeroSettings({
   uploadWarning: string;
   setUploadWarning: (value: string) => void;
 }) {
-  const [uploadError, setUploadError] = useState("");
   return (
     <Card>
       <SectionTitle
@@ -3233,20 +3344,18 @@ function HeroSettings({
                 const file = event.target.files?.[0];
                 event.target.value = "";
                 if (!file) return;
-                setUploadError("");
                 setUploadWarning("");
                 try {
                   setUploadWarning(await getImageSizeWarning(file, 2560, 1440));
                   const url = await upload(file, "hero");
                   if (url)
                     setSettings({ ...settings, hero_image_url: url });
-                  else
-                    setUploadError("Hero image upload failed. Check the upload notice above.");
                 } catch (error) {
                   console.error("[Admin] Hero image upload failed:", error);
-                  setUploadError(
-                    error instanceof Error ? error.message : String(error),
-                  );
+                  notify.error("Hero image upload failed.", {
+                    description:
+                      error instanceof Error ? error.message : String(error),
+                  });
                 }
               }}
             />
@@ -3257,11 +3366,6 @@ function HeroSettings({
           {uploadWarning && (
             <p role="status" className="mt-1 text-xs text-amber-700">
               {uploadWarning}
-            </p>
-          )}
-          {uploadError && (
-            <p role="alert" className="mt-1 text-xs text-rose-700">
-              {uploadError}
             </p>
           )}
           {settings.hero_image_url && (
@@ -3288,7 +3392,6 @@ function HeroSettings({
                 const file = event.target.files?.[0];
                 event.target.value = "";
                 if (!file) return;
-                setUploadError("");
                 setUploadWarning("");
                 try {
                   setUploadWarning(await getImageSizeWarning(file, 1200, 1200));
@@ -3298,13 +3401,12 @@ function HeroSettings({
                       ...settings,
                       hero_mobile_image_url: url,
                     });
-                  else
-                    setUploadError("Mobile photo upload failed. Check the upload notice above.");
                 } catch (error) {
                   console.error("[Admin] Mobile hero image upload failed:", error);
-                  setUploadError(
-                    error instanceof Error ? error.message : String(error),
-                  );
+                  notify.error("Mobile photo upload failed.", {
+                    description:
+                      error instanceof Error ? error.message : String(error),
+                  });
                 }
               }}
             />
@@ -3395,7 +3497,6 @@ function Specialties({
   uploadWarning: string;
   setUploadWarning: (value: string) => void;
 }) {
-  const [uploadError, setUploadError] = useState("");
   return (
     <Card>
       <SectionTitle
@@ -3461,7 +3562,6 @@ function Specialties({
                   const file = event.target.files?.[0];
                   event.target.value = "";
                   if (!file) return;
-                  setUploadError("");
                   setUploadWarning("");
                   try {
                     setUploadWarning(
@@ -3472,9 +3572,10 @@ function Specialties({
                       setEditing({ ...editing, image_url: url });
                   } catch (error) {
                     console.error("[Admin] Specialty image upload failed:", error);
-                    setUploadError(
-                      error instanceof Error ? error.message : String(error),
-                    );
+                    notify.error("Specialty photo upload failed.", {
+                      description:
+                        error instanceof Error ? error.message : String(error),
+                    });
                   }
                 }}
               />
@@ -3487,11 +3588,7 @@ function Specialties({
                 {uploadWarning}
               </p>
             )}
-            {uploadError && (
-              <p role="alert" className="mt-1 text-xs text-rose-700">
-                {uploadError}
-              </p>
-            )}
+
             {editing.image_url && (
               <div className="relative mt-3 h-32 w-56 overflow-hidden rounded-xl bg-slate-100">
                 <Image
@@ -3686,7 +3783,6 @@ function SettingsSection({
   add: (event: FormEvent<HTMLFormElement>) => void;
   remove: (date: string) => void;
 }) {
-  const [aboutUploadError, setAboutUploadError] = useState("");
   return (
     <div className="space-y-5">
       <Card>
@@ -3832,7 +3928,6 @@ function SettingsSection({
                   const file = event.target.files?.[0];
                   event.target.value = "";
                   if (file) {
-                    setAboutUploadError("");
                     setUploadWarning("");
                     try {
                       setUploadWarning(
@@ -3842,9 +3937,10 @@ function SettingsSection({
                       if (url) setAbout({ ...about, photo_url: url });
                     } catch (error) {
                       console.error("[Admin] About photo upload failed:", error);
-                      setAboutUploadError(
-                        error instanceof Error ? error.message : String(error),
-                      );
+                      notify.error("About photo upload failed.", {
+                        description:
+                          error instanceof Error ? error.message : String(error),
+                      });
                     }
                   }
                 }}
@@ -3856,11 +3952,6 @@ function SettingsSection({
             {uploadWarning && (
               <p role="status" className="mt-1 text-xs text-amber-700">
                 {uploadWarning}
-              </p>
-            )}
-            {aboutUploadError && (
-              <p role="alert" className="mt-1 text-xs text-rose-700">
-                {aboutUploadError}
               </p>
             )}
             {about.photo_url && (

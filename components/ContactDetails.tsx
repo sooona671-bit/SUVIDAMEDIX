@@ -16,6 +16,7 @@ import {
 import { useState } from "react";
 import { ClinicSettings, Location } from "@/lib/content";
 import { PrimaryButton } from "@/components/ui/Buttons";
+import { notify } from "@/lib/notify";
 
 const fallback: ClinicSettings = {
   clinic_name: "Suvida Medix",
@@ -64,9 +65,23 @@ function iconClass(kind: "phone" | "whatsapp" | "email" | "emergency" | "neutral
 function ContactItem({ label, text, href, icon, kind = "neutral", copyable = false }: { label: string; text?: string | null; href?: string; icon: React.ReactNode; kind?: "phone" | "whatsapp" | "email" | "emergency" | "neutral"; copyable?: boolean }) {
   const [copied, setCopied] = useState(false);
   if (!text) return null;
-  const copy = async () => { await navigator.clipboard?.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1500); };
+  const copy = async () => {
+    try {
+      if (!navigator.clipboard)
+        throw new Error("Clipboard access is unavailable in this browser.");
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+      notify.success("Copied", { description: `${label} copied to clipboard.` });
+    } catch (error) {
+      console.error("[Contact details] Clipboard copy failed:", error);
+      notify.error("Could not copy to clipboard.", {
+        description: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
   const content = <><span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition duration-200 group-hover:scale-105 group-hover:shadow-md ${iconClass(kind)}`}>{icon}</span><span className="min-w-0"><span className="block text-[10px] font-semibold uppercase tracking-widest text-slate-400">{label}</span><span className="mt-1 block break-words font-bold text-[var(--theme-text)] group-hover:underline">{text}</span></span></>;
-  return <div className="group flex items-center gap-3">{href ? <a href={href} className="flex min-w-0 items-center gap-3">{content}</a> : content}{copyable && <button type="button" aria-label={`Copy ${label}`} onClick={copy} className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-[var(--theme-text)]">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</button>}{copied && <span className="text-xs font-semibold text-slate-500">Copied!</span>}</div>;
+  return <div className="group flex items-center gap-3">{href ? <a href={href} className="flex min-w-0 items-center gap-3">{content}</a> : content}{copyable && <button type="button" aria-label={`Copy ${label}`} onClick={copy} className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-[var(--theme-text)]">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</button>}</div>;
 }
 
 export function TopInfoBar({ clinic }: { clinic?: ClinicSettings | null }) {
@@ -95,6 +110,7 @@ export function TopInfoBar({ clinic }: { clinic?: ClinicSettings | null }) {
             href={`https://wa.me/${digits(whatsapp)}`}
             target="_blank"
             rel="noreferrer"
+            onClick={() => notify.info("WhatsApp opened")}
             className="inline-flex items-center gap-1.5 hover:text-[var(--theme-text)]"
           >
             <WhatsAppMark />
