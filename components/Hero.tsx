@@ -51,7 +51,16 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
           priority
           quality={90}
           sizes="100vw"
-          className="hero-photo-image object-cover object-[70%_35%]"
+          className="hero-photo-image hero-image-desktop object-cover object-[70%_35%]"
+        />
+        <Image
+          src="/images/hero-mobile.jpg"
+          alt=""
+          fill
+          priority
+          quality={90}
+          sizes="100vw"
+          className="hero-photo-image hero-image-mobile object-cover object-[center_35%]"
         />
         <div
           className="hero-photo-overlay pointer-events-none absolute inset-0"

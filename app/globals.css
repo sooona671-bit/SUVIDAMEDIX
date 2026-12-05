@@ -639,8 +639,17 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   .hero-section {
     min-height: max(640px, calc(100vh - 32px));
   }
+  .hero-image-mobile {
+    display: none;
+  }
 }
 @media (max-width: 1023px) {
+  .hero-image-desktop {
+    display: none;
+  }
+  .hero-image-mobile {
+    display: block;
+  }
   .site-header-over-hero {
     margin-bottom: 0;
   }
@@ -654,25 +663,21 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     inset: auto;
     width: calc(100% - 32px);
     max-height: 70vh;
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 1 / 1;
     margin: 16px auto 0;
     border-radius: 28px;
   }
   .hero-photo-image {
-    object-position: 72% 30% !important;
+    object-position: center 35% !important;
   }
   .hero-photo-overlay {
-    background: linear-gradient(
-      to bottom,
-      transparent 68%,
-      rgba(30, 58, 95, 0.18) 100%
-    ) !important;
+    display: none;
   }
   .hero-content {
     width: calc(100% - 32px);
     max-width: none;
     margin: -24px auto 0;
-    padding: 24px;
+    padding: 24px 24px 96px;
     border-radius: 28px;
     background: linear-gradient(145deg, #2e4a6b 0%, #1e3a5f 100%);
   }
@@ -750,14 +755,16 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 @media (min-width: 640px) and (max-width: 1023px) {
-  .hero-photo-block {
-    aspect-ratio: 16 / 10;
-  }
   .hero-buttons {
     flex-direction: row;
   }
   .hero-buttons > a {
     flex: 1 1 0;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .hero-photo-block {
+    aspect-ratio: 5 / 4;
   }
 }
 .booking-enter {

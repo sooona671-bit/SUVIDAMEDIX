@@ -29,7 +29,6 @@ const whyIcons = [
 
 export function About({
   content,
-  settings,
 }: {
   content: AboutContent;
   settings: SiteSettings;
@@ -133,25 +132,6 @@ export function About({
       </div>
     </div>
   );
-  const stats = [
-    [
-      settings.stat_1_value || "20K+",
-      settings.stat_1_label || "Patients Served Successfully",
-    ],
-    [
-      settings.stat_2_value || "30+",
-      settings.stat_2_label || "Board-Certified Specialists",
-    ],
-    [
-      settings.stat_3_value || "18",
-      settings.stat_3_label || "Medical Departments",
-    ],
-    [
-      settings.stat_4_value || "4.9/5",
-      settings.stat_4_label || "Average Patient Satisfaction",
-    ],
-  ];
-
   return (
     <section
       id="about"
@@ -180,14 +160,6 @@ export function About({
               ) : (
                 <div className="absolute inset-0 bg-slate-100" />
               )}
-              <div className="about-photo-stat absolute bottom-4 left-4 z-10 max-w-[calc(100%-2rem)] rounded-2xl border border-white/40 bg-white/20 px-4 py-3 text-white shadow-lg backdrop-blur-xl sm:bottom-5 sm:left-5">
-                <p className="text-2xl font-extrabold tracking-tight drop-shadow-sm">
-                  {stats[0][0]}
-                </p>
-                <p className="mt-0.5 text-xs font-medium leading-snug text-white drop-shadow-sm">
-                  {stats[0][1]}
-                </p>
-              </div>
             </div>
           </div>
           <div className="order-2 lg:order-1">
@@ -195,24 +167,7 @@ export function About({
           </div>
         </div>
 
-        <div className="mt-10 grid grid-cols-2 gap-3 min-[768px]:grid-cols-4 sm:gap-4 lg:mt-14">
-          {stats.map(([value, label], index) => (
-            <article
-              key={label}
-              className="about-card-reveal about-clean-card rounded-[20px] border border-[#EEF2F6] bg-white p-4 sm:p-5 lg:p-6"
-              style={{ animationDelay: `${index * 80}ms` }}
-            >
-              <p className="break-words text-2xl font-extrabold tracking-tight text-[var(--theme-text)] sm:text-3xl">
-                {value}
-              </p>
-              <p className="mt-2 text-xs leading-relaxed text-slate-500 sm:text-sm">
-                {label}
-              </p>
-            </article>
-          ))}
-        </div>
-
-        <div className="mt-8 lg:mt-10">
+        <div className="mt-10 lg:mt-14">
           {renderStatements()}
         </div>
 
