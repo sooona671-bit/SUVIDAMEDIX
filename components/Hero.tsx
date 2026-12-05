@@ -41,29 +41,31 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
       id="home"
       className="hero-section relative flex w-full items-center overflow-hidden"
     >
-      <Image
-        src={optimizedLocalImage(
-          settings?.hero_image_url || "/images/hero-main.webp",
-        )}
-        alt=""
-        fill
-        priority
-        quality={90}
-        sizes="100vw"
-        className="object-cover object-[70%_35%]"
-      />
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(to right, rgba(30,58,95,0.80) 0%, rgba(30,58,95,0.45) 30%, rgba(30,58,95,0) 55%)",
-        }}
-        aria-hidden="true"
-      />
+      <div className="hero-photo-block absolute inset-0 overflow-hidden">
+        <Image
+          src={optimizedLocalImage(
+            settings?.hero_image_url || "/images/hero-main.webp",
+          )}
+          alt=""
+          fill
+          priority
+          quality={90}
+          sizes="100vw"
+          className="hero-photo-image object-cover object-[70%_35%]"
+        />
+        <div
+          className="hero-photo-overlay pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(to right, rgba(30,58,95,0.80) 0%, rgba(30,58,95,0.45) 30%, rgba(30,58,95,0) 55%)",
+          }}
+          aria-hidden="true"
+        />
+      </div>
       <div className="hero-content relative z-10 mx-auto w-full max-w-[1600px] px-[clamp(16px,4vw,64px)] pb-8 pt-[84px] lg:pb-8 lg:pt-24">
-        <div className="grid min-h-[640px] grid-cols-1 items-center gap-8 lg:grid-cols-12">
-          <div className="flex min-w-0 h-full flex-col justify-between pt-6 lg:col-span-6 lg:pt-8">
-            <div>
+        <div className="hero-grid grid min-h-[640px] grid-cols-1 items-center gap-8 lg:grid-cols-12">
+          <div className="hero-copy-panel flex min-w-0 h-full flex-col justify-between pt-6 lg:col-span-6 lg:pt-8">
+            <div className="hero-copy">
               <div className="hero-mark-drop mb-5 block">
                 <Image
                   src="/images/logo-mark-trimmed.png"
@@ -111,26 +113,6 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
                   </span>
                 ))}
               </h1>
-              <div
-                className="hero-entrance hero-buttons mb-14 flex w-full flex-col gap-3.5 min-[540px]:w-auto min-[540px]:flex-row"
-                style={{ animationDelay: "1200ms" }}
-              >
-                <PrimaryButton
-                  href="/#booking"
-                  className="w-full shrink-0 whitespace-nowrap px-4 min-[540px]:w-auto"
-                >
-                  <CalendarDays className="h-3.5 w-3.5" />
-                  BOOK AN APPOINTMENT
-                </PrimaryButton>
-                <SecondaryButton
-                  href="/#doctors"
-                  glass="photo"
-                  className="w-full shrink-0 whitespace-nowrap px-4 min-[540px]:w-auto"
-                >
-                  <Search className="h-3.5 w-3.5" />
-                  FIND A DOCTOR
-                </SecondaryButton>
-              </div>
             </div>
             <p
               className="hero-entrance hero-paragraph min-w-0 max-w-sm text-[13px] font-medium leading-relaxed text-white drop-shadow-md"
@@ -139,8 +121,28 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
               {settings?.hero_subtext ||
                 "At Suvida Medix, every patient is treated like one of our own. Experienced doctors, honest advice and modern care, all under one roof and always close to home."}
             </p>
+            <div
+              className="hero-entrance hero-buttons mb-14 flex w-full flex-col gap-3.5 min-[540px]:w-auto min-[540px]:flex-row"
+              style={{ animationDelay: "1200ms" }}
+            >
+              <PrimaryButton
+                href="/#booking"
+                className="w-full shrink-0 whitespace-nowrap px-4 min-[540px]:w-auto"
+              >
+                <CalendarDays className="h-3.5 w-3.5" />
+                BOOK AN APPOINTMENT
+              </PrimaryButton>
+              <SecondaryButton
+                href="/#doctors"
+                glass="photo"
+                className="w-full shrink-0 whitespace-nowrap px-4 min-[540px]:w-auto"
+              >
+                <Search className="h-3.5 w-3.5" />
+                FIND A DOCTOR
+              </SecondaryButton>
+            </div>
           </div>
-          <div className="flex min-w-0 h-full flex-col items-end justify-end gap-4 pb-12 pt-6 text-right lg:col-span-6 lg:pt-8">
+          <div className="hero-stats-panel flex min-w-0 h-full flex-col items-end justify-end gap-4 pb-12 pt-6 text-right lg:col-span-6 lg:pt-8">
             <div
               className="hero-stats w-full max-w-[520px] rounded-[24px] border p-3 text-white backdrop-blur-md sm:p-4"
               style={{
@@ -148,7 +150,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
                 borderColor: "rgba(255,255,255,0.35)",
               }}
             >
-              <div className="grid grid-cols-2 items-center gap-3 text-center sm:grid-cols-4 sm:gap-4">
+              <div className="hero-stats-grid grid grid-cols-2 items-center gap-3 text-center sm:grid-cols-4 sm:gap-4">
                 {stats.map(([value, label]) => (
                   <Stat key={label} value={value} label={label} />
                 ))}
