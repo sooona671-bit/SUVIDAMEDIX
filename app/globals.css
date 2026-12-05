@@ -71,22 +71,22 @@ body {
   transform: scale(1);
 }
 .about-text-enter {
-  opacity: 0;
-  transform: translateY(14px);
+  opacity: 1;
+  transform: none;
 }
 .about-reveal-visible .about-text-enter {
   animation: about-fade-up 650ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 .about-card-enter {
-  opacity: 0;
-  transform: translateY(18px);
+  opacity: 1;
+  transform: none;
 }
 .about-reveal-visible .about-card-enter {
   animation: about-fade-up 650ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 .about-card-reveal {
-  opacity: 0;
-  transform: translateY(24px);
+  opacity: 1;
+  transform: none;
 }
 .about-reveal-visible .about-card-reveal {
   animation: about-card-reveal 600ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
@@ -101,6 +101,19 @@ body {
     background-color 300ms ease-out,
     box-shadow 300ms ease-out;
   will-change: transform;
+}
+.about-clean-card {
+  transition:
+    transform 250ms ease-out,
+    border-color 250ms ease-out,
+    box-shadow 250ms ease-out;
+}
+@media (hover: hover) {
+  .about-clean-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(15, 157, 138, 0.22);
+    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
+  }
 }
 .about-stats-glass {
   overflow: hidden;
@@ -274,11 +287,9 @@ body {
 }
 @keyframes about-icon-pop {
   from {
-    opacity: 0;
     transform: scale(0.72);
   }
   to {
-    opacity: 1;
     transform: scale(1);
   }
 }
@@ -342,6 +353,10 @@ body {
   animation: about-statement-pulse 650ms ease-out 900ms;
 }
 @keyframes about-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
   to {
     opacity: 1;
     transform: translateY(0);
@@ -492,6 +507,15 @@ input[type="date"]::-webkit-calendar-picker-indicator {
       background-color 150ms ease,
       color 150ms ease;
     will-change: auto;
+  }
+  .about-clean-card {
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease;
+  }
+  .about-clean-card:hover {
+    transform: none;
+    box-shadow: none;
   }
   .about-interactive-card:hover,
   .about-interactive-card:active {
