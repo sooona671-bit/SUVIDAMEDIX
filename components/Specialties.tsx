@@ -7,6 +7,7 @@ import { Specialty } from "@/lib/content";
 import { getSpecialtyIcon } from "@/lib/specialty-icons";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
 import { optimizedLocalImage } from "@/lib/image-assets";
+import { specialtySlug } from "@/lib/specialties";
 
 const defaultImages: Record<string, string> = {
   "internal medicine": "/images/specialties/internal-medicine.webp",
@@ -48,19 +49,13 @@ function SpecialtyImage({ specialty }: { specialty: Specialty }) {
 }
 
 export function Specialties({ specialties }: { specialties: Specialty[] }) {
-  const chooseSpecialty = (name: string) => {
-    window.dispatchEvent(
-      new CustomEvent("booking:prefill-specialty", { detail: name }),
-    );
-  };
-
   return (
     <section
       id="specialties"
       className="relative overflow-hidden bg-slate-50 py-20 md:py-24"
     >
       <div className="pointer-events-none absolute -right-32 -top-40 h-[500px] w-[650px] rounded-full bg-white/80 blur-3xl" />
-      <div className="relative mx-auto max-w-[1440px] px-6 lg:px-14">
+      <div className="relative mx-auto max-w-[1600px] px-[clamp(16px,4vw,64px)]">
         <div className="mb-12 flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
           <div>
             <div className="mb-4 flex items-center gap-4 text-sm font-semibold uppercase tracking-wide text-[var(--theme-muted)]">
@@ -94,11 +89,10 @@ export function Specialties({ specialties }: { specialties: Specialty[] }) {
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {specialties.map((specialty) => (
-            <button
-              type="button"
+            <a
+              href={`/specialties/${specialtySlug(specialty)}`}
               key={specialty.id}
-              onClick={() => chooseSpecialty(specialty.name)}
-              className="group overflow-hidden rounded-[20px] bg-white text-left shadow-[0_8px_28px_rgba(15,23,42,0.08)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(15,23,42,0.14)]"
+              className="group overflow-hidden rounded-[20px] bg-white text-left shadow-[0_8px_28px_rgba(15,23,42,0.08)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(15,23,42,0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F9D8A] focus-visible:ring-offset-2"
             >
               <div className="relative aspect-[2.35] overflow-hidden">
                 <SpecialtyImage specialty={specialty} />
@@ -112,11 +106,11 @@ export function Specialties({ specialties }: { specialties: Specialty[] }) {
                     {specialty.subtitle || "Specialist care"}
                   </p>
                 </div>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[var(--theme-text)] transition group-hover:bg-[var(--theme-primary)] group-hover:text-white">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[var(--theme-text)] transition group-hover:bg-slate-950 group-hover:text-white">
                   <ArrowRight className="h-4 w-4" />
                 </span>
               </div>
-            </button>
+            </a>
           ))}
         </div>
       </div>

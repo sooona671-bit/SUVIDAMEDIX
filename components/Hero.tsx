@@ -39,7 +39,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
   return (
     <section
       id="home"
-      className="relative flex min-h-[90vh] w-full items-center overflow-hidden pt-20"
+      className="hero-section relative flex min-h-[90vh] w-full items-center overflow-hidden pt-20"
     >
       <Image
         src={optimizedLocalImage(
@@ -60,7 +60,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
         }}
         aria-hidden="true"
       />
-      <div className="relative z-10 mx-auto w-full max-w-[1440px] px-6 py-12 lg:px-14 lg:py-16">
+      <div className="hero-content relative z-10 mx-auto w-full max-w-[1600px] px-[clamp(16px,4vw,64px)] py-12 lg:py-16">
         <div className="grid min-h-[640px] grid-cols-1 items-center gap-8 lg:grid-cols-12">
           <div className="flex min-w-0 h-full flex-col justify-between pt-6 lg:col-span-6 lg:pt-8">
             <div>
@@ -71,8 +71,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
                   width={120}
                   height={120}
                   unoptimized
-                  style={{ width: "clamp(72px, 8.34vw, 120px)", height: "clamp(72px, 8.34vw, 120px)" }}
-                  className="hero-mark-float object-contain drop-shadow-[0_4px_24px_rgba(255,255,255,0.35)]"
+                  className="hero-logo-mark hero-mark-float object-contain drop-shadow-[0_4px_24px_rgba(255,255,255,0.35)]"
                   priority
                 />
               </div>
@@ -83,9 +82,8 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
                 YOUR FAMILY&apos;S HEALTH PARTNER
               </span>
               <h1
-                className="hero-entrance mb-8 min-w-0 font-extrabold leading-[1.04] tracking-tight text-white drop-shadow-sm"
+                className="hero-entrance hero-headline mb-8 min-w-0 font-extrabold leading-[1.04] tracking-tight text-white drop-shadow-sm"
                 style={{
-                  fontSize: "clamp(2rem, 5vw, 3.75rem)",
                   animationDelay: "1100ms",
                 }}
               >
@@ -114,7 +112,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
                 ))}
               </h1>
               <div
-                className="hero-entrance mb-14 flex w-full flex-col gap-3.5 min-[540px]:w-auto min-[540px]:flex-row"
+                className="hero-entrance hero-buttons mb-14 flex w-full flex-col gap-3.5 min-[540px]:w-auto min-[540px]:flex-row"
                 style={{ animationDelay: "1200ms" }}
               >
                 <PrimaryButton
@@ -135,7 +133,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
               </div>
             </div>
             <p
-              className="hero-entrance min-w-0 max-w-sm text-[13px] font-medium leading-relaxed text-white drop-shadow-md"
+              className="hero-entrance hero-paragraph min-w-0 max-w-sm text-[13px] font-medium leading-relaxed text-white drop-shadow-md"
               style={{ animationDelay: "1300ms" }}
             >
               {settings?.hero_subtext ||
@@ -144,7 +142,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
           </div>
           <div className="flex min-w-0 h-full flex-col items-end justify-end gap-4 pb-12 pt-6 text-right lg:col-span-6 lg:pt-8">
             <div
-              className="w-full max-w-[520px] rounded-[24px] border p-3 text-white backdrop-blur-md sm:p-4"
+              className="hero-stats w-full max-w-[520px] rounded-[24px] border p-3 text-white backdrop-blur-md sm:p-4"
               style={{
                 background: "rgba(255,255,255,0.18)",
                 borderColor: "rgba(255,255,255,0.35)",

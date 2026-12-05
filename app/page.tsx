@@ -17,7 +17,7 @@ export default async function Home() {
   const { settings, features, doctors, specialties, locations, clinic, about } =
     await getSiteContent();
   return (
-    <>
+    <div className="public-site-shell">
       <TopInfoBar clinic={clinic} />
       <Navbar />
       <PublicDataRefresh />
@@ -32,6 +32,6 @@ export default async function Home() {
       </main>
       <Footer clinic={clinic} />
       <WhatsAppButton clinic={clinic} />
-    </>
+    </div>
   );
 }

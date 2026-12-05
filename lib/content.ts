@@ -54,7 +54,10 @@ export type Doctor = {
 export type Specialty = {
   id: string;
   name: string;
+  slug?: string | null;
   subtitle: string | null;
+  description?: string | null;
+  treats?: string[] | null;
   icon: string | null;
   display_order: number;
   image_url?: string | null;
@@ -221,7 +224,7 @@ export async function getSiteContent() {
       .order("display_order", { ascending: true }),
     client
       .from("specialties")
-      .select("id,name,subtitle,icon,display_order,image_url")
+      .select("id,name,slug,subtitle,description,treats,icon,display_order,image_url")
       .order("display_order", { ascending: true }),
     client.from("locations").select("*"),
     client.from("clinic_settings").select("*").eq("id", 1).maybeSingle(),

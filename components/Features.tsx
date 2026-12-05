@@ -165,7 +165,7 @@ export function Features({
 
   return (
     <section id="services" className="bg-white py-24">
-      <div className="mx-auto max-w-[1440px] px-6 lg:px-14">
+      <div className="mx-auto max-w-[1600px] px-[clamp(16px,4vw,64px)]">
         <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-xl">
             <h2 className="text-3xl font-bold leading-tight tracking-tight text-slate-950 md:text-4xl lg:text-[42px]">

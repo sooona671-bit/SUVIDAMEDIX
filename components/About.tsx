@@ -208,7 +208,7 @@ export function About({
       ref={sectionRef}
       className={`about-reveal ${visible ? "about-reveal-visible" : ""} scroll-mt-20 bg-slate-50/70 py-20 md:py-24`}
     >
-      <div className="mx-auto max-w-[1440px] px-6 lg:px-14">
+      <div className="mx-auto max-w-[1600px] px-[clamp(16px,4vw,64px)]">
         <div className="space-y-6 lg:space-y-0">
           <div className="relative h-[300px] overflow-hidden rounded-[24px] bg-gradient-to-br from-slate-200 via-slate-100 to-slate-300 md:h-[420px] md:rounded-[32px] lg:hidden">
             {!photoFailed && content.photo_url ? (

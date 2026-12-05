@@ -73,7 +73,7 @@ export function TopInfoBar({ clinic }: { clinic?: ClinicSettings | null }) {
   const phone = value(clinic, "phone") as string;
   const email = value(clinic, "email") as string;
   const whatsapp = value(clinic, "whatsapp_number") as string;
-  return <div className="hidden border-b border-slate-200 bg-white text-xs text-slate-600 md:block"><div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-6 py-2 lg:px-14"><div className="flex items-center gap-5"><a href={`tel:${digits(phone)}`} className="inline-flex items-center gap-1.5 hover:text-[var(--theme-text)]"><PhoneCall className="h-3.5 w-3.5" />{phone}</a><a href={`mailto:${email}`} className="inline-flex items-center gap-1.5 hover:text-[var(--theme-text)]"><Mail className="h-3.5 w-3.5" />{email}</a><a href={`https://wa.me/${digits(whatsapp)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-[var(--theme-text)]"><WhatsAppMark />WhatsApp</a>{clinic?.emergency_24x7 && clinic.emergency_phone && <a href={`tel:${digits(clinic.emergency_phone)}`} className="inline-flex items-center gap-1.5 font-bold text-red-600"><Siren className="h-3.5 w-3.5" />24/7 Emergency</a>}</div><SocialLinks clinic={clinic} /></div></div>;
+  return <div className="hidden border-b border-slate-200 bg-white text-xs text-slate-600 md:block"><div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-[clamp(16px,4vw,64px)] py-2"><div className="flex items-center gap-5"><a href={`tel:${digits(phone)}`} className="inline-flex items-center gap-1.5 hover:text-[var(--theme-text)]"><PhoneCall className="h-3.5 w-3.5" />{phone}</a><a href={`mailto:${email}`} className="inline-flex items-center gap-1.5 hover:text-[var(--theme-text)]"><Mail className="h-3.5 w-3.5" />{email}</a><a href={`https://wa.me/${digits(whatsapp)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-[var(--theme-text)]"><WhatsAppMark />WhatsApp</a>{clinic?.emergency_24x7 && clinic.emergency_phone && <a href={`tel:${digits(clinic.emergency_phone)}`} className="inline-flex items-center gap-1.5 font-bold text-red-600"><Siren className="h-3.5 w-3.5" />24/7 Emergency</a>}</div><SocialLinks clinic={clinic} /></div></div>;
 }
 
 function SocialLinks({ clinic }: { clinic?: ClinicSettings | null }) { const links = [{ url: clinic?.facebook_url, label: "Facebook" }, { url: clinic?.instagram_url, label: "Instagram" }, { url: clinic?.youtube_url, label: "YouTube" }]; return <div className="flex items-center gap-3">{links.filter(item => item.url).map(item => <a key={item.label} href={item.url!} target="_blank" rel="noreferrer" aria-label={item.label} className="text-slate-500 hover:text-[var(--theme-text)]"><Globe2 className="h-4 w-4" /></a>)}{clinic?.tiktok_url && <a href={clinic.tiktok_url} target="_blank" rel="noreferrer" aria-label="TikTok" className="text-slate-500 hover:text-[var(--theme-text)]"><Globe2 className="h-4 w-4" /></a>}</div>; }
@@ -105,7 +105,7 @@ export function ContactDetails({
   return (
     <>
       <section id="locations" className="border-t border-slate-200 bg-white py-16">
-        <div className="mx-auto max-w-[1440px] px-6 lg:px-14">
+        <div className="mx-auto max-w-[1600px] px-[clamp(16px,4vw,64px)]">
           <div className="mb-5">
             <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
               Visit us
@@ -141,7 +141,7 @@ export function ContactDetails({
         id="contact"
         className="border-t border-slate-200 bg-white py-20"
       >
-      <div className="mx-auto max-w-[1440px] px-6 lg:px-14">
+      <div className="mx-auto max-w-[1600px] px-[clamp(16px,4vw,64px)]">
         <div className="mb-10 max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
             Contact &amp; Emergency

@@ -83,15 +83,15 @@ export function Navbar() {
     }`;
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/40 bg-white/60 backdrop-blur-xl">
-      <div className="mx-auto flex h-20 max-w-[1440px] items-center px-4 sm:px-6 lg:px-14">
+    <header className="site-header fixed inset-x-0 top-0 z-50 border-b border-white/40 bg-white/60 backdrop-blur-xl">
+      <div className="site-header-inner mx-auto flex h-20 w-full max-w-[1600px] items-center px-[clamp(16px,4vw,64px)]">
         <Brand
           priority
           className="shrink-0"
           imageClassName="h-9 w-9 sm:h-11 sm:w-11"
           wordmarkClassName="max-[479px]:hidden"
         />
-        <nav className="ml-6 hidden shrink-0 items-center gap-1 text-[15px] min-[1280px]:flex min-[1440px]:gap-1.5 min-[1440px]:text-sm">
+        <nav className="site-nav-links ml-6 hidden shrink-0 items-center gap-1 text-[15px] min-[1280px]:flex min-[1440px]:gap-1.5 min-[1440px]:text-sm">
           {links.map(([label, id]) => (
             <a
               key={id}

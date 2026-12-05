@@ -212,6 +212,13 @@ export function Booking({
       window.removeEventListener("booking:prefill-specialty", handler);
   }, []);
   useEffect(() => {
+    const requestedSpecialty = new URLSearchParams(
+      window.location.search,
+    ).get("specialty");
+    if (requestedSpecialty) {
+      setSpecialty(requestedSpecialty);
+      return;
+    }
     const requestedDoctorId = new URLSearchParams(window.location.search).get(
       "doctorId",
     );
