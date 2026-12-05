@@ -4,6 +4,7 @@ export type SiteSettings = {
   hero_headline: string;
   hero_subtext: string;
   hero_image_url: string;
+  hero_mobile_image_url: string;
   features_heading: string;
   features_subtext: string;
   stat_1_value: string;
@@ -140,7 +141,8 @@ function getServerClient() {
 
 const fallbackSettings: SiteSettings = {
   hero_headline: "CARE THAT\nFEELS LIKE\nFAMILY",
-  hero_image_url: "/images/hero-main.webp",
+  hero_image_url: "/images/hero-main.jpg",
+  hero_mobile_image_url: "",
   hero_subtext:
     "At Suvida Medix, every patient is treated like one of our own. Experienced doctors, honest advice and modern care, all under one roof and always close to home.",
   features_heading: "Everything you need for Better health—in one place.",
@@ -265,6 +267,9 @@ export async function getSiteContent() {
     hero_subtext: row?.hero_subtext || fallbackSettings.hero_subtext,
     hero_image_url: String(
       row?.hero_image_url || fallbackSettings.hero_image_url,
+    ),
+    hero_mobile_image_url: String(
+      row?.hero_mobile_image_url || fallbackSettings.hero_mobile_image_url,
     ),
     features_heading:
       row?.features_heading || fallbackSettings.features_heading,

@@ -639,9 +639,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   .hero-section {
     min-height: max(640px, calc(100vh - 32px));
   }
-  .hero-image-mobile {
-    display: none;
-  }
+}
+.hero-image-mobile {
+  display: none;
 }
 @media (max-width: 1023px) {
   .hero-image-desktop {
@@ -669,6 +669,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
   .hero-photo-image {
     object-position: center 35% !important;
+  }
+  .hero-mobile-image-crop {
+    right: 0 !important;
+    left: auto !important;
+    width: 175% !important;
+    height: 100% !important;
+    max-width: none !important;
+    object-position: 85% 40% !important;
   }
   .hero-photo-overlay {
     display: none;

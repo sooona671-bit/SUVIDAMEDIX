@@ -157,6 +157,7 @@ type SiteSettings = {
   hero_headline: string;
   hero_subtext: string;
   hero_image_url: string;
+  hero_mobile_image_url: string;
   features_heading: string;
   features_subtext: string;
   stat_1_value: string;
@@ -247,6 +248,7 @@ const emptySettings: SiteSettings = {
   hero_headline: "",
   hero_subtext: "",
   hero_image_url: "",
+  hero_mobile_image_url: "",
   features_heading: "",
   features_subtext: "",
   stat_1_value: "",
@@ -503,6 +505,7 @@ export default function AdminDashboard() {
         stat_4_label: h.stat_4_label || h.stat4_label || "",
         features_heading: h.features_heading || "",
         features_subtext: h.features_subtext || "",
+        hero_mobile_image_url: h.hero_mobile_image_url || "",
       });
     }
     setLoading(false);
@@ -905,6 +908,7 @@ export default function AdminDashboard() {
       hero_headline: settings.hero_headline,
       hero_subtext: settings.hero_subtext,
       hero_image_url: settings.hero_image_url || null,
+      hero_mobile_image_url: settings.hero_mobile_image_url || null,
       stat1_value: settings.stat_1_value,
       stat1_label: settings.stat_1_label,
       stat2_value: settings.stat_2_value,
@@ -3220,7 +3224,7 @@ function HeroSettings({
         />
         <div className="md:col-span-2">
           <label className="block text-xs font-semibold text-slate-500">
-            Hero background image
+            Desktop photo
             <input
               type="file"
               accept="image/*"
@@ -3248,7 +3252,7 @@ function HeroSettings({
             />
           </label>
           <p className="mt-1 text-[11px] text-slate-500">
-            Recommended photo size: 2560×1440px. Maximum file size: 4MB.
+            Recommended size: 2560×1440px (landscape, people on the right). Maximum file size: 4MB.
           </p>
           {uploadWarning && (
             <p role="status" className="mt-1 text-xs text-amber-700">
@@ -3270,6 +3274,65 @@ function HeroSettings({
                 sizes="(max-width: 640px) 100vw, 384px"
                 className="object-cover"
               />
+            </div>
+          )}
+        </div>
+        <div className="md:col-span-2">
+          <label className="block text-xs font-semibold text-slate-500">
+            Mobile photo (optional)
+            <input
+              type="file"
+              accept="image/*"
+              className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+              onChange={async (event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (!file) return;
+                setUploadError("");
+                setUploadWarning("");
+                try {
+                  setUploadWarning(await getImageSizeWarning(file, 1200, 1200));
+                  const url = await upload(file, "hero");
+                  if (url)
+                    setSettings({
+                      ...settings,
+                      hero_mobile_image_url: url,
+                    });
+                  else
+                    setUploadError("Mobile photo upload failed. Check the upload notice above.");
+                } catch (error) {
+                  console.error("[Admin] Mobile hero image upload failed:", error);
+                  setUploadError(
+                    error instanceof Error ? error.message : String(error),
+                  );
+                }
+              }}
+            />
+          </label>
+          <p className="mt-1 text-[11px] text-slate-500">
+            Recommended size: 1200×1200px (square, people centered). Leave empty to use the desktop photo with a mobile crop.
+          </p>
+          {settings.hero_mobile_image_url && (
+            <div className="mt-3 flex items-start gap-3">
+              <div className="relative h-32 w-32 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                <Image
+                  src={optimizedLocalImage(settings.hero_mobile_image_url)}
+                  alt="Mobile hero photo preview"
+                  fill
+                  quality={90}
+                  sizes="128px"
+                  className="object-cover"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setSettings({ ...settings, hero_mobile_image_url: "" })
+                }
+                className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Remove
+              </button>
             </div>
           )}
         </div>

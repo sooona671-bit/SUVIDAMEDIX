@@ -4,7 +4,6 @@ import Image from "next/image";
 import { ArrowDown, CalendarDays, Search } from "lucide-react";
 import { SiteSettings } from "@/lib/content";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
-import { optimizedLocalImage } from "@/lib/image-assets";
 
 export function Hero({ settings }: { settings: SiteSettings | null }) {
   const stats = [
@@ -35,6 +34,9 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
           .split(/\r?\n|\|/)
           .map((line) => line.trim())
           .filter(Boolean);
+  const heroImage = settings?.hero_image_url || "/images/hero-main.jpg";
+  const mobileHeroImage = settings?.hero_mobile_image_url || heroImage;
+  const useDefaultMobileCrop = !settings?.hero_mobile_image_url;
 
   return (
     <section
@@ -43,9 +45,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
     >
       <div className="hero-photo-block absolute inset-0 overflow-hidden">
         <Image
-          src={optimizedLocalImage(
-            settings?.hero_image_url || "/images/hero-main.webp",
-          )}
+          src={heroImage}
           alt=""
           fill
           priority
@@ -54,13 +54,17 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
           className="hero-photo-image hero-image-desktop object-cover object-[70%_35%]"
         />
         <Image
-          src="/images/hero-mobile.jpg"
+          src={mobileHeroImage}
           alt=""
           fill
           priority
           quality={90}
           sizes="100vw"
-          className="hero-photo-image hero-image-mobile object-cover object-[center_35%]"
+          className={`hero-photo-image hero-image-mobile object-cover ${
+            useDefaultMobileCrop
+              ? "hero-mobile-image-crop"
+              : "object-[center_40%]"
+          }`}
         />
         <div
           className="hero-photo-overlay pointer-events-none absolute inset-0"
