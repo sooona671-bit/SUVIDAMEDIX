@@ -20,7 +20,7 @@ const fallbackCards: FeatureCard[] = [
     title: "Comprehensive Care",
     description:
       "From preventive medicine to advanced specialist consultations.",
-    image_url: "/images/features/comprehensive-care.webp",
+    image_url: "/images/features/comprehensive-care.jpg",
     link: "#specialties",
     display_order: 0,
     is_active: true,
@@ -29,7 +29,7 @@ const fallbackCards: FeatureCard[] = [
     id: "collaborative-doctors",
     title: "Collaborative Doctors",
     description: "Specialists work together to build complete treatment plans.",
-    image_url: "/images/features/collaborative-doctors.webp",
+    image_url: "/images/features/collaborative-doctors.jpg",
     link: "#doctors",
     display_order: 1,
     is_active: true,
@@ -49,7 +49,7 @@ const fallbackCards: FeatureCard[] = [
     title: "Convenient Scheduling",
     description:
       "Book online, choose your physician, and manage appointments easily.",
-    image_url: "/images/features/convenient-scheduling.webp",
+    image_url: "/images/features/convenient-scheduling.jpg",
     link: "#booking",
     display_order: 3,
     is_active: true,
@@ -107,7 +107,7 @@ function FeatureImage({ title, src }: { title: string; src: string | null }) {
         setFailed(true);
       }}
       className="object-cover transition duration-500 group-hover:scale-[1.04]"
-      style={{ objectPosition: isDiagnostic ? "center top" : "center" }}
+      style={{ objectPosition: "center top" }}
     />
   );
 }
