@@ -112,10 +112,7 @@ type Doctor = {
 type Specialty = {
   id: string;
   name: string;
-  slug: string | null;
   subtitle: string | null;
-  description: string | null;
-  treats: string[] | null;
   icon: string | null;
   display_order: number;
   image_url: string | null;
@@ -209,10 +206,7 @@ const emptyDoctor = (): Partial<Doctor> => ({
 });
 const emptySpecialty = (): Partial<Specialty> => ({
   name: "",
-  slug: "",
   subtitle: "",
-  description: "",
-  treats: [],
   icon: "",
   display_order: 0,
   image_url: "",
@@ -751,10 +745,7 @@ export default function AdminDashboard() {
       return flash("error", "Specialty name is required.");
     const payload = {
       name: editingSpecialty.name,
-      slug: editingSpecialty.slug?.trim() || null,
       subtitle: editingSpecialty.subtitle || null,
-      description: editingSpecialty.description || null,
-      treats: editingSpecialty.treats || [],
       icon: editingSpecialty.icon || null,
       display_order: Number(
         editingSpecialty.display_order || specialties.length,
@@ -3367,75 +3358,10 @@ function Specialties({
             onChange={(value) => setEditing({ ...editing, name: value })}
           />
           <TextInput
-            label="Slug"
-            value={editing.slug}
-            placeholder="auto-generated-from-name"
-            onChange={(value) => setEditing({ ...editing, slug: value })}
-          />
-          <TextInput
             label="Subtitle"
             value={editing.subtitle}
             onChange={(value) => setEditing({ ...editing, subtitle: value })}
           />
-          <TextArea
-            label="About this department"
-            value={editing.description}
-            onChange={(value) =>
-              setEditing({ ...editing, description: value })
-            }
-          />
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-slate-500">
-              What we treat
-            </label>
-            <div className="mt-2 space-y-2">
-              {(editing.treats || []).map((item, index) => (
-                <div key={index} className="flex gap-2">
-                  <input
-                    value={item}
-                    onChange={(event) =>
-                      setEditing({
-                        ...editing,
-                        treats: (editing.treats || []).map((treat, itemIndex) =>
-                          itemIndex === index ? event.target.value : treat,
-                        ),
-                      })
-                    }
-                    aria-label={`Treatment or service ${index + 1}`}
-                    className={inputClass}
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setEditing({
-                        ...editing,
-                        treats: (editing.treats || []).filter(
-                          (_, itemIndex) => itemIndex !== index,
-                        ),
-                      })
-                    }
-                    aria-label={`Remove treatment or service ${index + 1}`}
-                    className="rounded-xl border border-slate-200 px-3 text-slate-500 hover:text-rose-600"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                setEditing({
-                  ...editing,
-                  treats: [...(editing.treats || []), ""],
-                })
-              }
-              className="mt-2 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add
-            </button>
-          </div>
           <label className="block text-xs font-semibold text-slate-500">
             Icon
             <select
@@ -3531,16 +3457,6 @@ function Specialties({
               Cancel
             </button>
           </div>
-          {editing.slug && (
-            <a
-              href={`/specialties/${editing.slug}`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-sm font-semibold text-teal-700 underline underline-offset-2 sm:col-span-2"
-            >
-              View public page
-            </a>
-          )}
         </form>
       )}
       <div className="space-y-2">
@@ -3566,14 +3482,6 @@ function Specialties({
             <div className="min-w-0 flex-1">
               <p className="font-bold text-slate-900">{item.name}</p>
               <p className="text-xs text-slate-500">{item.subtitle}</p>
-              <a
-                href={`/specialties/${item.slug || item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-1 inline-block text-xs font-semibold text-teal-700 underline underline-offset-2"
-              >
-                View public page
-              </a>
             </div>
             <button
               onClick={() => move("specialties", items, index, -1)}
