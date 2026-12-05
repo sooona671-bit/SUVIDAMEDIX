@@ -41,19 +41,13 @@ function SpecialtyImage({ specialty }: { specialty: Specialty }) {
       fill
       quality={90}
       sizes="(max-width: 640px) calc(100vw - 3rem), (max-width: 768px) calc(50vw - 1.5rem), 25vw"
-      className="object-cover transition duration-500 group-hover:scale-[1.04]"
+      className="object-cover"
       onError={() => setFailed(true)}
     />
   );
 }
 
 export function Specialties({ specialties }: { specialties: Specialty[] }) {
-  const chooseSpecialty = (name: string) => {
-    window.dispatchEvent(
-      new CustomEvent("booking:prefill-specialty", { detail: name }),
-    );
-  };
-
   return (
     <section
       id="specialties"
@@ -94,16 +88,14 @@ export function Specialties({ specialties }: { specialties: Specialty[] }) {
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {specialties.map((specialty) => (
-            <button
-              type="button"
+            <article
               key={specialty.id}
-              onClick={() => chooseSpecialty(specialty.name)}
-              className="group overflow-hidden rounded-[20px] bg-white text-left shadow-[0_8px_28px_rgba(15,23,42,0.08)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(15,23,42,0.14)]"
+              className="overflow-hidden rounded-[20px] bg-white transition-transform duration-200 ease-out hover:-translate-y-0.5"
             >
               <div className="relative aspect-[2.35] overflow-hidden">
                 <SpecialtyImage specialty={specialty} />
               </div>
-              <div className="flex items-center justify-between gap-3 p-4">
+              <div className="p-4">
                 <div>
                   <h3 className="text-base font-bold text-[var(--theme-text)]">
                     {specialty.name}
@@ -112,11 +104,8 @@ export function Specialties({ specialties }: { specialties: Specialty[] }) {
                     {specialty.subtitle || "Specialist care"}
                   </p>
                 </div>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[var(--theme-text)] transition group-hover:bg-[var(--theme-primary)] group-hover:text-white">
-                  <ArrowRight className="h-4 w-4" />
-                </span>
               </div>
-            </button>
+            </article>
           ))}
         </div>
       </div>
