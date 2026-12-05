@@ -13,7 +13,7 @@ const links = [
   ["Contact", "contact"],
 ];
 
-export function Navbar() {
+export function Navbar({ overHero = false }: { overHero?: boolean }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("");
 
@@ -83,8 +83,12 @@ export function Navbar() {
     }`;
 
   return (
-    <header className="site-header relative z-50 border-b border-white/40 bg-white/60 backdrop-blur-xl">
-      <div className="site-header-inner mx-auto flex h-20 w-full max-w-[1600px] items-center px-[clamp(16px,4vw,64px)]">
+    <header
+      className={`site-header sticky top-0 z-50 border-b border-slate-200/70 bg-white/70 shadow-sm backdrop-blur-xl ${
+        overHero ? "site-header-over-hero" : ""
+      }`}
+    >
+      <div className="site-header-inner mx-auto flex h-[60px] w-full max-w-[1600px] items-center px-[clamp(16px,4vw,64px)] md:h-[72px]">
         <Brand
           priority
           className="shrink-0"
@@ -132,14 +136,14 @@ export function Navbar() {
         </div>
       </div>
       {open && (
-        <div className="fixed inset-0 top-20 z-40 min-[1440px]:hidden">
+        <div className="fixed inset-0 top-[60px] z-40 min-[1440px]:hidden md:top-[72px]">
           <button
             type="button"
             aria-label="Close menu"
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-slate-950/20 backdrop-blur-sm"
           />
-          <nav className="navbar-drawer absolute right-0 top-0 flex h-[calc(100dvh-5rem)] w-[min(88vw,24rem)] flex-col gap-1 overflow-y-auto border-l border-white/70 bg-white/85 p-5 shadow-2xl backdrop-blur-2xl">
+          <nav className="navbar-drawer absolute right-0 top-0 flex h-[calc(100dvh-60px)] w-[min(88vw,24rem)] flex-col gap-1 overflow-y-auto border-l border-white/70 bg-white/85 p-5 shadow-2xl backdrop-blur-2xl md:h-[calc(100dvh-72px)]">
             {links.map(([label, id]) => (
               <a
                 key={id}

@@ -39,7 +39,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
   return (
     <section
       id="home"
-      className="hero-section relative flex min-h-[90vh] w-full items-center overflow-hidden pt-20"
+      className="hero-section relative flex w-full items-center overflow-hidden"
     >
       <Image
         src={optimizedLocalImage(
@@ -50,7 +50,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
         priority
         quality={90}
         sizes="100vw"
-        className="object-cover object-[70%_center]"
+        className="object-cover object-[70%_35%]"
       />
       <div
         className="pointer-events-none absolute inset-0"
@@ -60,7 +60,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
         }}
         aria-hidden="true"
       />
-      <div className="hero-content relative z-10 mx-auto w-full max-w-[1600px] px-[clamp(16px,4vw,64px)] py-12 lg:py-16">
+      <div className="hero-content relative z-10 mx-auto w-full max-w-[1600px] px-[clamp(16px,4vw,64px)] pb-8 pt-[84px] lg:pb-8 lg:pt-24">
         <div className="grid min-h-[640px] grid-cols-1 items-center gap-8 lg:grid-cols-12">
           <div className="flex min-w-0 h-full flex-col justify-between pt-6 lg:col-span-6 lg:pt-8">
             <div>

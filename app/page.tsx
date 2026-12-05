@@ -19,7 +19,7 @@ export default async function Home() {
   return (
     <div className="public-site-shell">
       <TopInfoBar clinic={clinic} />
-      <Navbar />
+      <Navbar overHero />
       <PublicDataRefresh />
       <main className="pb-24 md:pb-0">
         <Hero settings={settings} />
