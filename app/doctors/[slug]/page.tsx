@@ -12,6 +12,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { Footer } from "@/components/Footer";
+import { TopInfoBar } from "@/components/ContactDetails";
 import { Navbar } from "@/components/Navbar";
 import { doctorInitials, doctorSlug, formatDoctorName } from "@/lib/doctors";
 import { optimizedLocalImage } from "@/lib/image-assets";
@@ -67,10 +68,15 @@ export default async function DoctorProfilePage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const doctor = await findDoctor((await params).slug);
+  const content = await getSiteContent();
+  const { slug } = await params;
+  const doctor = content.doctors.find(
+    (item) => doctorSlug(item) === slug,
+  );
   if (!doctor) notFound();
   return (
     <>
+      <TopInfoBar clinic={content.clinic} />
       <Navbar />
       <main className="bg-[#F3F8FD] px-6 py-16 lg:px-14">
         <div className="mx-auto max-w-[1200px]">

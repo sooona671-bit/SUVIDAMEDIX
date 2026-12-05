@@ -7,24 +7,12 @@ import { Specialty } from "@/lib/content";
 import { getSpecialtyIcon } from "@/lib/specialty-icons";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
 import { optimizedLocalImage } from "@/lib/image-assets";
-import { specialtySlug } from "@/lib/specialties";
-
-const defaultImages: Record<string, string> = {
-  "internal medicine": "/images/specialties/internal-medicine.webp",
-  "family medicine": "/images/specialties/family-medicine.webp",
-  cardiology: "/images/specialties/cardiology.webp",
-  orthopedics: "/images/specialties/orthopedics.webp",
-  dermatology: "/images/specialties/dermatology.webp",
-  pediatrics: "/images/specialties/pediatrics.webp",
-  neurology: "/images/specialties/neurology.webp",
-  "pathology & imaging": "/images/specialties/pathology-imaging.webp",
-};
+import { specialtyImage, specialtySlug } from "@/lib/specialties";
 
 function SpecialtyImage({ specialty }: { specialty: Specialty }) {
   const [failed, setFailed] = useState(false);
   const Icon = getSpecialtyIcon(specialty.icon);
-  const image =
-    specialty.image_url || defaultImages[specialty.name.toLowerCase()];
+  const image = specialtyImage(specialty);
   const optimizedImage = image ? optimizedLocalImage(image) : null;
 
   if (!optimizedImage || failed) {

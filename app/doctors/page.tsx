@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { DoctorsDirectory } from "@/components/DoctorsDirectory";
+import { TopInfoBar } from "@/components/ContactDetails";
 import { getSiteContent } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export default async function DoctorsPage() {
   const { doctors, specialties, clinic } = await getSiteContent();
   return (
     <>
+      <TopInfoBar clinic={clinic} />
       <Navbar />
       <main className="bg-white px-6 py-24">
         <div className="mx-auto max-w-[1100px]">

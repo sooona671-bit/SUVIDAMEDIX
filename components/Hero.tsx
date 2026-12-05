@@ -39,7 +39,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
   return (
     <section
       id="home"
-      className="hero-section relative flex min-h-[90vh] w-full items-center overflow-hidden pt-20"
+      className="hero-section relative flex w-full items-center overflow-hidden"
     >
       <Image
         src={optimizedLocalImage(

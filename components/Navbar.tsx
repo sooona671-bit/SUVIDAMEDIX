@@ -83,7 +83,7 @@ export function Navbar() {
     }`;
 
   return (
-    <header className="site-header fixed inset-x-0 top-0 z-50 border-b border-white/40 bg-white/60 backdrop-blur-xl">
+    <header className="site-header sticky top-0 z-50 mb-3 border-b border-white/40 bg-white/60 backdrop-blur-xl">
       <div className="site-header-inner mx-auto flex h-20 w-full max-w-[1600px] items-center px-[clamp(16px,4vw,64px)]">
         <Brand
           priority

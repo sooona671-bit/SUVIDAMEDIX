@@ -12,10 +12,11 @@ import {
 import { DoctorCard } from "@/components/DoctorCard";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { TopInfoBar } from "@/components/ContactDetails";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
 import { getSiteContent, type Specialty } from "@/lib/content";
 import { optimizedLocalImage } from "@/lib/image-assets";
-import { specialtySlug } from "@/lib/specialties";
+import { specialtyImage, specialtySlug } from "@/lib/specialties";
 
 export const dynamic = "force-dynamic";
 
@@ -45,22 +46,31 @@ function contactDigits(value: string) {
 }
 
 function SpecialtyPhoto({ specialty }: { specialty: Specialty }) {
+  const image = specialtyImage(specialty);
   return (
     <div className="relative min-h-[300px] overflow-hidden rounded-[28px] bg-slate-100 md:min-h-[440px]">
-      {specialty.image_url ? (
+      {image ? (
         <Image
-          src={optimizedLocalImage(specialty.image_url)}
+          src={optimizedLocalImage(image)}
           alt={`${specialty.name} department`}
           fill
           priority
           quality={90}
-          sizes="(max-width: 768px) 100vw, 1200px"
+          sizes="100vw"
           className="object-cover"
         />
       ) : (
         <div className="absolute inset-0 bg-gradient-to-br from-teal-100 to-slate-200" />
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent" />
+      {image && (
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(35deg, rgba(2, 6, 23, 0.78) 0%, rgba(2, 6, 23, 0.34) 38%, transparent 76%)",
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -95,6 +105,7 @@ export default async function SpecialtyPage({
 
   return (
     <>
+      <TopInfoBar clinic={clinic} />
       <Navbar />
       <main className="bg-white pb-16">
         <div className="mx-auto max-w-[1600px] px-[clamp(16px,4vw,64px)] pt-8 md:pt-12">
