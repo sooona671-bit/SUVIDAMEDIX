@@ -17,7 +17,6 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const {
     settings,
-    heroSlides,
     features,
     doctors,
     specialties,
@@ -32,7 +31,7 @@ export default async function Home() {
       <PublicDataRefresh />
       <ScrollReveal />
       <main className="pb-24 md:pb-0">
-        <Hero settings={settings} slides={heroSlides} />
+        <Hero settings={settings} />
         <Features settings={settings} cards={features} />
         <Specialties specialties={specialties} />
         <About content={about} settings={settings} />

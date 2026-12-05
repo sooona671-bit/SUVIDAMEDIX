@@ -1,10 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 
 export type SiteSettings = {
+  hero_label: string;
   hero_headline: string;
   hero_subtext: string;
   hero_image_url: string;
   hero_mobile_image_url: string;
+  updated_at: string;
   features_heading: string;
   features_subtext: string;
   stat_1_value: string;
@@ -22,17 +24,6 @@ export type FeatureCard = {
   description: string;
   image_url: string | null;
   link: string;
-  display_order: number;
-  is_active: boolean;
-};
-export type HeroSlide = {
-  id: string;
-  image_url: string;
-  small_label: string;
-  headline: string;
-  subtext: string | null;
-  button_text: string;
-  button_link: string;
   display_order: number;
   is_active: boolean;
 };
@@ -151,9 +142,11 @@ function getServerClient() {
 }
 
 const fallbackSettings: SiteSettings = {
+  hero_label: "YOUR FAMILY'S HEALTH PARTNER",
   hero_headline: "CARE THAT\nFEELS LIKE\nFAMILY",
   hero_image_url: "/images/hero-main.jpg",
   hero_mobile_image_url: "",
+  updated_at: "",
   hero_subtext:
     "At Suvida Medix, every patient is treated like one of our own. Experienced doctors, honest advice and modern care, all under one roof and always close to home.",
   features_heading: "Everything you need for Better health—in one place.",
@@ -202,7 +195,6 @@ export async function getSiteContent() {
     );
     return {
       settings: fallbackSettings,
-      heroSlides: [] as HeroSlide[],
       features: [] as FeatureCard[],
       doctors: [],
       specialties: [],
@@ -219,7 +211,6 @@ export async function getSiteContent() {
     specialtiesResult,
     locationsResult,
     clinicResult,
-    heroSlidesResult,
   ] = await Promise.all([
     client.from("site_settings").select("*").limit(1).maybeSingle(),
     client
@@ -240,13 +231,6 @@ export async function getSiteContent() {
       .order("display_order", { ascending: true }),
     client.from("locations").select("*"),
     client.from("clinic_settings").select("*").eq("id", 1).maybeSingle(),
-    client
-      .from("hero_slides")
-      .select(
-        "id,image_url,small_label,headline,subtext,button_text,button_link,display_order,is_active",
-      )
-      .eq("is_active", true)
-      .order("display_order", { ascending: true }),
   ]);
 
   if (settingsResult.error)
@@ -279,15 +263,10 @@ export async function getSiteContent() {
       "[Supabase] clinic_settings fetch failed:",
       clinicResult.error.message,
     );
-  if (heroSlidesResult.error)
-    console.error(
-      "[Supabase] hero_slides fetch failed:",
-      heroSlidesResult.error.message,
-    );
-
   const row = settingsResult.data as
     (Partial<SiteSettings> & Record<string, string | number | null>) | null;
   const settings: SiteSettings = {
+    hero_label: row?.hero_label || fallbackSettings.hero_label,
     hero_headline: row?.hero_headline || fallbackSettings.hero_headline,
     hero_subtext: row?.hero_subtext || fallbackSettings.hero_subtext,
     hero_image_url: String(
@@ -296,6 +275,7 @@ export async function getSiteContent() {
     hero_mobile_image_url: String(
       row?.hero_mobile_image_url || fallbackSettings.hero_mobile_image_url,
     ),
+    updated_at: String(row?.updated_at || ""),
     features_heading:
       row?.features_heading || fallbackSettings.features_heading,
     features_subtext:
@@ -330,7 +310,6 @@ export async function getSiteContent() {
   );
   return {
     settings,
-    heroSlides: (heroSlidesResult.data ?? []) as HeroSlide[],
     features: (featuresResult.data ?? []) as FeatureCard[],
     doctors: (doctorsResult.data ?? []) as Doctor[],
     specialties: (specialtiesResult.data ?? []) as Specialty[],

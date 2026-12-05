@@ -27,7 +27,6 @@ import {
   EyeOff,
   FileText,
   LogOut,
-  Layers,
   MapPin,
   MessageCircle,
   MoreHorizontal,
@@ -51,7 +50,6 @@ import { notifyDoctorsUpdated } from "@/components/PublicDataRefresh";
 import { specialtyIconOptions } from "@/lib/specialty-icons";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { FeatureCardsAdmin } from "@/components/admin/FeatureCardsAdmin";
-import { HeroSlidesAdmin } from "@/components/admin/HeroSlidesAdmin";
 import { Brand } from "@/components/Brand";
 import { optimizedLocalImage } from "@/lib/image-assets";
 import { getImageSizeWarning } from "@/lib/image-upload";
@@ -62,7 +60,6 @@ type Tab =
   | "appointments"
   | "doctors"
   | "hero"
-  | "heroSlides"
   | "features"
   | "specialties"
   | "locations"
@@ -158,10 +155,12 @@ type ClinicSettings = {
 };
 type SiteSettings = {
   id?: string;
+  hero_label: string;
   hero_headline: string;
   hero_subtext: string;
   hero_image_url: string;
   hero_mobile_image_url: string;
+  updated_at: string;
   features_heading: string;
   features_subtext: string;
   stat_1_value: string;
@@ -248,10 +247,12 @@ const emptyClinic: ClinicSettings = {
   booking_open: true,
 };
 const emptySettings: SiteSettings = {
+  hero_label: "",
   hero_headline: "",
   hero_subtext: "",
   hero_image_url: "",
   hero_mobile_image_url: "",
+  updated_at: "",
   features_heading: "",
   features_subtext: "",
   stat_1_value: "",
@@ -524,6 +525,7 @@ export default function AdminDashboard() {
       setSettings({
         ...emptySettings,
         ...h,
+        hero_label: h.hero_label || "",
         stat_1_value: h.stat_1_value || h.stat1_value || "",
         stat_1_label: h.stat_1_label || h.stat1_label || "",
         stat_2_value: h.stat_2_value || h.stat2_value || "",
@@ -535,6 +537,7 @@ export default function AdminDashboard() {
         features_heading: h.features_heading || "",
         features_subtext: h.features_subtext || "",
         hero_mobile_image_url: h.hero_mobile_image_url || "",
+        updated_at: h.updated_at || "",
       });
     }
     setLoading(false);
@@ -1018,33 +1021,53 @@ export default function AdminDashboard() {
   };
   const saveHero = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const updatedAt = new Date().toISOString();
     const payload = {
+      hero_label: settings.hero_label,
       hero_headline: settings.hero_headline,
       hero_subtext: settings.hero_subtext,
       hero_image_url: settings.hero_image_url || null,
       hero_mobile_image_url: settings.hero_mobile_image_url || null,
-      stat1_value: settings.stat_1_value,
-      stat1_label: settings.stat_1_label,
-      stat2_value: settings.stat_2_value,
-      stat2_label: settings.stat_2_label,
-      stat3_value: settings.stat_3_value,
-      stat3_label: settings.stat_3_label,
-      stat4_value: settings.stat_4_value,
-      stat4_label: settings.stat_4_label,
+      updated_at: updatedAt,
+      stat_1_value: settings.stat_1_value,
+      stat_1_label: settings.stat_1_label,
+      stat_2_value: settings.stat_2_value,
+      stat_2_label: settings.stat_2_label,
+      stat_3_value: settings.stat_3_value,
+      stat_3_label: settings.stat_3_label,
+      stat_4_value: settings.stat_4_value,
+      stat_4_label: settings.stat_4_label,
     };
+    const client = createSupabaseBrowserClient();
     const result = settings.id
-      ? await createSupabaseBrowserClient()
+      ? await client
           .from("site_settings")
           .update(payload)
           .eq("id", settings.id)
-      : await createSupabaseBrowserClient()
+          .select("updated_at")
+          .maybeSingle()
+      : await client
           .from("site_settings")
-          .insert(payload);
-    if (result.error)
+          .insert(payload)
+          .select("updated_at")
+          .single();
+    if (result.error) {
       flash("error", "Could not save hero settings.", {
         description: result.error.message,
       });
-    else flash("success", "Hero and stats saved.");
+      return;
+    }
+    if (!result.data) {
+      flash("error", "Could not save hero settings.", {
+        description: "No homepage settings row was updated. Refresh and try again.",
+      });
+      return;
+    }
+    setSettings({
+      ...settings,
+      updated_at: result.data.updated_at || updatedAt,
+    });
+    flash("success", "Hero and stats saved.");
   };
   const saveFeatureContent = async () => {
     const payload = {
@@ -1095,7 +1118,6 @@ export default function AdminDashboard() {
     { id: "appointments", label: "Appointments", icon: CalendarDays },
     { id: "doctors", label: "Doctors", icon: UsersRound },
     { id: "hero", label: "Hero & Stats", icon: Sparkles },
-    { id: "heroSlides", label: "Hero Slides", icon: Layers },
     { id: "features", label: "Feature Cards", icon: FileText },
     { id: "specialties", label: "Specialties", icon: Stethoscope },
     { id: "locations", label: "Locations", icon: MapPin },
@@ -1240,7 +1262,6 @@ export default function AdminDashboard() {
                   setUploadWarning={setUploadWarning}
                 />
               )}
-              {tab === "heroSlides" && <HeroSlidesAdmin upload={uploadImage} />}
               {tab === "features" && (
                 <FeatureCardsAdmin
                   upload={uploadImage}
@@ -3318,7 +3339,20 @@ function HeroSettings({
         title="Hero & Stats"
         description="Update homepage content."
       />
+      <a
+        href="/"
+        target="_blank"
+        rel="noreferrer"
+        className="mb-4 inline-flex text-sm font-semibold text-teal-700 underline decoration-teal-300 underline-offset-4 hover:text-teal-900"
+      >
+        View live site
+      </a>
       <form onSubmit={save} className="grid gap-4 md:grid-cols-2">
+        <TextInput
+          label="Label"
+          value={settings.hero_label}
+          onChange={(value) => setSettings({ ...settings, hero_label: value })}
+        />
         <TextInput
           label="Headline"
           value={settings.hero_headline}
@@ -3369,15 +3403,24 @@ function HeroSettings({
             </p>
           )}
           {settings.hero_image_url && (
-            <div className="relative mt-3 h-32 w-full max-w-sm overflow-hidden rounded-xl bg-slate-100">
-              <Image
-                src={optimizedLocalImage(settings.hero_image_url)}
-                alt="Hero background preview"
-                fill
-                quality={90}
-                sizes="(max-width: 640px) 100vw, 384px"
-                className="object-cover"
-              />
+            <div className="mt-3 flex items-start gap-3">
+              <div className="relative h-32 w-full max-w-sm overflow-hidden rounded-xl bg-slate-100">
+                <Image
+                  src={optimizedLocalImage(settings.hero_image_url)}
+                  alt="Desktop hero photo preview"
+                  fill
+                  quality={90}
+                  sizes="(max-width: 640px) 100vw, 384px"
+                  className="object-cover"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setSettings({ ...settings, hero_image_url: "" })}
+                className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Remove
+              </button>
             </div>
           )}
         </div>

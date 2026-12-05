@@ -46,6 +46,7 @@ create table if not exists public.appointments (
 
 create table if not exists public.site_settings (
   id uuid primary key default gen_random_uuid(),
+  hero_label text,
   hero_headline text,
   hero_subtext text,
   hero_image_url text,
@@ -87,11 +88,12 @@ using (bucket_id = 'images');
 
 -- Sample content matching the exported Stitch design.
 insert into public.site_settings (
-  id, hero_headline, hero_subtext, hero_image_url,
+  id, hero_label, hero_headline, hero_subtext, hero_image_url,
   stat_1_value, stat_1_label, stat_2_value, stat_2_label,
   stat_3_value, stat_3_label, stat_4_value, stat_4_label
 ) values (
   '00000000-0000-0000-0000-000000000001',
+  'YOUR FAMILY''S HEALTH PARTNER',
   E'CARE THAT\nFEELS LIKE\nFAMILY',
   'At Suvida Medix, every patient is treated like one of our own. Experienced doctors, honest advice and modern care, all under one roof and always close to home.',
   '/images/hero-doctors.png',
@@ -100,6 +102,7 @@ insert into public.site_settings (
   '18', 'Medical Departments',
   '4.9/5', 'Average Patient Satisfaction'
  ) on conflict (id) do update set
+  hero_label = excluded.hero_label,
   hero_headline = excluded.hero_headline, hero_subtext = excluded.hero_subtext,
   hero_image_url = excluded.hero_image_url, stat_1_value = excluded.stat_1_value,
   stat_1_label = excluded.stat_1_label, stat_2_value = excluded.stat_2_value,
