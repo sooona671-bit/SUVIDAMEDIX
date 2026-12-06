@@ -132,7 +132,11 @@ export function Booking({
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [canScrollDatesLeft, setCanScrollDatesLeft] = useState(false);
   const [canScrollDatesRight, setCanScrollDatesRight] = useState(false);
-  const [visibleDateMonth, setVisibleDateMonth] = useState(new Date());
+  const [visibleDateLabel, setVisibleDateLabel] = useState(
+    new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(
+      new Date(),
+    ),
+  );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -281,7 +285,36 @@ export function Booking({
           strip.getBoundingClientRect().left + 2
       );
     });
-    if (firstVisible) setVisibleDateMonth(firstVisible.day);
+    if (firstVisible) {
+      const stripRect = strip.getBoundingClientRect();
+      const lastVisible = [...dateOptions].reverse().find((option) => {
+        const pill = datePillRefs.current[option.value];
+        return pill && pill.getBoundingClientRect().left < stripRect.right - 2;
+      });
+      const firstMonth = new Intl.DateTimeFormat("en", {
+        month: "long",
+        year: "numeric",
+      }).format(firstVisible.day);
+      const lastMonth = lastVisible
+        ? new Intl.DateTimeFormat("en", {
+            month: "short",
+            year: "numeric",
+          }).format(lastVisible.day)
+        : firstMonth;
+      if (
+        firstVisible.day.getMonth() === lastVisible?.day.getMonth() &&
+        firstVisible.day.getFullYear() === lastVisible?.day.getFullYear()
+      ) {
+        setVisibleDateLabel(firstMonth);
+      } else {
+        const lastLabel = lastMonth.replace(/^\w+\s/, "");
+        setVisibleDateLabel(
+          firstVisible.day.getFullYear() === lastVisible?.day.getFullYear()
+            ? `${new Intl.DateTimeFormat("en", { month: "short" }).format(firstVisible.day)} – ${new Intl.DateTimeFormat("en", { month: "short" }).format(lastVisible?.day)} ${lastLabel}`
+            : `${new Intl.DateTimeFormat("en", { month: "short" }).format(firstVisible.day)} ${firstVisible.day.getFullYear()} – ${lastMonth}`,
+        );
+      }
+    }
   };
   const chooseDate = (value: string) => {
     setDate(value);
@@ -317,7 +350,16 @@ export function Booking({
     if (!strip) return;
     const onResize = () => updateDateStrip();
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(onResize);
+    observer?.observe(strip);
+    if (strip.parentElement) observer?.observe(strip.parentElement);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      observer?.disconnect();
+    };
   }, [dateOptions]);
   useEffect(() => {
     if (!date) return;
@@ -578,7 +620,7 @@ export function Booking({
     <section
       ref={sectionRef}
       id="booking"
-      className="relative isolate overflow-hidden bg-white/20 py-16 text-[var(--theme-text)] md:py-24"
+      className="relative isolate bg-white/20 py-16 text-[var(--theme-text)] md:py-24"
     >
       <div
         aria-hidden="true"
@@ -599,11 +641,11 @@ export function Booking({
       />
       <div
         aria-hidden="true"
-        className="absolute -left-20 top-20 -z-10 h-72 w-72 rounded-full bg-[#0F9D8A]/15 blur-3xl"
+        className="absolute -left-20 top-20 -z-10 h-72 w-72 rounded-full bg-[#0F9D8A]/25 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="absolute -right-20 bottom-10 -z-10 h-80 w-80 rounded-full bg-sky-200/45 blur-3xl"
+        className="absolute -right-20 bottom-10 -z-10 h-80 w-80 rounded-full bg-sky-200/25 blur-3xl"
       />
       <div
         className={`booking-enter mx-auto max-w-[1440px] px-6 transition-all duration-700 ease-out lg:px-14 ${
@@ -611,7 +653,7 @@ export function Booking({
         }`}
       >
         {bookingOpen ? (
-          <div className="grid items-start gap-8 lg:grid-cols-[0.86fr_1.14fr] lg:gap-14">
+          <div className="grid min-w-0 items-start gap-8 lg:grid-cols-[0.86fr_1.14fr] lg:gap-14">
             {recentBooking && !recentBannerDismissed && (
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/65 px-4 py-3 shadow-sm backdrop-blur-xl lg:col-span-2">
                 <a
@@ -631,7 +673,7 @@ export function Booking({
                 </button>
               </div>
             )}
-            <div className="lg:pt-8">
+            <div className="min-w-0 lg:pt-8">
               <p className="text-xs font-bold uppercase tracking-[.2em] text-[#0F9D8A]">
                 BOOK A VISIT
               </p>
@@ -676,7 +718,7 @@ export function Booking({
               </div>
             </div>
 
-            <div className="relative overflow-hidden rounded-[28px] border border-white/80 bg-white/55 p-5 shadow-[0_24px_70px_rgba(15,23,42,0.14)] backdrop-blur-xl before:pointer-events-none before:absolute before:inset-x-5 before:top-0 before:h-px before:bg-white/90 before:content-[''] sm:p-7 md:p-8">
+            <div className="booking-form-card relative w-full min-w-0 rounded-[28px] border border-white/80 bg-white/60 p-5 shadow-[0_24px_70px_rgba(15,23,42,0.12)] backdrop-blur-xl before:pointer-events-none before:absolute before:inset-x-5 before:top-0 before:h-px before:bg-white/90 before:content-[''] sm:p-7 md:p-8">
               {summary ? (
                 <Success
                   summary={summary}
@@ -685,7 +727,7 @@ export function Booking({
                   setCopied={setCopied}
                 />
               ) : (
-                <form onSubmit={submit} noValidate className="relative space-y-6">
+                <form onSubmit={submit} noValidate className="relative min-w-0 max-w-full space-y-6">
                   <div className="absolute -left-[10000px]" aria-hidden="true">
                     <label>
                       Website
@@ -814,10 +856,7 @@ export function Booking({
                     />
                     <div className="mb-2 flex min-w-0 items-center justify-between gap-3">
                       <span className="truncate text-sm font-semibold text-slate-800">
-                        {new Intl.DateTimeFormat("en", {
-                          month: "long",
-                          year: "numeric",
-                        }).format(visibleDateMonth)}
+                        {visibleDateLabel}
                       </span>
                       <button
                         type="button"
@@ -834,7 +873,7 @@ export function Booking({
                         Pick another date
                       </button>
                     </div>
-                    <div className="booking-date-strip-wrap relative min-w-0 max-w-full">
+                    <div className="booking-date-strip-wrap relative w-full min-w-0 max-w-full">
                       <button
                         type="button"
                         aria-label="Scroll to earlier dates"
@@ -847,19 +886,25 @@ export function Booking({
                       </button>
                       <div
                         ref={dateStripRef}
-                        className="booking-date-strip no-scrollbar flex min-w-0 max-w-full snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth px-0.5 pb-2"
+                        className="booking-date-strip no-scrollbar flex w-full min-w-0 max-w-full snap-x snap-proximity gap-2 overflow-x-auto overflow-y-hidden scroll-smooth px-0.5 pb-2"
                         onScroll={updateDateStrip}
                         onWheel={(event) => {
-                          if (Math.abs(event.deltaY) >= Math.abs(event.deltaX)) {
+                          const distance = event.shiftKey
+                            ? event.deltaY || event.deltaX
+                            : Math.abs(event.deltaY) > Math.abs(event.deltaX)
+                              ? event.deltaY
+                              : event.deltaX;
+                          if (distance) {
                             event.preventDefault();
                             dateStripRef.current?.scrollBy({
-                              left: event.deltaY,
+                              left: distance,
                               behavior: "auto",
                             });
                           }
                         }}
                         onMouseDown={(event) => {
                           if (event.button !== 0 || !dateStripRef.current) return;
+                          event.preventDefault();
                           dragStartXRef.current = event.clientX;
                           dragScrollLeftRef.current =
                             dateStripRef.current.scrollLeft;
@@ -913,7 +958,7 @@ export function Booking({
                                 event.key === "ArrowRight" ? 1 : -1,
                               );
                             }}
-                            className={`booking-date-pill relative flex h-16 w-14 shrink-0 snap-start flex-col items-center justify-center rounded-2xl border text-center transition-all duration-200 motion-reduce:transition-none ${
+                            className={`booking-date-pill relative flex h-[68px] w-[60px] shrink-0 snap-start flex-col items-center justify-center rounded-[18px] border text-center transition-all duration-200 motion-reduce:transition-none ${
                               option.closed
                                 ? "cursor-not-allowed border-slate-100 bg-slate-100/70 text-slate-400 opacity-55"
                                 : date === option.value
@@ -921,27 +966,27 @@ export function Booking({
                                   : "border-white/80 bg-white/60 text-slate-700 shadow-sm backdrop-blur-md hover:border-[#0F9D8A]/50 hover:bg-white"
                             }`}
                           >
-                            {option.value === today && !option.closed && (
-                              <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#0F9D8A]" />
-                            )}
                             <span
                               className={`text-[11px] uppercase leading-none ${
                                 date === option.value
                                   ? "font-medium text-white/75"
+                                  : option.value === today && !option.closed
+                                    ? "font-semibold tracking-wide text-[#0F9D8A]"
                                   : "font-medium text-slate-500"
                               }`}
                             >
                               {option.closed
-                                ? option.value === today
-                                  ? "Today"
-                                  : option.weekday
+                                ? option.weekday
                                 : option.value === today
-                                  ? "Today"
+                                  ? "TODAY"
                                   : option.weekday}
                             </span>
-                            <span className="mt-1 text-[18px] font-semibold leading-none">
+                            <span className="mt-1.5 text-[20px] font-semibold leading-none">
                               {option.dayNumber}
                             </span>
+                            {option.value === today && !option.closed && (
+                              <span className="mt-1 h-0.5 w-5 rounded-full bg-[#0F9D8A]" />
+                            )}
                             <span
                               className={`mt-1 text-[11px] leading-none ${
                                 date === option.value
@@ -983,7 +1028,8 @@ export function Booking({
                       </p>
                     )}
                     {!date ? (
-                      <p className="rounded-xl border border-white/70 bg-white/45 px-4 py-3 text-sm text-slate-500">
+                      <p className="booking-time-placeholder flex min-w-0 w-full items-center gap-2 rounded-xl border border-white/80 bg-white/55 px-4 py-3 text-sm text-slate-500">
+                        <Clock3 className="h-4 w-4 shrink-0 text-[#0F9D8A]" />
                         Pick a date to see available times
                       </p>
                     ) : closedDates.includes(date) ||
@@ -1188,7 +1234,7 @@ function FormGroup({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="space-y-4 border-b border-slate-200/80 pb-5">
+    <fieldset className="w-full min-w-0 space-y-4 border-b border-slate-200/80 pb-5">
       <legend className="text-sm font-bold text-[var(--theme-text)]">
         {title}
       </legend>

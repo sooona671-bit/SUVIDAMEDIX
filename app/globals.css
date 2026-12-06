@@ -354,15 +354,21 @@
 
 .booking-date-strip-wrap {
   width: 100%;
-  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
 }
 .booking-date-strip {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   overscroll-behavior-x: contain;
   scroll-padding-inline: 8px;
+  scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
   cursor: grab;
   scrollbar-width: none;
+  touch-action: pan-x pan-y;
 }
 .booking-date-strip::-webkit-scrollbar {
   display: none;
@@ -375,13 +381,13 @@
   z-index: 3;
   top: 50%;
   display: flex;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   align-items: center;
   justify-content: center;
   border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.84);
+  background: rgba(255, 255, 255, 0.7);
   color: #475569;
   box-shadow: 0 3px 12px rgba(15, 23, 42, 0.12);
   backdrop-filter: blur(14px);
@@ -421,26 +427,50 @@
 }
 .booking-date-strip-wrap::before {
   left: 0;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.96), transparent);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.88), transparent);
 }
 .booking-date-strip-wrap::after {
   right: 0;
-  background: linear-gradient(270deg, rgba(255, 255, 255, 0.96), transparent);
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0.88), transparent);
 }
 .booking-date-pill {
-  flex: 0 0 56px;
+  flex: 0 0 60px;
   scroll-margin-inline: 8px;
+  border-color: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.07);
+  backdrop-filter: blur(12px);
 }
 .booking-time-box {
   width: 100%;
-  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+}
+.booking-form-card {
+  overflow: visible;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow:
+    0 24px 70px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.booking-form-card input:not([type="hidden"]):not([type="checkbox"]),
+.booking-form-card select,
+.booking-form-card textarea {
+  max-width: 100%;
+  background-color: rgba(255, 255, 255, 0.7);
+  border-color: rgba(255, 255, 255, 0.9);
+}
+.booking-form-card input:not([type="hidden"]):not([type="checkbox"]):focus,
+.booking-form-card select:focus,
+.booking-form-card textarea:focus {
+  border-color: rgba(15, 157, 138, 0.48);
+  box-shadow: 0 0 0 4px rgba(15, 157, 138, 0.1);
+}
+.booking-time-placeholder {
+  box-sizing: border-box;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 @media (max-width: 639px) {
-  .booking-date-arrow,
-  .booking-date-strip-wrap::before,
-  .booking-date-strip-wrap::after {
-    display: none;
-  }
   .booking-date-strip {
     padding-right: 12px;
   }
