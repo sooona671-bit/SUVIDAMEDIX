@@ -6,7 +6,6 @@ import {
   Clock3,
   Copy,
   FlaskConical,
-  Globe2,
   Mail,
   MapPin,
   PhoneCall,
@@ -126,13 +125,10 @@ export function TopInfoBar({ clinic }: { clinic?: ClinicSettings | null }) {
             </a>
           )}
         </div>
-        <SocialLinks clinic={clinic} />
       </div>
     </div>
   );
 }
-
-function SocialLinks({ clinic }: { clinic?: ClinicSettings | null }) { const links = [{ url: clinic?.facebook_url, label: "Facebook" }, { url: clinic?.instagram_url, label: "Instagram" }, { url: clinic?.youtube_url, label: "YouTube" }]; return <div className="flex items-center gap-3">{links.filter(item => item.url).map(item => <a key={item.label} href={item.url!} target="_blank" rel="noreferrer" aria-label={item.label} className="text-slate-500 hover:text-[var(--theme-text)]"><Globe2 className="h-4 w-4" /></a>)}{clinic?.tiktok_url && <a href={clinic.tiktok_url} target="_blank" rel="noreferrer" aria-label="TikTok" className="text-slate-500 hover:text-[var(--theme-text)]"><Globe2 className="h-4 w-4" /></a>}</div>; }
 
 export function ContactDetails({
   clinic,

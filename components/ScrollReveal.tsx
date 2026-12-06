@@ -64,38 +64,8 @@ export function ScrollReveal() {
       return () => observer?.disconnect();
     }
 
-    const photos = Array.from(
-      document.querySelectorAll<HTMLElement>("main > section:not(#home) img"),
-    );
-    photos.forEach((photo) => photo.classList.add("site-parallax-image"));
-    let scheduled = false;
-    const updateParallax = () => {
-      if (scheduled) return;
-      scheduled = true;
-      window.requestAnimationFrame(() => {
-        for (const photo of photos) {
-          const rect = photo.getBoundingClientRect();
-          const distance = (window.innerHeight / 2 - (rect.top + rect.height / 2)) * 0.035;
-          photo.style.setProperty(
-            "--site-parallax-y",
-            `${Math.max(-20, Math.min(20, distance)).toFixed(1)}px`,
-          );
-        }
-        scheduled = false;
-      });
-    };
-    updateParallax();
-    window.addEventListener("scroll", updateParallax, { passive: true });
-    window.addEventListener("resize", updateParallax);
-
     return () => {
       observer?.disconnect();
-      window.removeEventListener("scroll", updateParallax);
-      window.removeEventListener("resize", updateParallax);
-      photos.forEach((photo) => {
-        photo.classList.remove("site-parallax-image");
-        photo.style.removeProperty("--site-parallax-y");
-      });
     };
   }, []);
 

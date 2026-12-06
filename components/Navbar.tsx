@@ -13,15 +13,26 @@ const links = [
   ["Contact", "contact"],
 ];
 
-export function Navbar({ overHero = false }: { overHero?: boolean }) {
+export function Navbar({
+  overHero = false,
+  fixedInShell = false,
+  compactOverride,
+}: {
+  overHero?: boolean;
+  fixedInShell?: boolean;
+  compactOverride?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("");
-  const [compact, setCompact] = useState(false);
+  const [internalCompact, setInternalCompact] = useState(false);
+  const compact = compactOverride ?? internalCompact;
 
   useEffect(() => {
-    const updateCompact = () => setCompact(window.scrollY > 24);
-    updateCompact();
-    window.addEventListener("scroll", updateCompact, { passive: true });
+    const updateCompact = () => setInternalCompact(window.scrollY > 24);
+    if (compactOverride === undefined) {
+      updateCompact();
+      window.addEventListener("scroll", updateCompact, { passive: true });
+    }
     let attempts = 0;
     let frame = 0;
     const scrollToHash = () => {
@@ -53,11 +64,12 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
     );
     sections.forEach((section) => observer.observe(section));
     return () => {
-      window.removeEventListener("scroll", updateCompact);
+      if (compactOverride === undefined)
+        window.removeEventListener("scroll", updateCompact);
       window.cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, []);
+  }, [compactOverride]);
 
   const navigateToSection = (
     event: MouseEvent<HTMLAnchorElement>,
@@ -89,10 +101,12 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
 
   return (
     <header
-      className={`site-header sticky top-0 z-50 border-b border-slate-200/70 bg-white/[0.72] shadow-[0_3px_14px_rgba(15,23,42,0.06)] backdrop-blur-xl ${
+      className={`site-header ${
+        fixedInShell ? "site-header-in-shell" : "sticky top-0"
+      } z-50 border-b border-slate-200/70 bg-white/[0.72] shadow-[0_3px_14px_rgba(15,23,42,0.06)] backdrop-blur-xl ${
         compact ? "is-compact" : ""
       } ${
-        overHero ? "site-header-over-hero" : ""
+        overHero && !fixedInShell ? "site-header-over-hero" : ""
       }`}
     >
       <div className="site-header-inner mx-auto flex h-14 w-full max-w-[1600px] items-center px-[clamp(16px,4vw,64px)] min-[1024px]:h-16">
@@ -145,7 +159,7 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
       {open && (
         <div
           className={`fixed inset-0 z-40 min-[1100px]:hidden ${
-            compact ? "top-14" : "top-14 min-[1024px]:top-16"
+            compact ? "top-14 min-[1024px]:top-14" : "top-14 min-[1024px]:top-16"
           }`}
         >
           <button
