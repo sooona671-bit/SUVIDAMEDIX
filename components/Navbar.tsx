@@ -1,15 +1,24 @@
 "use client";
 
-import { type MouseEvent, useEffect, useState } from "react";
+import {
+  type MouseEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
+import { Mail, MessageCircle, PhoneCall, X } from "lucide-react";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
 import { Brand } from "@/components/Brand";
+import type { ClinicSettings } from "@/lib/content";
 
 const links = [
   ["Home", "home"],
   ["Services", "services"],
   ["Specialties", "specialties"],
-  ["Doctors", "doctors"],
   ["About", "about"],
+  ["Doctors", "doctors"],
   ["Contact", "contact"],
 ];
 
@@ -17,18 +26,34 @@ export function Navbar({
   overHero = false,
   fixedInShell = false,
   scrolled = false,
+  clinic,
 }: {
   overHero?: boolean;
   fixedInShell?: boolean;
   scrolled?: boolean;
+  clinic?: ClinicSettings | null;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("");
+  const [portalReady, setPortalReady] = useState(false);
+  const pathname = usePathname();
+  const drawerRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const phone = clinic?.phone || "+977 974-3622500";
+  const whatsapp = clinic?.whatsapp_number || phone;
+  const email = clinic?.email || "suvidamedix@gmail.com";
+  const whatsappDigits = whatsapp.replace(/\D/g, "");
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
 
   useEffect(() => {
     const sections = links
       .map(([, id]) => document.getElementById(id))
       .filter((section): section is HTMLElement => section !== null);
+    if (!sections.length) return;
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -46,6 +71,58 @@ export function Navbar({
     return () => {
       observer.disconnect();
     };
+  }, []);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !drawerRef.current) return;
+
+      const focusable = Array.from(
+        drawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => element.offsetParent !== null);
+      if (!focusable.length) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+      menuButtonRef.current?.focus();
+    };
+  }, [open]);
+
+  useEffect(() => {
+    const closeOnDesktop = () => {
+      if (window.matchMedia("(min-width: 1100px)").matches) setOpen(false);
+    };
+    window.addEventListener("resize", closeOnDesktop);
+    return () => window.removeEventListener("resize", closeOnDesktop);
   }, []);
 
   const navigateToSection = (
@@ -77,6 +154,7 @@ export function Navbar({
     }`;
 
   return (
+    <>
     <header
       className={`site-header ${
         fixedInShell ? "site-header-in-shell" : "sticky top-0"
@@ -93,7 +171,7 @@ export function Navbar({
           imageClassName="h-9 w-9"
           wordmarkClassName="max-[479px]:hidden"
         />
-        <nav className="site-nav-links ml-3 hidden shrink-0 items-center gap-0.5 min-[1100px]:ml-4 min-[1100px]:flex">
+        <nav className="site-nav-links ml-3 hidden shrink-0 items-center gap-0.5 min-[1100px]:ml-4">
           {links.map(([label, id]) => (
             <a
               key={id}
@@ -121,11 +199,13 @@ export function Navbar({
             TRACK BOOKING
           </SecondaryButton>
           <button
+            ref={menuButtonRef}
             type="button"
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
+            aria-controls="navbar-drawer"
             onClick={() => setOpen(!open)}
-            className="site-menu-button shrink-0 rounded-lg p-2 min-[1100px]:hidden"
+            className="site-menu-button shrink-0 rounded-lg p-2"
           >
             <span className="block h-0.5 w-5 bg-slate-900" />
             <span className="my-1 block h-0.5 w-5 bg-slate-900" />
@@ -133,57 +213,100 @@ export function Navbar({
           </button>
         </div>
       </div>
-      {open && (
-        <div className="navbar-menu-overlay fixed inset-x-0 bottom-0 top-14 z-40 min-[1024px]:top-16 min-[1100px]:hidden">
+    </header>
+    {portalReady &&
+      createPortal(
+        <div
+          className={`navbar-menu-overlay ${open ? "is-open" : ""}`}
+          aria-hidden={!open}
+        >
           <button
             type="button"
             aria-label="Close menu"
             onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-slate-950/20 backdrop-blur-sm"
+            tabIndex={open ? 0 : -1}
+            className="navbar-menu-backdrop"
           />
-          <nav className="navbar-drawer absolute right-0 top-0 flex h-full w-[min(88vw,24rem)] flex-col gap-1 overflow-y-auto border-l border-white/70 bg-white/85 p-5 shadow-2xl backdrop-blur-2xl">
-            {links.map(([label, id]) => (
-              <a
-                key={id}
-                href={`/#${id}`}
-                onClick={(event) => navigateToSection(event, id)}
-                className={`${linkClass(id)} whitespace-nowrap`}
-                aria-current={active === id ? "location" : undefined}
+          <nav
+            id="navbar-drawer"
+            ref={drawerRef}
+            className="navbar-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Main navigation"
+            aria-hidden={!open}
+            inert={!open}
+          >
+            <div className="navbar-drawer-heading">
+              <span className="text-sm font-bold text-slate-500">MENU</span>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                aria-label="Close menu"
+                onClick={() => setOpen(false)}
+                tabIndex={open ? 0 : -1}
+                className="navbar-drawer-close"
               >
-                {label}
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="navbar-drawer-links">
+              {links.map(([label, id]) => (
+                <a
+                  key={id}
+                  href={`/#${id}`}
+                  onClick={(event) => navigateToSection(event, id)}
+                  className={`navbar-drawer-link ${
+                    active === id ? "is-active" : ""
+                  }`}
+                  aria-current={active === id ? "location" : undefined}
+                  tabIndex={open ? 0 : -1}
+                >
+                  {label}
+                </a>
+              ))}
+            </div>
+            <div className="navbar-drawer-actions">
+              <SecondaryButton
+                href="/booking-status"
+                onClick={() => setOpen(false)}
+                tabIndex={open ? 0 : -1}
+                className="w-full"
+              >
+                TRACK BOOKING
+              </SecondaryButton>
+              <PrimaryButton
+                href="/#booking"
+                onClick={() => setOpen(false)}
+                tabIndex={open ? 0 : -1}
+                className="w-full"
+              >
+                BOOK APPOINTMENT
+              </PrimaryButton>
+            </div>
+            <div className="navbar-drawer-contact">
+              <a href={`tel:${phone.replace(/\D/g, "")}`} tabIndex={open ? 0 : -1}>
+                <PhoneCall aria-hidden="true" />
+                <span>{phone}</span>
               </a>
-            ))}
-            <a
-              href="/#booking"
-              onClick={(event) => navigateToSection(event, "booking")}
-              className={`${linkClass("booking")} whitespace-nowrap`}
-            >
-              Booking
-            </a>
-            <a
-              href="/#locations"
-              onClick={(event) => navigateToSection(event, "locations")}
-              className={`${linkClass("locations")} whitespace-nowrap`}
-            >
-              Locations
-            </a>
-            <a
-              href="/booking-status"
-              onClick={() => setOpen(false)}
-              className="mt-1 whitespace-nowrap rounded-full border border-white/60 bg-white/60 px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur-md"
-            >
-              Track Booking
-            </a>
-            <PrimaryButton
-              href="/#booking"
-              onClick={() => setOpen(false)}
-              className="mt-3 w-full shrink-0 whitespace-nowrap"
-            >
-              BOOK APPOINTMENT
-            </PrimaryButton>
+              <a
+                href={`https://wa.me/${whatsappDigits}`}
+                target="_blank"
+                rel="noreferrer"
+                tabIndex={open ? 0 : -1}
+              >
+                <MessageCircle aria-hidden="true" />
+                <span>WhatsApp</span>
+              </a>
+              <a href={`mailto:${email}`} tabIndex={open ? 0 : -1}>
+                <Mail aria-hidden="true" />
+                <span>{email}</span>
+              </a>
+            </div>
           </nav>
-        </div>
+        </div>,
+        document.body,
       )}
-    </header>
+    </>
   );
 }

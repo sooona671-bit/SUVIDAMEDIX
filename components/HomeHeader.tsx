@@ -37,7 +37,7 @@ export function HomeHeader({ clinic }: { clinic?: ClinicSettings | null }) {
         }`}
       >
         <TopInfoBar clinic={clinic} />
-        <Navbar overHero fixedInShell scrolled={scrolled} />
+        <Navbar overHero fixedInShell scrolled={scrolled} clinic={clinic} />
       </div>
       <div className="home-header-spacer" aria-hidden="true" />
     </>
