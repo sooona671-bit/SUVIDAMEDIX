@@ -353,12 +353,14 @@
 }
 
 .booking-date-strip-wrap {
+  display: block;
   width: 100%;
   min-width: 0;
   max-width: 100%;
   overflow: visible;
 }
 .booking-date-strip {
+  display: flex;
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -441,10 +443,73 @@
   box-shadow: 0 5px 16px rgba(15, 23, 42, 0.07);
   backdrop-filter: blur(12px);
 }
-.booking-time-box {
+.booking-date-pill-selected {
+  background: #0b1220 !important;
+  background-image: none !important;
+  filter: none;
+  backdrop-filter: none;
+}
+.booking-form-group {
+  box-sizing: border-box;
+}
+.booking-date-time-group {
+  contain: inline-size;
+  overflow-x: clip;
+}
+.booking-date-time-group > legend {
+  max-width: 100%;
+}
+.booking-date-time-group > * {
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  box-sizing: border-box;
+}
+.booking-date-time-group .booking-date-strip-wrap {
+  contain: inline-size;
+}
+.booking-date-time-group .booking-date-strip {
+  overflow-x: auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.booking-time-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.booking-time-tabs > button {
+  min-width: 0;
+  width: 100%;
+}
+.booking-time-box {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.booking-time-box > div > .grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.booking-time-box button {
+  min-width: 0;
+  max-width: 100%;
+}
+.booking-form-card,
+.booking-form-card form,
+.booking-form-card form > *,
+.booking-form-card .booking-form-group {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.booking-form-card form > label,
+.booking-form-card form > div {
+  width: 100%;
+}
+.booking-form-card textarea {
+  display: block;
+  width: 100%;
 }
 .booking-form-card {
   overflow: visible;

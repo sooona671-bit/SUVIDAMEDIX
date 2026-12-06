@@ -653,7 +653,7 @@ export function Booking({
         }`}
       >
         {bookingOpen ? (
-          <div className="grid min-w-0 items-start gap-8 lg:grid-cols-[0.86fr_1.14fr] lg:gap-14">
+          <div className="grid w-full min-w-0 max-w-full items-start gap-8 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:gap-14">
             {recentBooking && !recentBannerDismissed && (
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/65 px-4 py-3 shadow-sm backdrop-blur-xl lg:col-span-2">
                 <a
@@ -718,7 +718,7 @@ export function Booking({
               </div>
             </div>
 
-            <div className="booking-form-card relative w-full min-w-0 rounded-[28px] border border-white/80 bg-white/60 p-5 shadow-[0_24px_70px_rgba(15,23,42,0.12)] backdrop-blur-xl before:pointer-events-none before:absolute before:inset-x-5 before:top-0 before:h-px before:bg-white/90 before:content-[''] sm:p-7 md:p-8">
+            <div className="booking-form-card relative w-full min-w-0 max-w-full rounded-[28px] border border-white/80 bg-white/60 p-5 shadow-[0_24px_70px_rgba(15,23,42,0.12)] backdrop-blur-xl before:pointer-events-none before:absolute before:inset-x-5 before:top-0 before:h-px before:bg-white/90 before:content-[''] sm:p-7 md:p-8">
               {summary ? (
                 <Success
                   summary={summary}
@@ -727,7 +727,7 @@ export function Booking({
                   setCopied={setCopied}
                 />
               ) : (
-                <form onSubmit={submit} noValidate className="relative min-w-0 max-w-full space-y-6">
+                <form onSubmit={submit} noValidate className="relative w-full min-w-0 max-w-full space-y-6">
                   <div className="absolute -left-[10000px]" aria-hidden="true">
                     <label>
                       Website
@@ -806,7 +806,7 @@ export function Booking({
                   </FormGroup>
 
                   <FormGroup title="Your visit">
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid w-full min-w-0 max-w-full grid-cols-1 gap-4 sm:grid-cols-2">
                       <Select
                         label="Specialty"
                         value={specialty}
@@ -843,7 +843,10 @@ export function Booking({
                     </div>
                   </FormGroup>
 
-                  <FormGroup title="Date & time">
+                  <FormGroup
+                    title="Date & time"
+                    className="booking-date-time-group"
+                  >
                     <input type="hidden" name="preferred_date" value={date} />
                     <input
                       ref={nativeDateInputRef}
@@ -886,7 +889,7 @@ export function Booking({
                       </button>
                       <div
                         ref={dateStripRef}
-                        className="booking-date-strip no-scrollbar flex w-full min-w-0 max-w-full snap-x snap-proximity gap-2 overflow-x-auto overflow-y-hidden scroll-smooth px-0.5 pb-2"
+                        className="booking-date-strip no-scrollbar flex w-full min-w-0 max-w-full snap-x snap-proximity gap-2 overflow-x-auto overflow-y-hidden scroll-smooth px-1 pb-2"
                         onScroll={updateDateStrip}
                         onWheel={(event) => {
                           const distance = event.shiftKey
@@ -962,7 +965,7 @@ export function Booking({
                               option.closed
                                 ? "cursor-not-allowed border-slate-100 bg-slate-100/70 text-slate-400 opacity-55"
                                 : date === option.value
-                                  ? "z-[1] scale-[1.04] border-[var(--theme-primary)] bg-[var(--theme-primary)] text-white shadow-md"
+                                  ? "booking-date-pill-selected z-[1] scale-[1.04] border-[var(--theme-primary)] bg-[var(--theme-primary)] text-white shadow-md"
                                   : "border-white/80 bg-white/60 text-slate-700 shadow-sm backdrop-blur-md hover:border-[#0F9D8A]/50 hover:bg-white"
                             }`}
                           >
@@ -1044,7 +1047,7 @@ export function Booking({
                         aria-label="Loading available times"
                       >
                         <div className="mb-3 h-9 animate-pulse rounded-full bg-slate-200/70" />
-                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+                        <div className="grid w-full min-w-0 max-w-full grid-cols-3 gap-2 sm:grid-cols-4">
                           {Array.from({ length: 8 }, (_, index) => (
                             <span
                               key={index}
@@ -1055,7 +1058,7 @@ export function Booking({
                       </div>
                     ) : times.length ? (
                       <div className="booking-time-box min-w-0 max-w-full transition-all duration-200 motion-reduce:transition-none">
-                        <div className="mb-3 flex flex-wrap gap-1.5 rounded-full border border-white/75 bg-white/45 p-1">
+                        <div className="booking-time-tabs mb-3 grid w-full min-w-0 max-w-full grid-cols-3 gap-1.5 rounded-full border border-white/75 bg-white/45 p-1">
                           {timeGroups.map(([group, slots]) => (
                             <button
                               key={group}
@@ -1065,7 +1068,7 @@ export function Booking({
                                 setActiveTimeGroup(group);
                                 setShowAllTimes(false);
                               }}
-                              className={`flex-1 rounded-full px-3 py-2 text-[11px] font-semibold capitalize transition-all duration-200 motion-reduce:transition-none ${
+                              className={`min-w-0 rounded-full px-2 py-2 text-[11px] font-semibold capitalize transition-all duration-200 motion-reduce:transition-none ${
                                 activeTimeGroup === group
                                   ? "bg-[var(--theme-primary)] text-white shadow-sm"
                                   : "text-slate-600 hover:bg-white/70"
@@ -1086,7 +1089,7 @@ export function Booking({
                                   : "max-h-[124px] lg:max-h-[80px]"
                               }`}
                             >
-                              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+                              <div className="grid w-full min-w-0 max-w-full grid-cols-3 gap-2 min-[1024px]:grid-cols-4">
                                 {slots
                                   .slice(0, showAllTimes ? slots.length : 8)
                                   .map((slot) => (
@@ -1101,13 +1104,13 @@ export function Booking({
                                           time: "",
                                         }));
                                       }}
-                                      className={`h-9 rounded-full border px-2 text-[13px] font-semibold transition-all duration-200 motion-reduce:transition-none hover:border-[#0F9D8A]/40 ${
+                                      className={`h-[38px] min-w-0 rounded-full border px-2 text-[13px] font-semibold transition-all duration-200 motion-reduce:transition-none hover:border-[#0F9D8A]/40 ${
                                         time === slot
                                           ? "border-[var(--theme-primary)] bg-[var(--theme-primary)] text-white shadow-sm"
                                           : "border-white/80 bg-white/60 text-slate-700 backdrop-blur-md hover:bg-white/85"
                                       }`}
                                     >
-                                      {formatSlot(slot).replace(/ [AP]M$/, "")}
+                                      {formatSlot(slot)}
                                     </button>
                                   ))}
                               </div>
@@ -1151,7 +1154,7 @@ export function Booking({
                     )}
                   </FormGroup>
 
-                  <label className="block text-sm font-medium text-slate-700">
+                  <label className="block w-full min-w-0 max-w-full text-sm font-medium text-slate-700">
                     Notes (optional)
                     <textarea
                       name="notes"
@@ -1160,7 +1163,7 @@ export function Booking({
                       className="mt-2 min-h-24 w-full rounded-[14px] border border-white/80 bg-white/70 px-4 py-3 text-sm text-slate-800 outline-none transition-all duration-200 placeholder:text-slate-400 focus:border-[#0F9D8A]/40 focus:bg-white focus:ring-4 focus:ring-[#0F9D8A]/10"
                     />
                   </label>
-                  <div>
+                  <div className="w-full min-w-0 max-w-full">
                     <PrimaryButton
                       type="submit"
                       disabled={loading}
@@ -1229,12 +1232,16 @@ export function Booking({
 function FormGroup({
   title,
   children,
+  className = "",
 }: {
   title: string;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <fieldset className="w-full min-w-0 space-y-4 border-b border-slate-200/80 pb-5">
+    <fieldset
+      className={`booking-form-group w-full min-w-0 max-w-full space-y-4 border-b border-slate-200/80 pb-5 ${className}`}
+    >
       <legend className="text-sm font-bold text-[var(--theme-text)]">
         {title}
       </legend>
