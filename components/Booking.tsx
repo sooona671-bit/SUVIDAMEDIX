@@ -129,6 +129,10 @@ export function Booking({
   const [showAllTimes, setShowAllTimes] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [booked, setBooked] = useState<string[]>([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [canScrollDatesLeft, setCanScrollDatesLeft] = useState(false);
+  const [canScrollDatesRight, setCanScrollDatesRight] = useState(false);
+  const [visibleDateMonth, setVisibleDateMonth] = useState(new Date());
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -140,6 +144,11 @@ export function Booking({
   const [recentBannerDismissed, setRecentBannerDismissed] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
   const dateStripRef = useRef<HTMLDivElement>(null);
+  const nativeDateInputRef = useRef<HTMLInputElement>(null);
+  const datePillRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const dragStartXRef = useRef<number | null>(null);
+  const dragScrollLeftRef = useRef(0);
+  const draggedRef = useRef(false);
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   useEffect(() => {
@@ -236,23 +245,20 @@ export function Booking({
   const doctorWorksOnDate = worksOnDate(selectedDoctor?.available_days, date);
   const dateOptions = useMemo(
     () =>
-      Array.from({ length: 14 }, (_, index) => {
+      Array.from({ length: 30 }, (_, index) => {
         const day = new Date(`${today}T12:00:00`);
         day.setDate(day.getDate() + index);
         const value = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
-        const label =
-          index === 0
-            ? "Today"
-            : index === 1
-              ? "Tomorrow"
-              : new Intl.DateTimeFormat("en", { weekday: "short" }).format(day);
         return {
           value,
-          label,
-          dateLabel: new Intl.DateTimeFormat("en", {
-            day: "numeric",
-            month: "short",
-          }).format(day),
+          day,
+          weekday: new Intl.DateTimeFormat("en", { weekday: "short" })
+            .format(day)
+            .toUpperCase(),
+          dayNumber: new Intl.DateTimeFormat("en", { day: "numeric" }).format(
+            day,
+          ),
+          month: new Intl.DateTimeFormat("en", { month: "short" }).format(day),
           closed:
             closedDates.includes(value) ||
             !worksOnDate(selectedDoctor?.available_days, value),
@@ -260,6 +266,67 @@ export function Booking({
       }),
     [today, closedDates, selectedDoctor?.available_days],
   );
+  const updateDateStrip = () => {
+    const strip = dateStripRef.current;
+    if (!strip) return;
+    setCanScrollDatesLeft(strip.scrollLeft > 2);
+    setCanScrollDatesRight(
+      strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 2,
+    );
+    const firstVisible = dateOptions.find((option) => {
+      const pill = datePillRefs.current[option.value];
+      return (
+        pill &&
+        pill.getBoundingClientRect().right >
+          strip.getBoundingClientRect().left + 2
+      );
+    });
+    if (firstVisible) setVisibleDateMonth(firstVisible.day);
+  };
+  const chooseDate = (value: string) => {
+    setDate(value);
+    setTime("");
+    setActiveTimeGroup("morning");
+    setShowAllTimes(false);
+    setFieldErrors((current) => ({ ...current, date: "", time: "" }));
+  };
+  const scrollDates = (direction: -1 | 1) => {
+    const strip = dateStripRef.current;
+    if (!strip) return;
+    const pill = datePillRefs.current[dateOptions[0]?.value || ""];
+    const step = (pill?.offsetWidth || 56) + 8;
+    strip.scrollBy({ left: direction * step * 4, behavior: "smooth" });
+  };
+  const focusDatePill = (currentValue: string, direction: -1 | 1) => {
+    const enabled = dateOptions.filter((option) => !option.closed);
+    const currentIndex = enabled.findIndex(
+      (option) => option.value === currentValue,
+    );
+    const next = enabled[Math.max(0, Math.min(enabled.length - 1, currentIndex + direction))];
+    if (!next) return;
+    datePillRefs.current[next.value]?.focus();
+    datePillRefs.current[next.value]?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "nearest",
+    });
+  };
+  useEffect(() => {
+    updateDateStrip();
+    const strip = dateStripRef.current;
+    if (!strip) return;
+    const onResize = () => updateDateStrip();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [dateOptions]);
+  useEffect(() => {
+    if (!date) return;
+    datePillRefs.current[date]?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "nearest",
+    });
+  }, [date]);
   const times = useMemo(() => {
     if (!selectedDoctor?.start_time || !selectedDoctor.end_time)
       return fallbackTimes.filter((item) => !booked.includes(item));
@@ -307,21 +374,37 @@ export function Booking({
   useEffect(() => {
     const load = async () => {
       setBooked([]);
-      if (!date || !doctorId || !supabase) return;
-      const { data } = await supabase.rpc("get_booked_slots", {
-        p_doctor_id: doctorId,
-        p_date: date,
-      });
-      const capacity = selectedDoctor?.max_patients_per_slot || 1;
-      setBooked(
-        (data ?? [])
-          .filter(
-            (item: { booked_count: number }) => item.booked_count >= capacity,
-          )
-          .map((item: { preferred_time: string }) =>
-            item.preferred_time.slice(0, 5),
-          ),
-      );
+      if (!date || !doctorId || !supabase) {
+        setLoadingSlots(false);
+        return;
+      }
+      setLoadingSlots(true);
+      try {
+        const { data, error } = await supabase.rpc("get_booked_slots", {
+          p_doctor_id: doctorId,
+          p_date: date,
+        });
+        if (error) {
+          console.error("[Booking] Could not load booked time slots:", error);
+          notify.error("Could not load available times.", {
+            description: error.message,
+          });
+          return;
+        }
+        const capacity = selectedDoctor?.max_patients_per_slot || 1;
+        setBooked(
+          (data ?? [])
+            .filter(
+              (item: { booked_count: number }) =>
+                item.booked_count >= capacity,
+            )
+            .map((item: { preferred_time: string }) =>
+              item.preferred_time.slice(0, 5),
+            ),
+        );
+      } finally {
+        setLoadingSlots(false);
+      }
     };
     void load();
   }, [date, doctorId, selectedDoctor]);
@@ -720,66 +803,153 @@ export function Booking({
 
                   <FormGroup title="Date & time">
                     <input type="hidden" name="preferred_date" value={date} />
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-sm font-medium text-slate-700">
-                        Choose a date
+                    <input
+                      ref={nativeDateInputRef}
+                      type="date"
+                      min={today}
+                      value={date}
+                      aria-label="Choose another appointment date"
+                      onChange={(event) => chooseDate(event.target.value)}
+                      className="sr-only"
+                    />
+                    <div className="mb-2 flex min-w-0 items-center justify-between gap-3">
+                      <span className="truncate text-sm font-semibold text-slate-800">
+                        {new Intl.DateTimeFormat("en", {
+                          month: "long",
+                          year: "numeric",
+                        }).format(visibleDateMonth)}
                       </span>
                       <button
                         type="button"
-                        onClick={() => setShowDatePicker((value) => !value)}
-                        className="text-xs font-semibold text-[#0F9D8A] underline-offset-4 transition hover:underline"
+                        onClick={() => {
+                          const picker = nativeDateInputRef.current;
+                          if (picker && typeof picker.showPicker === "function") {
+                            picker.showPicker();
+                          } else {
+                            setShowDatePicker((value) => !value);
+                          }
+                        }}
+                        className="shrink-0 text-xs font-semibold text-[#0F9D8A] underline-offset-4 transition hover:underline"
                       >
                         Pick another date
                       </button>
                     </div>
-                    <div className="relative mt-3">
+                    <div className="booking-date-strip-wrap relative min-w-0 max-w-full">
                       <button
                         type="button"
                         aria-label="Scroll to earlier dates"
-                        onClick={() =>
-                          dateStripRef.current?.scrollBy({
-                            left: -220,
-                            behavior: "smooth",
-                          })
-                        }
-                        className="absolute -left-3 top-1/2 z-10 hidden -translate-y-1/2 rounded-full border border-white/80 bg-white/80 p-1.5 text-slate-600 shadow-sm backdrop-blur-md transition hover:bg-white md:block"
+                        onClick={() => scrollDates(-1)}
+                        className={`booking-date-arrow booking-date-arrow-left ${
+                          canScrollDatesLeft ? "" : "is-hidden"
+                        }`}
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
                       <div
                         ref={dateStripRef}
-                        className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth px-0.5 pb-2"
+                        className="booking-date-strip no-scrollbar flex min-w-0 max-w-full snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth px-0.5 pb-2"
+                        onScroll={updateDateStrip}
+                        onWheel={(event) => {
+                          if (Math.abs(event.deltaY) >= Math.abs(event.deltaX)) {
+                            event.preventDefault();
+                            dateStripRef.current?.scrollBy({
+                              left: event.deltaY,
+                              behavior: "auto",
+                            });
+                          }
+                        }}
+                        onMouseDown={(event) => {
+                          if (event.button !== 0 || !dateStripRef.current) return;
+                          dragStartXRef.current = event.clientX;
+                          dragScrollLeftRef.current =
+                            dateStripRef.current.scrollLeft;
+                          draggedRef.current = false;
+                        }}
+                        onMouseMove={(event) => {
+                          if (
+                            dragStartXRef.current === null ||
+                            !dateStripRef.current ||
+                            (event.buttons & 1) !== 1
+                          )
+                            return;
+                          const distance = event.clientX - dragStartXRef.current;
+                          if (Math.abs(distance) > 4) draggedRef.current = true;
+                          dateStripRef.current.scrollLeft =
+                            dragScrollLeftRef.current - distance;
+                        }}
+                        onMouseUp={() => {
+                          dragStartXRef.current = null;
+                        }}
+                        onMouseLeave={() => {
+                          dragStartXRef.current = null;
+                        }}
                       >
                         {dateOptions.map((option) => (
                           <button
                             key={option.value}
+                            ref={(element) => {
+                              datePillRefs.current[option.value] = element;
+                            }}
                             type="button"
                             disabled={option.closed}
+                            aria-label={`${option.value === today ? "Today, " : ""}${new Intl.DateTimeFormat("en", {
+                              weekday: "long",
+                              month: "long",
+                              day: "numeric",
+                            }).format(option.day)}${option.closed ? ", off" : ""}`}
                             aria-pressed={date === option.value}
                             onClick={() => {
-                              setDate(option.value);
-                              setTime("");
-                              setActiveTimeGroup("morning");
-                              setShowAllTimes(false);
-                              setFieldErrors((current) => ({
-                                ...current,
-                                date: "",
-                                time: "",
-                              }));
+                              if (draggedRef.current) {
+                                draggedRef.current = false;
+                                return;
+                              }
+                              chooseDate(option.value);
                             }}
-                            className={`flex min-w-[72px] snap-start flex-col items-center justify-center rounded-2xl border px-2.5 py-2 text-center transition-all duration-200 motion-reduce:transition-none ${
+                            onKeyDown={(event) => {
+                              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                              event.preventDefault();
+                              focusDatePill(
+                                option.value,
+                                event.key === "ArrowRight" ? 1 : -1,
+                              );
+                            }}
+                            className={`booking-date-pill relative flex h-16 w-14 shrink-0 snap-start flex-col items-center justify-center rounded-2xl border text-center transition-all duration-200 motion-reduce:transition-none ${
                               option.closed
-                                ? "cursor-not-allowed border-slate-100 bg-slate-100/70 text-slate-400"
+                                ? "cursor-not-allowed border-slate-100 bg-slate-100/70 text-slate-400 opacity-55"
                                 : date === option.value
-                                  ? "border-[var(--theme-primary)] bg-[var(--theme-primary)] text-white shadow-sm"
-                                  : "border-white/80 bg-white/60 text-slate-700 shadow-sm backdrop-blur-md hover:-translate-y-0.5 hover:border-[#0F9D8A]/40 hover:bg-white"
+                                  ? "z-[1] scale-[1.04] border-[var(--theme-primary)] bg-[var(--theme-primary)] text-white shadow-md"
+                                  : "border-white/80 bg-white/60 text-slate-700 shadow-sm backdrop-blur-md hover:border-[#0F9D8A]/50 hover:bg-white"
                             }`}
                           >
-                            <span className="text-[11px] font-semibold">
-                              {option.closed ? "Closed" : option.label}
+                            {option.value === today && !option.closed && (
+                              <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#0F9D8A]" />
+                            )}
+                            <span
+                              className={`text-[11px] uppercase leading-none ${
+                                date === option.value
+                                  ? "font-medium text-white/75"
+                                  : "font-medium text-slate-500"
+                              }`}
+                            >
+                              {option.closed
+                                ? option.value === today
+                                  ? "Today"
+                                  : option.weekday
+                                : option.value === today
+                                  ? "Today"
+                                  : option.weekday}
                             </span>
-                            <span className="mt-0.5 text-xs font-bold">
-                              {option.dateLabel}
+                            <span className="mt-1 text-[18px] font-semibold leading-none">
+                              {option.dayNumber}
+                            </span>
+                            <span
+                              className={`mt-1 text-[11px] leading-none ${
+                                date === option.value
+                                  ? "text-white/75"
+                                  : "text-slate-500"
+                              }`}
+                            >
+                              {option.closed ? "Off" : option.month}
                             </span>
                           </button>
                         ))}
@@ -787,13 +957,10 @@ export function Booking({
                       <button
                         type="button"
                         aria-label="Scroll to later dates"
-                        onClick={() =>
-                          dateStripRef.current?.scrollBy({
-                            left: 220,
-                            behavior: "smooth",
-                          })
-                        }
-                        className="absolute -right-3 top-1/2 z-10 hidden -translate-y-1/2 rounded-full border border-white/80 bg-white/80 p-1.5 text-slate-600 shadow-sm backdrop-blur-md transition hover:bg-white md:block"
+                        onClick={() => scrollDates(1)}
+                        className={`booking-date-arrow booking-date-arrow-right ${
+                          canScrollDatesRight ? "" : "is-hidden"
+                        }`}
                       >
                         <ChevronRight className="h-4 w-4" />
                       </button>
@@ -805,17 +972,7 @@ export function Booking({
                           type="date"
                           min={today}
                           value={date}
-                          onChange={(event) => {
-                            setDate(event.target.value);
-                            setTime("");
-                            setActiveTimeGroup("morning");
-                            setShowAllTimes(false);
-                            setFieldErrors((current) => ({
-                              ...current,
-                              date: "",
-                              time: "",
-                            }));
-                          }}
+                          onChange={(event) => chooseDate(event.target.value)}
                           className="mt-2 h-11 w-full rounded-xl border border-white/80 bg-white/70 px-3 text-sm text-slate-700 outline-none transition focus:border-[#0F9D8A]/40 focus:bg-white focus:ring-4 focus:ring-[#0F9D8A]/10"
                         />
                       </label>
@@ -834,8 +991,24 @@ export function Booking({
                       <p className="rounded-xl border border-slate-200/80 bg-white/45 px-4 py-3 text-sm text-slate-500">
                         No free slots on this day. Please choose another date.
                       </p>
+                    ) : loadingSlots ? (
+                      <div
+                        className="booking-time-box min-w-0 max-w-full rounded-xl border border-white/70 bg-white/45 p-3"
+                        role="status"
+                        aria-label="Loading available times"
+                      >
+                        <div className="mb-3 h-9 animate-pulse rounded-full bg-slate-200/70" />
+                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+                          {Array.from({ length: 8 }, (_, index) => (
+                            <span
+                              key={index}
+                              className="h-9 animate-pulse rounded-full bg-slate-200/70"
+                            />
+                          ))}
+                        </div>
+                      </div>
                     ) : times.length ? (
-                      <div className="transition-all duration-200 motion-reduce:transition-none">
+                      <div className="booking-time-box min-w-0 max-w-full transition-all duration-200 motion-reduce:transition-none">
                         <div className="mb-3 flex flex-wrap gap-1.5 rounded-full border border-white/75 bg-white/45 p-1">
                           {timeGroups.map(([group, slots]) => (
                             <button

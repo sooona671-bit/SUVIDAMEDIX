@@ -363,6 +363,105 @@
   }
 }
 
+.booking-date-strip-wrap {
+  width: 100%;
+  overflow: hidden;
+}
+.booking-date-strip {
+  width: 100%;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 8px;
+  -webkit-overflow-scrolling: touch;
+  cursor: grab;
+  scrollbar-width: none;
+}
+.booking-date-strip::-webkit-scrollbar {
+  display: none;
+}
+.booking-date-strip:active {
+  cursor: grabbing;
+}
+.booking-date-arrow {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  display: flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.84);
+  color: #475569;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(14px);
+  transform: translateY(-50%);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+.booking-date-arrow:hover {
+  background: #fff;
+  color: #0f9d8a;
+}
+.booking-date-arrow:focus-visible,
+.booking-date-pill:focus-visible {
+  outline: 2px solid #0f9d8a;
+  outline-offset: 2px;
+}
+.booking-date-arrow-left {
+  left: 3px;
+}
+.booking-date-arrow-right {
+  right: 3px;
+}
+.booking-date-arrow.is-hidden {
+  display: none;
+}
+.booking-date-strip-wrap::before,
+.booking-date-strip-wrap::after {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 8px;
+  width: 42px;
+  content: "";
+  pointer-events: none;
+}
+.booking-date-strip-wrap::before {
+  left: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.96), transparent);
+}
+.booking-date-strip-wrap::after {
+  right: 0;
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0.96), transparent);
+}
+.booking-date-pill {
+  flex: 0 0 56px;
+  scroll-margin-inline: 8px;
+}
+.booking-time-box {
+  width: 100%;
+  overflow: hidden;
+}
+@media (max-width: 639px) {
+  .booking-date-arrow,
+  .booking-date-strip-wrap::before,
+  .booking-date-strip-wrap::after {
+    display: none;
+  }
+  .booking-date-strip {
+    padding-right: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .booking-date-strip {
+    scroll-behavior: auto;
+  }
+}
+
 :root {
   --font-jakarta: "Plus Jakarta Sans";
   --site-header-height: 56px;
