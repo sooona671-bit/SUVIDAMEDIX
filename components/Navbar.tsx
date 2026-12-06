@@ -16,8 +16,12 @@ const links = [
 export function Navbar({ overHero = false }: { overHero?: boolean }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("");
+  const [compact, setCompact] = useState(false);
 
   useEffect(() => {
+    const updateCompact = () => setCompact(window.scrollY > 24);
+    updateCompact();
+    window.addEventListener("scroll", updateCompact, { passive: true });
     let attempts = 0;
     let frame = 0;
     const scrollToHash = () => {
@@ -45,10 +49,11 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
           )[0];
         if (visible) setActive(visible.target.id);
       },
-      { rootMargin: "-80px 0px -70% 0px", threshold: 0 },
+      { rootMargin: "-104px 0px -70% 0px", threshold: 0 },
     );
     sections.forEach((section) => observer.observe(section));
     return () => {
+      window.removeEventListener("scroll", updateCompact);
       window.cancelAnimationFrame(frame);
       observer.disconnect();
     };
@@ -76,26 +81,28 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
   };
 
   const linkClass = (id: string) =>
-    `block rounded-full border border-transparent px-3 py-2 text-sm transition-colors ${
+    `block rounded-full border border-transparent px-[14px] py-2 text-[14.5px] font-medium transition-colors ${
       active === id
-        ? "border-white/40 bg-white/55 font-semibold text-[var(--theme-primary)] shadow-sm backdrop-blur-md"
+        ? "border-white/50 bg-white/70 text-[var(--theme-primary)] shadow-sm backdrop-blur-md"
         : "font-medium text-slate-700 hover:border-white/40 hover:bg-white/40 hover:text-[var(--theme-text)]"
     }`;
 
   return (
     <header
-      className={`site-header sticky top-0 z-50 border-b border-slate-200/70 bg-white/70 shadow-sm backdrop-blur-xl ${
+      className={`site-header sticky top-0 z-50 border-b border-slate-200/70 bg-white/[0.72] shadow-[0_3px_14px_rgba(15,23,42,0.06)] backdrop-blur-xl ${
+        compact ? "is-compact" : ""
+      } ${
         overHero ? "site-header-over-hero" : ""
       }`}
     >
-      <div className="site-header-inner mx-auto flex h-[60px] w-full max-w-[1600px] items-center px-[clamp(16px,4vw,64px)] min-[1024px]:h-[72px]">
+      <div className="site-header-inner mx-auto flex h-14 w-full max-w-[1600px] items-center px-[clamp(16px,4vw,64px)] min-[1024px]:h-16">
         <Brand
           priority
           className="shrink-0"
-          imageClassName="h-9 w-9 sm:h-11 sm:w-11"
+          imageClassName="h-9 w-9"
           wordmarkClassName="max-[479px]:hidden"
         />
-        <nav className="site-nav-links ml-6 hidden shrink-0 items-center gap-1 text-[15px] min-[1280px]:flex min-[1440px]:gap-1.5 min-[1440px]:text-sm">
+        <nav className="site-nav-links ml-3 hidden shrink-0 items-center gap-0.5 min-[1100px]:ml-4 min-[1100px]:flex">
           {links.map(([label, id]) => (
             <a
               key={id}
@@ -111,14 +118,14 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
         <div className="ml-auto flex shrink-0 items-center gap-2 min-[1280px]:ml-4 min-[1280px]:gap-2">
           <PrimaryButton
             href="/#booking"
-            className="min-h-10 shrink-0 whitespace-nowrap px-3 text-[10px] sm:px-4 min-[480px]:text-xs min-[480px]:tracking-wide"
+            className="site-book-button min-h-10 shrink-0 whitespace-nowrap px-5 text-[13.5px] tracking-wide"
           >
             <span className="max-[479px]:hidden">BOOK APPOINTMENT</span>
             <span className="min-[480px]:hidden">BOOK</span>
           </PrimaryButton>
           <SecondaryButton
             href="/booking-status"
-            className="hidden min-h-10 shrink-0 whitespace-nowrap px-3 py-2 text-[10px] tracking-wide min-[1440px]:inline-flex"
+            className="site-track-button hidden min-h-9 shrink-0 whitespace-nowrap border-transparent bg-transparent px-3 py-2 text-[11px] tracking-wide text-slate-600 shadow-none hover:border-slate-200 hover:bg-white/50 min-[1280px]:inline-flex"
           >
             TRACK BOOKING
           </SecondaryButton>
@@ -127,7 +134,7 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="shrink-0 rounded-lg p-2 min-[1440px]:hidden"
+            className="site-menu-button shrink-0 rounded-lg p-2 min-[1100px]:hidden"
           >
             <span className="block h-0.5 w-5 bg-slate-900" />
             <span className="my-1 block h-0.5 w-5 bg-slate-900" />
@@ -136,14 +143,24 @@ export function Navbar({ overHero = false }: { overHero?: boolean }) {
         </div>
       </div>
       {open && (
-        <div className="fixed inset-0 top-[60px] z-40 min-[1440px]:hidden min-[1024px]:top-[72px]">
+        <div
+          className={`fixed inset-0 z-40 min-[1100px]:hidden ${
+            compact ? "top-14" : "top-14 min-[1024px]:top-16"
+          }`}
+        >
           <button
             type="button"
             aria-label="Close menu"
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-slate-950/20 backdrop-blur-sm"
           />
-          <nav className="navbar-drawer absolute right-0 top-0 flex h-[calc(100dvh-60px)] w-[min(88vw,24rem)] flex-col gap-1 overflow-y-auto border-l border-white/70 bg-white/85 p-5 shadow-2xl backdrop-blur-2xl min-[1024px]:h-[calc(100dvh-72px)]">
+          <nav
+            className={`navbar-drawer absolute right-0 top-0 flex w-[min(88vw,24rem)] flex-col gap-1 overflow-y-auto border-l border-white/70 bg-white/85 p-5 shadow-2xl backdrop-blur-2xl ${
+              compact
+                ? "h-[calc(100dvh-56px)]"
+                : "h-[calc(100dvh-56px)] min-[1024px]:h-[calc(100dvh-64px)]"
+            }`}
+          >
             {links.map(([label, id]) => (
               <a
                 key={id}

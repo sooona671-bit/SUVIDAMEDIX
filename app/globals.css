@@ -365,7 +365,7 @@
 
 :root {
   --font-jakarta: "Plus Jakarta Sans";
-  --site-header-height: 60px;
+  --site-header-height: 56px;
   --theme-primary: #0b1220;
   --theme-primary-hover: #1f2937;
   --theme-text: #0b1220;
@@ -377,7 +377,7 @@ html {
   scroll-behavior: smooth;
 }
 section[id] {
-  scroll-margin-top: 5rem;
+  scroll-margin-top: calc(var(--site-header-height) + 8px);
 }
 body {
   background: #f4f7fa;
@@ -398,22 +398,83 @@ body {
   font-size: clamp(2rem, 5vw, 3.75rem);
 }
 .site-header-over-hero {
-  margin-bottom: -60px;
+  margin-bottom: -56px;
+}
+.site-header {
+  min-height: 56px;
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+.site-header-inner {
+  transition: height 180ms ease;
+}
+.site-header .site-nav-links a {
+  padding: 8px 14px;
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.site-header-inner > a > span {
+  font-size: 20px;
+  letter-spacing: -0.06em;
+}
+.site-book-button {
+  height: 40px;
+  min-height: 40px;
+  padding-right: 20px;
+  padding-left: 20px;
+  font-size: 13.5px;
+}
+.site-track-button {
+  height: 36px;
+  min-height: 36px;
+}
+.top-info-bar svg {
+  width: 14px;
+  height: 14px;
+}
+.site-header.is-compact .site-header-inner {
+  height: 56px;
+}
+.site-header.is-compact .site-header-inner > a > img {
+  height: 32px;
+  width: 32px;
+}
+.site-header.is-compact .site-book-button {
+  min-height: 36px;
+}
+.site-menu-button {
+  margin-left: 2px;
 }
 @media (min-width: 768px) {
   :root {
-    --site-header-height: 92px;
+    --site-header-height: 56px;
   }
   .site-header-over-hero {
-    margin-bottom: -72px;
+    margin-bottom: -56px;
   }
 }
 @media (min-width: 1024px) {
   :root {
-    --site-header-height: 104px;
+    --site-header-height: 96px;
+  }
+  .site-header {
+    min-height: 64px;
+  }
+  .site-header-inner {
+    height: 64px;
   }
   .hero-fixed-content {
     padding-top: calc(var(--site-header-height) + 32px);
+  }
+  .site-header-over-hero {
+    margin-bottom: -64px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .site-header-inner {
+    transition: none;
   }
 }
 .hero-glow-bg {
@@ -943,9 +1004,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 @media (min-width: 1441px) {
-  .site-nav-links {
-    font-size: clamp(14px, 0.95vw, 17px);
-  }
   .hero-content {
     max-width: 1600px;
     padding-top: 96px;

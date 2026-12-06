@@ -89,9 +89,9 @@ export function TopInfoBar({ clinic }: { clinic?: ClinicSettings | null }) {
   const email = value(clinic, "email") as string;
   const whatsapp = value(clinic, "whatsapp_number") as string;
   return (
-    <div className="hidden h-8 border-b border-slate-200/80 bg-slate-50 text-[13px] leading-none text-slate-600 md:block">
-      <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-4 px-[clamp(16px,4vw,64px)]">
-        <div className="flex items-center gap-5">
+    <div className="top-info-bar hidden h-8 border-b border-slate-200/80 bg-slate-50 text-[12.5px] leading-none text-slate-600 min-[1024px]:block">
+      <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-3 px-[clamp(16px,4vw,64px)]">
+        <div className="flex items-center gap-3">
           <a
             href={`tel:${digits(phone)}`}
             className="inline-flex items-center gap-1.5 hover:text-[var(--theme-text)]"
