@@ -16,36 +16,16 @@ const links = [
 export function Navbar({
   overHero = false,
   fixedInShell = false,
-  compactOverride,
+  scrolled = false,
 }: {
   overHero?: boolean;
   fixedInShell?: boolean;
-  compactOverride?: boolean;
+  scrolled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("");
-  const [internalCompact, setInternalCompact] = useState(false);
-  const compact = compactOverride ?? internalCompact;
 
   useEffect(() => {
-    const updateCompact = () => setInternalCompact(window.scrollY > 24);
-    if (compactOverride === undefined) {
-      updateCompact();
-      window.addEventListener("scroll", updateCompact, { passive: true });
-    }
-    let attempts = 0;
-    let frame = 0;
-    const scrollToHash = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1));
-      if (!id) return;
-      const section = document.getElementById(id);
-      if (section) {
-        section.scrollIntoView({ behavior: "smooth", block: "start" });
-        return;
-      }
-      if (attempts++ < 120) frame = window.requestAnimationFrame(scrollToHash);
-    };
-    frame = window.requestAnimationFrame(scrollToHash);
     const sections = links
       .map(([, id]) => document.getElementById(id))
       .filter((section): section is HTMLElement => section !== null);
@@ -60,16 +40,13 @@ export function Navbar({
           )[0];
         if (visible) setActive(visible.target.id);
       },
-      { rootMargin: "-104px 0px -70% 0px", threshold: 0 },
+      { rootMargin: "-112px 0px -70% 0px", threshold: 0 },
     );
     sections.forEach((section) => observer.observe(section));
     return () => {
-      if (compactOverride === undefined)
-        window.removeEventListener("scroll", updateCompact);
-      window.cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [compactOverride]);
+  }, []);
 
   const navigateToSection = (
     event: MouseEvent<HTMLAnchorElement>,
@@ -104,7 +81,7 @@ export function Navbar({
       className={`site-header ${
         fixedInShell ? "site-header-in-shell" : "sticky top-0"
       } z-50 border-b border-slate-200/70 bg-white/[0.72] shadow-[0_3px_14px_rgba(15,23,42,0.06)] backdrop-blur-xl ${
-        compact ? "is-compact" : ""
+        scrolled ? "is-scrolled" : ""
       } ${
         overHero && !fixedInShell ? "site-header-over-hero" : ""
       }`}
@@ -157,24 +134,14 @@ export function Navbar({
         </div>
       </div>
       {open && (
-        <div
-          className={`fixed inset-0 z-40 min-[1100px]:hidden ${
-            compact ? "top-14 min-[1024px]:top-14" : "top-14 min-[1024px]:top-16"
-          }`}
-        >
+        <div className="navbar-menu-overlay fixed inset-x-0 bottom-0 top-14 z-40 min-[1024px]:top-16 min-[1100px]:hidden">
           <button
             type="button"
             aria-label="Close menu"
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-slate-950/20 backdrop-blur-sm"
           />
-          <nav
-            className={`navbar-drawer absolute right-0 top-0 flex w-[min(88vw,24rem)] flex-col gap-1 overflow-y-auto border-l border-white/70 bg-white/85 p-5 shadow-2xl backdrop-blur-2xl ${
-              compact
-                ? "h-[calc(100dvh-56px)]"
-                : "h-[calc(100dvh-56px)] min-[1024px]:h-[calc(100dvh-64px)]"
-            }`}
-          >
+          <nav className="navbar-drawer absolute right-0 top-0 flex h-full w-[min(88vw,24rem)] flex-col gap-1 overflow-y-auto border-l border-white/70 bg-white/85 p-5 shadow-2xl backdrop-blur-2xl">
             {links.map(([label, id]) => (
               <a
                 key={id}

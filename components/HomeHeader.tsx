@@ -6,19 +6,19 @@ import { TopInfoBar } from "@/components/ContactDetails";
 import type { ClinicSettings } from "@/lib/content";
 
 export function HomeHeader({ clinic }: { clinic?: ClinicSettings | null }) {
-  const [compact, setCompact] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     let frame = 0;
-    let compactState = false;
+    let scrolledState = false;
     const update = () => {
       if (frame) return;
       frame = window.requestAnimationFrame(() => {
         frame = 0;
         const scrollY = window.scrollY;
-        if (!compactState && scrollY > 40) compactState = true;
-        else if (compactState && scrollY < 10) compactState = false;
-        setCompact(compactState);
+        if (!scrolledState && scrollY > 16) scrolledState = true;
+        else if (scrolledState && scrollY < 4) scrolledState = false;
+        setScrolled(scrolledState);
       });
     };
     update();
@@ -33,11 +33,11 @@ export function HomeHeader({ clinic }: { clinic?: ClinicSettings | null }) {
     <>
       <div
         className={`home-header-shell fixed inset-x-0 top-0 z-50 ${
-          compact ? "is-compact" : ""
+          scrolled ? "is-scrolled" : ""
         }`}
       >
         <TopInfoBar clinic={clinic} />
-        <Navbar overHero fixedInShell compactOverride={compact} />
+        <Navbar overHero fixedInShell scrolled={scrolled} />
       </div>
       <div className="home-header-spacer" aria-hidden="true" />
     </>

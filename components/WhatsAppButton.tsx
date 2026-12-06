@@ -99,7 +99,7 @@ export function WhatsAppButton({ clinic }: { clinic?: ClinicSettings | null }) {
     welcomeVisible && !welcomeHidden && !formFocused && !inAvoidedArea;
   return (
     <div
-      className={`fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2 transition-opacity duration-200 md:bottom-5 md:right-5 md:gap-3 ${
+      className={`fixed bottom-6 right-6 z-[60] flex flex-col items-end gap-2 transition-opacity duration-200 md:bottom-6 md:right-6 md:gap-3 ${
         formFocused ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >

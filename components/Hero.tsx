@@ -85,12 +85,12 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
             height={150}
             unoptimized
             priority
-            className="mb-5 h-[clamp(72px,8vw,130px)] w-[clamp(72px,8vw,130px)] overflow-visible object-contain drop-shadow-[0_4px_24px_rgba(255,255,255,0.28)]"
+            className="mb-5 h-[clamp(72px,6vw,120px)] w-[clamp(72px,6vw,120px)] overflow-visible object-contain drop-shadow-[0_4px_24px_rgba(255,255,255,0.28)]"
           />
           <span className="mb-3 block text-[11px] font-bold uppercase tracking-[0.2em] text-white/90 sm:text-xs">
             {settings?.hero_label || "YOUR FAMILY'S HEALTH PARTNER"}
           </span>
-          <h1 className="max-w-[740px] text-[clamp(40px,5.2vw,80px)] font-extrabold leading-[1.03] tracking-tight text-white drop-shadow-md">
+          <h1 className="max-w-[740px] text-[clamp(40px,4.4vw,76px)] font-extrabold leading-[1.03] tracking-tight text-white drop-shadow-md">
             {headline.map((line, index) => (
               <span className="block" key={`${line}-${index}`}>
                 {line}
@@ -120,7 +120,7 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
           </div>
         </div>
 
-        <div className="hero-fixed-stats absolute grid w-[min(580px,45vw)] grid-cols-4 gap-4 rounded-[22px] border border-white/35 bg-white/15 p-5 text-center text-white shadow-xl backdrop-blur-xl">
+        <div className="hero-fixed-stats absolute grid w-[min(640px,48vw)] grid-cols-4 gap-4 rounded-[22px] border border-white/35 bg-white/15 p-5 text-center text-white shadow-xl backdrop-blur-xl">
           {stats.map(([value, label]) => (
             <div key={label} className="min-w-0">
               <div className="text-[clamp(22px,2vw,36px)] font-extrabold leading-none">
