@@ -132,6 +132,7 @@
 .hero-fixed {
   height: clamp(640px, 88vh, 900px);
   background: #2e4a6b;
+  overflow: visible;
 }
 .hero-fixed-photo {
   position: absolute;
@@ -155,6 +156,9 @@
 .hero-fixed-content {
   min-height: 100%;
 }
+.hero-fixed-copy > img {
+  overflow: visible;
+}
 .hero-fixed-primary {
   background: linear-gradient(180deg, #30333a 0%, #090b0e 54%, #000 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.3);
@@ -176,7 +180,18 @@
   background: rgba(255, 255, 255, 0.25) !important;
 }
 .hero-fixed-stats {
-  max-width: 580px;
+  right: clamp(16px, 2.5vw, 48px);
+  bottom: clamp(24px, 2.5vw, 48px);
+  max-width: calc(100% - 32px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.hero-fixed-stats > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hero-fixed-stats > div > div:last-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .hero-fixed-mobile-stats {
   display: none;
@@ -350,6 +365,7 @@
 
 :root {
   --font-jakarta: "Plus Jakarta Sans";
+  --site-header-height: 60px;
   --theme-primary: #0b1220;
   --theme-primary-hover: #1f2937;
   --theme-text: #0b1220;
@@ -385,8 +401,19 @@ body {
   margin-bottom: -60px;
 }
 @media (min-width: 768px) {
+  :root {
+    --site-header-height: 92px;
+  }
   .site-header-over-hero {
     margin-bottom: -72px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --site-header-height: 104px;
+  }
+  .hero-fixed-content {
+    padding-top: calc(var(--site-header-height) + 32px);
   }
 }
 .hero-glow-bg {
