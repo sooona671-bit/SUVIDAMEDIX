@@ -11,7 +11,7 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 import { Specialties } from "@/components/Specialties";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { ContactDetails } from "@/components/ContactDetails";
-import { getSiteContent } from "@/lib/content";
+import { getGroupHomeContent, getSiteContent } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -21,15 +21,19 @@ export const metadata: Metadata = {
 };
 
 export default async function HospitalPage() {
+  const [site, groupHome] = await Promise.all([
+    getSiteContent(),
+    getGroupHomeContent(),
+  ]);
   const { settings, features, doctors, specialties, locations, clinic, about } =
-    await getSiteContent();
+    site;
   return (
     <div className="public-site-shell">
       <HomeHeader clinic={clinic} />
       <PublicDataRefresh />
       <ScrollReveal />
       <main className="pb-24 md:pb-0">
-        <Hero settings={settings} />
+        <Hero settings={settings} divisions={groupHome.divisions} />
         <Features settings={settings} cards={features} />
         <Specialties specialties={specialties} />
         <About content={about} settings={settings} />

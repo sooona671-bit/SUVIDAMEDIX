@@ -16,7 +16,7 @@ const divisionDefaults = [
     id: "medical-supplier",
     title: "Medical Supplier",
     link: "/medical-supplier",
-    description: "Reliable medical equipment supply",
+    description: "Reliable medical equipment",
     Icon: Package,
   },
   {
@@ -34,6 +34,9 @@ const legacyDescriptions: Record<string, string> = {
     "Reliable medical supplies for healthcare professionals.",
   pharmacy: "A welcoming destination for everyday pharmacy needs.",
 };
+const outdatedDivisionDescriptions = new Set([
+  "Reliable medical equipment supply",
+]);
 const legacyTitles: Record<string, string> = {
   hospital: "Suvida Medix Hospital",
 };
@@ -41,31 +44,31 @@ const legacyTitles: Record<string, string> = {
 export function DivisionCards({
   divisions,
   className = "",
-  hideDivision,
 }: {
   divisions: GroupDivision[];
   className?: string;
-  hideDivision?: GroupDivision["id"];
 }) {
   const pathname = usePathname();
 
   return (
     <nav
       aria-label="Suvida Medix divisions"
-      className={`division-cards ${hideDivision ? "division-cards-two" : ""} ${className}`}
+      className={`division-cards ${className}`}
     >
-      {divisionDefaults
-        .filter((defaults) => defaults.id !== hideDivision)
-        .map((defaults) => {
+      {divisionDefaults.map((defaults) => {
         const division = divisions.find((item) => item.id === defaults.id);
         const title =
           !division?.title || division.title === legacyTitles[defaults.id]
             ? defaults.title
             : division.title;
-        const href = division?.link || defaults.link;
+        const href =
+          pathname === defaults.link
+            ? `${defaults.link}#${defaults.id === "hospital" ? "home" : "coming-soon"}`
+            : division?.link || defaults.link;
         const description =
           !division?.description ||
-          division.description === legacyDescriptions[defaults.id]
+          division.description === legacyDescriptions[defaults.id] ||
+          outdatedDivisionDescriptions.has(division.description)
             ? defaults.description
             : division.description;
         const Icon = defaults.Icon;
@@ -81,7 +84,12 @@ export function DivisionCards({
               <Icon aria-hidden="true" />
             </span>
             <span className="division-card-content">
-              <span className="division-card-title">{title}</span>
+              <span className="division-card-heading">
+                <span className="division-card-title">{title}</span>
+                {isActive && (
+                  <span className="division-card-current">You are here</span>
+                )}
+              </span>
               <span className="division-card-description">{description}</span>
             </span>
             <span className="division-card-link" aria-hidden="true">
@@ -92,7 +100,7 @@ export function DivisionCards({
             </span>
           </a>
         );
-        })}
+      })}
     </nav>
   );
 }

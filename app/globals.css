@@ -157,9 +157,15 @@
   );
 }
 .hero-fixed-content {
+  display: flex;
   min-height: inherit;
+  height: auto;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 40px;
   padding-top: calc(var(--site-header-height) + 32px);
-  padding-bottom: 32px;
+  padding-bottom: 40px;
 }
 .hero-fixed-copy > img {
   overflow: visible;
@@ -303,6 +309,20 @@
   flex: 1;
   gap: 5px;
 }
+.division-card-heading {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.division-card-current {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 0 1px 5px rgba(15, 23, 42, 0.28);
+}
 .division-card-title {
   overflow: hidden;
   color: #fff;
@@ -349,10 +369,56 @@
   height: 17px;
 }
 .group-home-hero {
+  display: flex;
+  min-height: max(680px, calc(100vh - var(--site-header-height)));
+  align-items: stretch;
+  isolation: isolate;
+  background-color: #2e4a6b;
+  color: #fff;
+  overflow: visible;
+  padding-top: 0 !important;
+  padding-bottom: 184px !important;
+}
+.group-home-hero-photo {
+  z-index: -1;
+  overflow: hidden;
+}
+.group-home-hero-overlay {
+  background:
+    linear-gradient(
+      0deg,
+      rgba(23, 45, 70, 0.48) 0%,
+      rgba(23, 45, 70, 0.12) 24%,
+      transparent 48%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(46, 74, 107, 0.78) 0%,
+      rgba(46, 74, 107, 0.7) 36%,
+      rgba(46, 74, 107, 0.42) 50%,
+      rgba(46, 74, 107, 0) 60%
+    );
+}
+.group-home-hero-content {
   min-height: max(680px, calc(100vh - var(--site-header-height)));
   justify-content: center;
-  padding-top: calc(var(--site-header-height) + 32px) !important;
-  padding-bottom: 184px !important;
+  padding-top: calc(var(--site-header-height) + 32px);
+  padding-bottom: 184px;
+}
+.group-home-hero-content > img {
+  overflow: visible;
+}
+.group-home-hero-content > h1,
+.group-home-hero-content > p {
+  color: #fff;
+  text-align: left;
+  text-shadow: 0 2px 12px rgba(15, 23, 42, 0.28);
+}
+.group-home-hero-content > .hero-fixed-primary {
+  min-height: 48px;
+}
+.group-home-hero-content ~ .home-division-cards {
+  max-width: 1400px;
 }
 .home-division-cards {
   position: absolute;
@@ -368,9 +434,9 @@
   margin-inline: auto;
 }
 .division-placeholder-hero {
-  min-height: calc(100vh - var(--site-header-height));
+  min-height: max(640px, calc(100vh - var(--site-header-height)));
   padding-top: calc(var(--site-header-height) + 32px);
-  padding-bottom: 184px;
+  padding-bottom: 192px;
 }
 .division-placeholder-content {
   position: relative;
@@ -379,7 +445,7 @@
 .division-placeholder-cards {
   position: absolute;
   right: clamp(20px, 5vw, 80px);
-  bottom: 32px;
+  bottom: 40px;
   left: clamp(20px, 5vw, 80px);
   width: auto;
   max-width: 1400px;
@@ -472,8 +538,9 @@
     min-height: 0;
     flex-direction: column;
     align-items: stretch;
-    gap: 0;
-    padding: 0 16px 24px;
+    justify-content: flex-start;
+    gap: 40px;
+    padding: 0 16px 40px;
     margin-top: -24px;
   }
   .hero-fixed-copy {
@@ -499,6 +566,7 @@
     gap: 12px;
   }
   .division-card {
+    height: 104px;
     align-items: center;
     padding: 16px 20px;
   }
@@ -533,8 +601,15 @@
 @media (max-width: 1099px) {
   .group-home-hero {
     min-height: 0;
-    padding-top: calc(var(--site-header-height) + 32px) !important;
-    padding-bottom: 32px !important;
+    padding-bottom: 40px !important;
+  }
+  .group-home-hero-content {
+    min-height: 0;
+    padding-top: calc(var(--site-header-height) + 32px);
+    padding-bottom: 0;
+  }
+  .group-home-hero-content > img {
+    align-self: flex-start;
   }
   .home-division-cards {
     position: relative;
@@ -548,15 +623,33 @@
   .division-placeholder-hero {
     min-height: 0;
     padding-top: calc(var(--site-header-height) + 32px);
-    padding-bottom: 32px;
+    padding-bottom: 40px;
   }
   .division-placeholder-cards {
     position: relative;
     inset: auto;
     width: 100%;
-    margin-top: 28px;
+    margin-top: 40px;
   }
-  .division-cards-two {
+  .division-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1099px) {
+  .hero-fixed {
+    min-height: 0;
+  }
+  .hero-fixed-content {
+    min-height: 0;
+    padding-top: calc(var(--site-header-height) + 32px);
+  }
+  .hero-fixed-content > .hospital-division-cards {
+    position: relative;
+    inset: auto;
+    width: 100%;
+  }
+  .division-cards {
     grid-template-columns: minmax(0, 1fr);
   }
 }

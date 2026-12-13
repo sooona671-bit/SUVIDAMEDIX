@@ -54,7 +54,6 @@ export function DivisionPlaceholder({
       </section>
       <DivisionCards
         divisions={divisions}
-        hideDivision={division === "Medical Supplier" ? "medical-supplier" : "pharmacy"}
         className="division-placeholder-cards"
       />
     </main>

@@ -1,5 +1,17 @@
 import Image from "next/image";
-import { Hospital, Pill, Stethoscope, Truck } from "lucide-react";
+import {
+  BadgeCheck,
+  Clock3,
+  HeartHandshake,
+  Mail,
+  MessageCircle,
+  PhoneCall,
+  Users,
+  Hospital,
+  Pill,
+  Stethoscope,
+  Truck,
+} from "lucide-react";
 import type { ClinicSettings, GroupHomeContent, GroupDivision } from "@/lib/content";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
 import { optimizedLocalImage } from "@/lib/image-assets";
@@ -46,60 +58,148 @@ export function GroupHome({
   content: GroupHomeContent;
   clinic: ClinicSettings;
 }) {
-  const phone = content.contact_phone || clinic.phone || clinic.appointment_phone;
+  const phone = clinic.phone || clinic.appointment_phone || content.contact_phone;
   const whatsapp = (
-    content.contact_whatsapp ||
     clinic.whatsapp_number ||
     clinic.appointment_phone ||
+    content.contact_whatsapp ||
     ""
   ).replace(/\D/g, "");
-  const email = content.contact_email || clinic.email;
+  const email = clinic.email || content.contact_email;
+  const supportHours = clinic.opd_hours || clinic.opening_hours;
 
   return (
     <main>
-      <section className="group-home-hero relative isolate overflow-hidden bg-slate-50 px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-16 lg:px-14 lg:pb-24 lg:pt-20">
-        <div className="absolute inset-0 -z-10">
+      <section className="group-home-hero relative isolate bg-[#2E4A6B]">
+        <div className="group-home-hero-photo absolute inset-0">
           <Image
-            src={optimizedLocalImage(content.hero_image_url)}
+            src={optimizedLocalImage(content.hero_image_url || "/images/hero-main.jpg")}
             alt=""
             fill
             priority
             quality={90}
             sizes="100vw"
-            className="object-cover object-center opacity-[0.12]"
+            className="object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/85 to-white/70" />
+          <div className="group-home-hero-overlay absolute inset-0" />
         </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-56 bg-gradient-to-t from-[#2E4A6B]/75 via-[#2E4A6B]/20 to-transparent"
-        />
-        <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-10 -z-10 h-72 w-72 rounded-full bg-teal-300/20 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-20 bottom-0 -z-10 h-80 w-80 rounded-full bg-sky-300/20 blur-3xl" />
-        <div className="mx-auto flex max-w-[1280px] flex-col items-center text-center">
+        <div className="group-home-hero-content relative z-10 mx-auto flex w-full max-w-[1600px] flex-col items-start px-[clamp(20px,5vw,80px)]">
           <Image
             src="/images/logo-mark-trimmed.png"
             alt="Suvida Medix logo"
-            width={144}
-            height={144}
+            width={150}
+            height={150}
             priority
             unoptimized
-            className="h-24 w-24 object-contain drop-shadow-sm sm:h-32 sm:w-32"
+            className="mb-5 h-[clamp(72px,6vw,120px)] w-[clamp(72px,6vw,120px)] overflow-visible object-contain drop-shadow-[0_4px_24px_rgba(255,255,255,0.28)]"
           />
-          <h1 className="mt-5 text-4xl font-extrabold leading-tight tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
-            {content.hero_headline}
+          <span className="mb-3 block text-[11px] font-bold uppercase tracking-[0.2em] text-white/90 sm:text-xs">
+            SUVIDA MEDIX GROUP
+          </span>
+          <h1 className="max-w-[740px] text-[clamp(40px,4.4vw,76px)] font-extrabold leading-[1.03] tracking-tight text-white drop-shadow-md">
+            {content.hero_tagline || content.hero_headline}
           </h1>
-          <p className="mt-4 rounded-2xl border border-white/80 bg-white/65 px-5 py-3 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur-xl sm:text-base">
-            {content.hero_tagline}
-          </p>
-          <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
+          <p className="mt-5 max-w-[560px] text-[clamp(15px,1.15vw,18px)] font-medium leading-relaxed text-white/90 drop-shadow-sm">
             {content.hero_subtext}
           </p>
+          <PrimaryButton
+            href="#divisions"
+            className="hero-fixed-primary mt-7"
+          >
+            EXPLORE OUR SERVICES
+          </PrimaryButton>
         </div>
         <DivisionCards
           divisions={content.divisions}
           className="home-division-cards"
         />
+      </section>
+
+      <section
+        id="contact"
+        className="scroll-mt-24 bg-white px-5 py-8 sm:px-8 lg:px-14"
+      >
+        <div className="mx-auto max-w-[1280px]">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { label: "Trusted care", Icon: HeartHandshake },
+              { label: "Experienced team", Icon: Users },
+              { label: "Quality service", Icon: BadgeCheck },
+              {
+                label: "Support hours",
+                value: supportHours || "Contact us for current hours",
+                Icon: Clock3,
+              },
+            ].map(({ label, value, Icon }) => (
+              <article
+                key={label}
+                className="about-clean-card flex min-h-[86px] items-center gap-3 rounded-[20px] border border-[#EEF2F6] bg-white p-4 text-[var(--theme-text)]"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0F9D8A]/10 text-[#0F9D8A]">
+                  <Icon className="h-5 w-5" strokeWidth={1.8} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold">{label}</span>
+                  {value && (
+                    <span className="mt-1 block text-xs leading-relaxed text-slate-500">
+                      {value}
+                    </span>
+                  )}
+                </span>
+              </article>
+            ))}
+          </div>
+
+          <article className="about-clean-card mt-4 rounded-[20px] border border-[#EEF2F6] bg-white p-5 text-[var(--theme-text)] sm:p-6">
+            <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+              <div>
+                <h2 className="text-xl font-bold text-slate-950">
+                  {content.contact_heading}
+                </h2>
+                <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-slate-600">
+                  {phone && (
+                    <a
+                      className="inline-flex items-center gap-2 hover:text-[#0F9D8A]"
+                      href={`tel:${phone.replace(/\D/g, "")}`}
+                    >
+                      <PhoneCall className="h-4 w-4" />
+                      {phone}
+                    </a>
+                  )}
+                  {whatsapp && (
+                    <a
+                      className="inline-flex items-center gap-2 hover:text-[#0F9D8A]"
+                      href={`https://wa.me/${whatsapp}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      WhatsApp
+                    </a>
+                  )}
+                  {email && (
+                    <a
+                      className="inline-flex items-center gap-2 hover:text-[#0F9D8A]"
+                      href={`mailto:${email}`}
+                    >
+                      <Mail className="h-4 w-4" />
+                      {email}
+                    </a>
+                  )}
+                </div>
+              </div>
+              {whatsapp && (
+                <PrimaryButton
+                  href={`https://wa.me/${whatsapp}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Contact us
+                </PrimaryButton>
+              )}
+            </div>
+          </article>
+        </div>
       </section>
 
       <section
@@ -115,57 +215,6 @@ export function GroupHome({
         </div>
       </section>
 
-      <section
-        id="contact"
-        className="scroll-mt-24 bg-slate-50 px-5 py-12 sm:px-8 lg:px-14"
-      >
-        <div className="mx-auto max-w-[1280px] rounded-[26px] border border-white/90 bg-white/65 p-6 shadow-[0_18px_52px_rgba(15,23,42,0.09)] backdrop-blur-xl sm:p-8">
-          <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-            <div>
-              <h2 className="text-xl font-bold text-slate-950">
-                {content.contact_heading}
-              </h2>
-              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-slate-700">
-                {phone && (
-                  <a
-                    className="inline-flex items-center gap-2 hover:text-[#0F9D8A]"
-                    href={`tel:${phone.replace(/\D/g, "")}`}
-                  >
-                    {phone}
-                  </a>
-                )}
-                {whatsapp && (
-                  <a
-                    className="inline-flex items-center gap-2 hover:text-[#0F9D8A]"
-                    href={`https://wa.me/${whatsapp}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    WhatsApp
-                  </a>
-                )}
-                {email && (
-                  <a
-                    className="inline-flex items-center gap-2 hover:text-[#0F9D8A]"
-                    href={`mailto:${email}`}
-                  >
-                    {email}
-                  </a>
-                )}
-              </div>
-            </div>
-            {whatsapp && (
-              <PrimaryButton
-                href={`https://wa.me/${whatsapp}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Contact us
-              </PrimaryButton>
-            )}
-          </div>
-        </div>
-      </section>
     </main>
   );
 }

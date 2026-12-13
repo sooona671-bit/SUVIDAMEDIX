@@ -121,7 +121,7 @@ export const defaultGroupHomeContent: GroupHomeContent = {
     {
       id: "medical-supplier",
       title: "Medical Supplier",
-      description: "Reliable medical equipment supply",
+      description: "Reliable medical equipment",
       image_url: "",
       icon: "Truck",
       link: "/medical-supplier",

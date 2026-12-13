@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import { CalendarDays, Search } from "lucide-react";
-import type { SiteSettings } from "@/lib/content";
+import type { GroupDivision, SiteSettings } from "@/lib/content";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
+import { DivisionCards } from "@/components/DivisionCards";
 
 function versionedImageUrl(url: string, updatedAt: string) {
   if (!updatedAt) return url;
@@ -12,8 +13,10 @@ function versionedImageUrl(url: string, updatedAt: string) {
 
 export function Hero({
   settings,
+  divisions,
 }: {
   settings: SiteSettings | null;
+  divisions: GroupDivision[];
 }) {
   const heroImage = settings?.hero_image_url || "/images/hero-main.jpg";
   const desktopImage = versionedImageUrl(
@@ -104,7 +107,10 @@ export function Hero({
             </SecondaryButton>
           </div>
         </div>
-
+        <DivisionCards
+          divisions={divisions}
+          className="hospital-division-cards"
+        />
       </div>
     </section>
   );
