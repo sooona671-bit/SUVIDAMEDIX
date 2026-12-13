@@ -1,19 +1,30 @@
 "use client";
 
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import { Mail, MessageCircle, PhoneCall, X } from "lucide-react";
-import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
+import {
+  ChevronDown,
+  Mail,
+  MessageCircle,
+  PhoneCall,
+  X,
+} from "lucide-react";
 import { Brand } from "@/components/Brand";
 import type { ClinicSettings } from "@/lib/content";
 
-const links = [
+const divisions = [
+  ["Hospital", "/hospital"],
+  ["Medical Supplier", "/medical-supplier"],
+  ["Pharmacy", "/pharmacy"],
+];
+
+const hospitalNavigation = [
   ["Home", "home"],
   ["Services", "services"],
   ["Specialties", "specialties"],
-  ["About", "about"],
   ["Doctors", "doctors"],
+  ["About", "about"],
   ["Contact", "contact"],
 ];
 
@@ -26,24 +37,73 @@ export function Navbar({
   overHero?: boolean;
   fixedInShell?: boolean;
   scrolled?: boolean;
-  clinic?: ClinicSettings | null;
+  clinic?: Partial<ClinicSettings> | null;
 }) {
   const [open, setOpen] = useState(false);
   const [drawerVisible, setDrawerVisible] = useState(false);
-  const [active, setActive] = useState("");
   const [portalReady, setPortalReady] = useState(false);
+  const [currentHash, setCurrentHash] = useState("");
+  const [divisionMenuOpen, setDivisionMenuOpen] = useState(false);
+  const [mobileDivisionsOpen, setMobileDivisionsOpen] = useState(false);
   const pathname = usePathname();
   const drawerRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const phone = clinic?.phone || "+977 974-3622500";
-  const whatsapp = clinic?.whatsapp_number || phone;
-  const email = clinic?.email || "suvidamedix@gmail.com";
-  const whatsappDigits = whatsapp.replace(/\D/g, "");
-  const openDrawer = () => {
-    setDrawerVisible(true);
-    setOpen(true);
-  };
+  const phone = clinic?.phone || clinic?.appointment_phone || "";
+  const whatsapp = (clinic?.whatsapp_number || "").replace(/\D/g, "");
+  const email = clinic?.email || "";
+  const isSupplier = pathname === "/medical-supplier";
+  const isPharmacy = pathname === "/pharmacy";
+  const isHospital = pathname === "/hospital";
+  const divisionLinks = [
+    ["Home (all divisions)", "/"],
+    ["Medical Supplier", "/medical-supplier"],
+    ["Pharmacy", "/pharmacy"],
+  ];
+  const contactHref =
+    pathname === "/"
+      ? "#contact"
+      : pathname === "/hospital"
+        ? "/hospital#contact"
+        : isSupplier || isPharmacy
+          ? whatsapp
+            ? `https://wa.me/${whatsapp}`
+            : email
+              ? `mailto:${email}`
+              : "/hospital#contact"
+          : whatsapp
+            ? `https://wa.me/${whatsapp}`
+            : email
+              ? `mailto:${email}`
+              : "/hospital#contact";
+  const contactTarget = contactHref.startsWith("https://") ? "_blank" : undefined;
+  const navigation = isSupplier
+    ? [
+        ["Home", "/"],
+        ["Products", "/medical-supplier#coming-soon"],
+        ["Contact", contactHref],
+      ]
+    : isPharmacy
+      ? [
+          ["Home", "/"],
+          ["Services", "/pharmacy#coming-soon"],
+          ["Contact", contactHref],
+        ]
+      : hospitalNavigation.map(([label, section]) => [
+          label,
+          label === "Contact" && pathname === "/"
+            ? "#contact"
+            : label === "Home"
+              ? pathname === "/hospital"
+                ? "#home"
+                : "/"
+              : pathname === "/hospital"
+                ? `#${section}`
+                : `/hospital#${section}`,
+        ]);
+  const actionHref = isSupplier || isPharmacy ? contactHref : "/hospital#booking";
+  const actionLabel = isSupplier || isPharmacy ? "Contact us" : "Book appointment";
+
   const closeDrawer = () => setOpen(false);
 
   useEffect(() => {
@@ -51,32 +111,26 @@ export function Navbar({
   }, []);
 
   useEffect(() => {
-    const sections = links
-      .map(([, id]) => document.getElementById(id))
-      .filter((section): section is HTMLElement => section !== null);
-    if (!sections.length) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort(
-            (a, b) =>
-              a.target.getBoundingClientRect().top -
-              b.target.getBoundingClientRect().top,
-          )[0];
-        if (visible) setActive(visible.target.id);
-      },
-      { rootMargin: "-112px 0px -70% 0px", threshold: 0 },
-    );
-    sections.forEach((section) => observer.observe(section));
-    return () => {
-      observer.disconnect();
-    };
+    closeDrawer();
+    setDivisionMenuOpen(false);
+    setMobileDivisionsOpen(false);
+    setCurrentHash(window.location.hash.slice(1));
+  }, [pathname]);
+
+  useEffect(() => {
+    const updateHash = () => setCurrentHash(window.location.hash.slice(1));
+    window.addEventListener("hashchange", updateHash);
+    return () => window.removeEventListener("hashchange", updateHash);
   }, []);
 
   useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
+    if (!divisionMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDivisionMenuOpen(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [divisionMenuOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -84,22 +138,19 @@ export function Navbar({
     const alreadyLocked = root.classList.contains("menu-scroll-locked");
     root.classList.add("menu-scroll-locked");
     closeButtonRef.current?.focus();
-
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        setOpen(false);
+        closeDrawer();
         return;
       }
       if (event.key !== "Tab" || !drawerRef.current) return;
-
       const focusable = Array.from(
         drawerRef.current.querySelectorAll<HTMLElement>(
           'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
         ),
       ).filter((element) => element.offsetParent !== null);
       if (!focusable.length) return;
-
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (event.shiftKey && document.activeElement === first) {
@@ -110,7 +161,6 @@ export function Navbar({
         first.focus();
       }
     };
-
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       if (!alreadyLocked) root.classList.remove("menu-scroll-locked");
@@ -147,33 +197,29 @@ export function Navbar({
     }
   };
 
-  const navigateToSection = (
-    event: MouseEvent<HTMLAnchorElement>,
-    id: string,
-  ) => {
-    closeDrawer();
-    if (
-      window.location.pathname !== "/" ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    )
-      return;
-    const section = document.getElementById(id);
-    if (!section) return;
-    event.preventDefault();
-    window.history.pushState(null, "", `/#${id}`);
-    section.scrollIntoView({ behavior: "smooth", block: "start" });
+  const active = (href: string) => {
+    if (href.includes("#")) {
+      const [path, hash] = href.split("#");
+      const targetPath = path || pathname;
+      return (
+        pathname === targetPath &&
+        (currentHash ? currentHash === hash : hash === "home" && pathname === "/hospital")
+      );
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
-
-  const linkClass = (id: string) =>
-    `block rounded-full border border-transparent px-[14px] py-2 text-[14.5px] font-medium transition-colors ${
-      active === id
-        ? "border-white/50 bg-white/70 text-[var(--theme-primary)] shadow-sm backdrop-blur-md"
-        : "font-medium text-slate-700 hover:border-white/40 hover:bg-white/40 hover:text-[var(--theme-text)]"
-    }`;
+  const actionButton = (mobile = false) => (
+    <a
+      href={actionHref}
+      target={actionHref.startsWith("https://") ? "_blank" : undefined}
+      rel={actionHref.startsWith("https://") ? "noreferrer" : undefined}
+      onClick={mobile ? closeDrawer : undefined}
+      tabIndex={mobile ? (open ? 0 : -1) : undefined}
+      className="site-book-button"
+    >
+      {actionLabel}
+    </a>
+  );
 
   return (
     <>
@@ -182,9 +228,7 @@ export function Navbar({
           fixedInShell ? "site-header-in-shell" : "sticky top-0"
         } z-50 border-b border-slate-200/70 bg-white/[0.72] shadow-[0_3px_14px_rgba(15,23,42,0.06)] backdrop-blur-xl ${
           scrolled ? "is-scrolled" : ""
-        } ${
-          overHero && !fixedInShell ? "site-header-over-hero" : ""
-        }`}
+        } ${overHero && !fixedInShell ? "site-header-over-hero" : ""}`}
       >
         <div className="site-header-inner mx-auto flex h-14 w-full max-w-[1600px] items-center px-[clamp(16px,4vw,64px)] min-[1024px]:h-16">
           <Brand
@@ -193,49 +237,92 @@ export function Navbar({
             imageClassName="h-9 w-9"
             wordmarkClassName="max-[479px]:hidden"
           />
-          <nav className="site-nav-links ml-3 shrink-0 items-center gap-0.5 min-[1100px]:ml-4">
-            {links.map(([label, id]) => (
+          <nav aria-label="Main navigation" className="site-nav-links ml-auto items-center gap-1">
+            {navigation.map(([label, href]) => (
               <a
-                key={id}
-                href={`/#${id}`}
-                onClick={(event) => navigateToSection(event, id)}
-                className={`${linkClass(id)} whitespace-nowrap`}
-                aria-current={active === id ? "location" : undefined}
+                key={href}
+                href={href}
+                aria-current={active(href) ? "page" : undefined}
+                className={`site-nav-link ${active(href) ? "is-active" : ""}`}
               >
                 {label}
               </a>
             ))}
+            {isHospital && (
+              <div
+                className="site-services-menu"
+                onBlur={(event) => {
+                  if (
+                    !event.currentTarget.contains(
+                      event.relatedTarget as Node | null,
+                    )
+                  ) {
+                    setDivisionMenuOpen(false);
+                  }
+                }}
+              >
+                <button
+                  type="button"
+                  className="site-nav-link site-divisions-trigger"
+                  aria-haspopup="true"
+                  aria-expanded={divisionMenuOpen}
+                  onClick={() => setDivisionMenuOpen((current) => !current)}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setDivisionMenuOpen(true);
+                    }
+                  }}
+                >
+                  Our Divisions
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={divisionMenuOpen ? "is-rotated" : ""}
+                  />
+                </button>
+                <div
+                  className={`site-services-dropdown ${
+                    divisionMenuOpen ? "is-open" : ""
+                  }`}
+                  role="menu"
+                >
+                  {divisionLinks.map(([label, href]) => (
+                    <a
+                      key={href}
+                      href={href}
+                      role="menuitem"
+                      tabIndex={divisionMenuOpen ? 0 : -1}
+                      onClick={() => setDivisionMenuOpen(false)}
+                    >
+                      {label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+            {actionButton()}
           </nav>
-          <div className="ml-auto flex shrink-0 items-center gap-2 min-[1280px]:ml-4 min-[1280px]:gap-2">
-            <PrimaryButton
-              href="/#booking"
-              className="site-book-button min-h-10 shrink-0 whitespace-nowrap px-5 text-[13.5px] tracking-wide"
-            >
-              <span className="max-[479px]:hidden">BOOK APPOINTMENT</span>
-              <span className="min-[480px]:hidden">BOOK</span>
-            </PrimaryButton>
-            <SecondaryButton
-              href="/booking-status"
-              className="site-track-button hidden min-h-9 shrink-0 whitespace-nowrap border-transparent bg-transparent px-3 py-2 text-[11px] tracking-wide text-slate-600 shadow-none hover:border-slate-200 hover:bg-white/50 min-[1280px]:inline-flex"
-            >
-              TRACK BOOKING
-            </SecondaryButton>
-            <button
-              ref={menuButtonRef}
-              type="button"
-              aria-label={open ? "Close menu" : "Open menu"}
-              aria-expanded={open}
-              aria-controls="navbar-drawer"
-              onClick={() => (open ? closeDrawer() : openDrawer())}
-              className={`site-menu-button ${open ? "is-open" : ""}`}
-            >
-              <span className="site-menu-icon" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </span>
-            </button>
-          </div>
+          <button
+            ref={menuButtonRef}
+            type="button"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="navbar-drawer"
+            onClick={() => {
+              if (open) closeDrawer();
+              else {
+                setDrawerVisible(true);
+                setOpen(true);
+              }
+            }}
+            className={`site-menu-button ${open ? "is-open" : ""}`}
+          >
+            <span className="site-menu-icon" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          </button>
         </div>
       </header>
       {portalReady &&
@@ -265,7 +352,11 @@ export function Navbar({
               onTransitionEnd={handleDrawerTransitionEnd}
             >
               <div className="navbar-drawer-heading">
-                <span className="text-sm font-bold text-slate-500">MENU</span>
+                <Brand
+                  className="shrink-0"
+                  imageClassName="h-9 w-9"
+                  wordmarkClassName="text-base"
+                />
                 <button
                   ref={closeButtonRef}
                   type="button"
@@ -278,60 +369,96 @@ export function Navbar({
                 </button>
               </div>
               <div className="navbar-drawer-links">
-                {links.map(([label, id]) => (
+                {navigation.map(([label, href]) => (
                   <a
-                    key={id}
-                    href={`/#${id}`}
-                    onClick={(event) => navigateToSection(event, id)}
-                    className={`navbar-drawer-link ${
-                      active === id ? "is-active" : ""
-                    }`}
-                    aria-current={active === id ? "location" : undefined}
+                    key={href}
+                    href={href}
+                    target={href.startsWith("https://") ? "_blank" : undefined}
+                    rel={href.startsWith("https://") ? "noreferrer" : undefined}
+                    onClick={closeDrawer}
+                    className={`navbar-drawer-link ${active(href) ? "is-active" : ""}`}
+                    aria-current={active(href) ? "page" : undefined}
                     tabIndex={open ? 0 : -1}
                   >
                     {label}
                   </a>
                 ))}
               </div>
+              {isHospital ? (
+                <div className="navbar-drawer-divisions">
+                  <button
+                    type="button"
+                    className="navbar-drawer-divisions-toggle"
+                    aria-expanded={mobileDivisionsOpen}
+                    onClick={() =>
+                      setMobileDivisionsOpen((current) => !current)
+                    }
+                    tabIndex={open ? 0 : -1}
+                  >
+                    <span>Our Divisions</span>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={mobileDivisionsOpen ? "is-rotated" : ""}
+                    />
+                  </button>
+                  {mobileDivisionsOpen &&
+                    divisionLinks.map(([label, href]) => (
+                      <a
+                        key={href}
+                        href={href}
+                        onClick={closeDrawer}
+                        className={`navbar-drawer-service-link ${active(href) ? "is-active" : ""}`}
+                        aria-current={active(href) ? "page" : undefined}
+                        tabIndex={open ? 0 : -1}
+                      >
+                        {label}
+                      </a>
+                    ))}
+                </div>
+              ) : (
+                <div className="navbar-drawer-divisions">
+                  <p>Our divisions</p>
+                  {divisions.map(([label, href]) => (
+                    <a
+                      key={href}
+                      href={href}
+                      onClick={closeDrawer}
+                      className={`navbar-drawer-service-link ${active(href) ? "is-active" : ""}`}
+                      aria-current={active(href) ? "page" : undefined}
+                      tabIndex={open ? 0 : -1}
+                    >
+                      {label}
+                    </a>
+                  ))}
+                </div>
+              )}
               <div className="navbar-drawer-actions">
-                <SecondaryButton
-                  href="/booking-status"
-                  onClick={closeDrawer}
-                  tabIndex={open ? 0 : -1}
-                  className="w-full"
-                >
-                  TRACK BOOKING
-                </SecondaryButton>
-                <PrimaryButton
-                  href="/#booking"
-                  onClick={closeDrawer}
-                  tabIndex={open ? 0 : -1}
-                  className="w-full"
-                >
-                  BOOK APPOINTMENT
-                </PrimaryButton>
+                {actionButton(true)}
               </div>
               <div className="navbar-drawer-contact">
-                <a
-                  href={`tel:${phone.replace(/\D/g, "")}`}
-                  tabIndex={open ? 0 : -1}
-                >
-                  <PhoneCall aria-hidden="true" />
-                  <span>{phone}</span>
-                </a>
-                <a
-                  href={`https://wa.me/${whatsappDigits}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  tabIndex={open ? 0 : -1}
-                >
-                  <MessageCircle aria-hidden="true" />
-                  <span>WhatsApp</span>
-                </a>
-                <a href={`mailto:${email}`} tabIndex={open ? 0 : -1}>
-                  <Mail aria-hidden="true" />
-                  <span>{email}</span>
-                </a>
+                {phone && (
+                  <a href={`tel:${phone.replace(/\D/g, "")}`} tabIndex={open ? 0 : -1}>
+                    <PhoneCall aria-hidden="true" />
+                    <span>{phone}</span>
+                  </a>
+                )}
+                {whatsapp && (
+                  <a
+                    href={`https://wa.me/${whatsapp}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    tabIndex={open ? 0 : -1}
+                  >
+                    <MessageCircle aria-hidden="true" />
+                    <span>WhatsApp</span>
+                  </a>
+                )}
+                {email && (
+                  <a href={`mailto:${email}`} tabIndex={open ? 0 : -1}>
+                    <Mail aria-hidden="true" />
+                    <span>{email}</span>
+                  </a>
+                )}
               </div>
             </nav>
           </div>,

@@ -9,7 +9,7 @@ export default async function NotFound() {
 
   return (
     <div className="public-site-shell">
-      <Navbar />
+      <Navbar clinic={clinic} />
       <main className="flex min-h-[65vh] flex-col items-center justify-center bg-slate-50 px-6 py-20 text-center">
         <Brand
           className="mb-8"
@@ -24,7 +24,7 @@ export default async function NotFound() {
         </h1>
         <div className="mt-8 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
           <PrimaryButton href="/">BACK TO HOME</PrimaryButton>
-          <SecondaryButton href="/#booking">BOOK AN APPOINTMENT</SecondaryButton>
+          <SecondaryButton href="/hospital#booking">BOOK AN APPOINTMENT</SecondaryButton>
         </div>
       </main>
       <Footer clinic={clinic} />

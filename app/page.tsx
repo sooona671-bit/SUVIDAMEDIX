@@ -1,45 +1,28 @@
-import { About } from "@/components/About";
-import { Booking } from "@/components/Booking";
-import { Doctors } from "@/components/Doctors";
-import { Features } from "@/components/Features";
+import type { Metadata } from "next";
 import { Footer } from "@/components/Footer";
-import { Hero } from "@/components/Hero";
+import { GroupHome } from "@/components/GroupHome";
 import { HomeHeader } from "@/components/HomeHeader";
-import { PublicDataRefresh } from "@/components/PublicDataRefresh";
-import { ScrollReveal } from "@/components/ScrollReveal";
-import { Specialties } from "@/components/Specialties";
-import { WhatsAppButton } from "@/components/WhatsAppButton";
-import { ContactDetails } from "@/components/ContactDetails";
-import { getSiteContent } from "@/lib/content";
+import { LegacyHospitalHashRedirect } from "@/components/LegacyHospitalHashRedirect";
+import { getGroupHomeContent, getSiteContent } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Suvida Medix Group | Healthcare and Services",
+  description:
+    "Explore Suvida Medix Hospital, Medical Supplier and Pharmacy services.",
+};
 
-export default async function Home() {
-  const {
-    settings,
-    features,
-    doctors,
-    specialties,
-    locations,
-    clinic,
-    about,
-  } = await getSiteContent();
+export default async function GroupHomePage() {
+  const [site, group] = await Promise.all([
+    getSiteContent(),
+    getGroupHomeContent(),
+  ]);
   return (
     <div className="public-site-shell">
-      <HomeHeader clinic={clinic} />
-      <PublicDataRefresh />
-      <ScrollReveal />
-      <main className="pb-24 md:pb-0">
-        <Hero settings={settings} />
-        <Features settings={settings} cards={features} />
-        <Specialties specialties={specialties} />
-        <About content={about} settings={settings} />
-        <Doctors doctors={doctors} />
-        <Booking specialties={specialties} doctors={doctors} clinic={clinic} />
-        <ContactDetails clinic={clinic} locations={locations} />
-      </main>
-      <Footer clinic={clinic} />
-      <WhatsAppButton clinic={clinic} />
+      <LegacyHospitalHashRedirect />
+      <HomeHeader clinic={site.clinic} />
+      <GroupHome content={group} clinic={site.clinic} />
+      <Footer clinic={site.clinic} />
     </div>
   );
 }

@@ -10,7 +10,11 @@ function versionedImageUrl(url: string, updatedAt: string) {
   return `${url}${url.includes("?") ? "&" : "?"}v=${encodeURIComponent(updatedAt)}`;
 }
 
-export function Hero({ settings }: { settings: SiteSettings | null }) {
+export function Hero({
+  settings,
+}: {
+  settings: SiteSettings | null;
+}) {
   const heroImage = settings?.hero_image_url || "/images/hero-main.jpg";
   const desktopImage = versionedImageUrl(
     heroImage,
@@ -27,25 +31,6 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
     .split(/\r?\n|\|/)
     .map((line) => line.trim())
     .filter(Boolean);
-  const stats = [
-    [
-      settings?.stat_1_value || "20K+",
-      settings?.stat_1_label || "Patients Served Successfully",
-    ],
-    [
-      settings?.stat_2_value || "30+",
-      settings?.stat_2_label || "Board-Certified Specialists",
-    ],
-    [
-      settings?.stat_3_value || "18",
-      settings?.stat_3_label || "Medical Departments",
-    ],
-    [
-      settings?.stat_4_value || "4.9/5",
-      settings?.stat_4_label || "Average Patient Satisfaction",
-    ],
-  ];
-
   return (
     <section id="home" className="hero-fixed relative w-full">
       <div className="hero-fixed-photo absolute inset-0 overflow-hidden">
@@ -104,14 +89,14 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
           )}
           <div className="mt-7 flex flex-col gap-3 min-[540px]:flex-row">
             <PrimaryButton
-              href="/#booking"
+              href="/hospital#booking"
               className="hero-fixed-primary w-full min-[540px]:w-auto"
             >
               <CalendarDays className="h-4 w-4" />
               BOOK AN APPOINTMENT
             </PrimaryButton>
             <SecondaryButton
-              href="/#doctors"
+              href="/hospital#doctors"
               className="hero-fixed-secondary w-full min-[540px]:w-auto"
             >
               <Search className="h-4 w-4" />
@@ -120,29 +105,6 @@ export function Hero({ settings }: { settings: SiteSettings | null }) {
           </div>
         </div>
 
-        <div className="hero-fixed-stats absolute grid w-[min(640px,48vw)] grid-cols-4 gap-4 rounded-[22px] border border-white/35 bg-white/15 p-5 text-center text-white shadow-xl backdrop-blur-xl">
-          {stats.map(([value, label]) => (
-            <div key={label} className="min-w-0">
-              <div className="text-[clamp(22px,2vw,36px)] font-extrabold leading-none">
-                {value}
-              </div>
-              <div className="mt-2 text-xs leading-snug text-white/85">
-                {label}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="hero-fixed-mobile-stats">
-          {stats.map(([value, label]) => (
-            <div key={label} className="hero-fixed-mobile-stat">
-              <div className="text-2xl font-extrabold leading-none">{value}</div>
-              <div className="mt-1 text-[11px] leading-snug text-white/80">
-                {label}
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
     </section>
   );

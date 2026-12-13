@@ -62,6 +62,8 @@ const iconFor = (title: string) => {
   if (title.toLowerCase().includes("schedul")) return CalendarDays;
   return Stethoscope;
 };
+const featureHref = (link: string | null | undefined) =>
+  link?.startsWith("#") ? `/hospital${link}` : link || "/hospital#booking";
 
 function FeatureImage({ title, src }: { title: string; src: string | null }) {
   const isDiagnostic = title.toLowerCase().includes("diagnostic");
@@ -212,7 +214,7 @@ export function Features({
             return (
               <a
                 key={card.id}
-                href={card.link || "#booking"}
+                href={featureHref(card.link)}
                 onClick={() => {
                   if (modernDiagnostics)
                     window.dispatchEvent(

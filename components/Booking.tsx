@@ -1398,7 +1398,7 @@ function Success({
       </p>
       <div className="flex flex-wrap justify-center gap-3">
         <SecondaryButton
-          href={`https://wa.me/9779743622500?text=${saveBookingMessage}`}
+          href={`https://wa.me/${whatsapp}?text=${saveBookingMessage}`}
           target="_blank"
           rel="noreferrer"
           onClick={() => notify.info("WhatsApp opened")}

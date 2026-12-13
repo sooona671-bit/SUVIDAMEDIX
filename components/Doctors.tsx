@@ -67,11 +67,11 @@ export function Doctors({ doctors }: { doctors: Doctor[] }) {
   }, [emblaApi, onSelect]);
 
   const handleBook = useCallback((doctor: Doctor) => {
-    if (window.location.pathname !== "/") return false;
+    if (window.location.pathname !== "/hospital") return false;
     window.history.pushState(
       null,
       "",
-      `/?doctorId=${encodeURIComponent(doctor.id)}#booking`,
+      `/hospital?doctorId=${encodeURIComponent(doctor.id)}#booking`,
     );
     openBooking(doctor);
     return true;

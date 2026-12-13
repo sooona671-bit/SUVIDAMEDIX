@@ -67,11 +67,13 @@ export default async function DoctorProfilePage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const doctor = await findDoctor((await params).slug);
+  const { slug } = await params;
+  const content = await getSiteContent();
+  const doctor = content.doctors.find((item) => doctorSlug(item) === slug);
   if (!doctor) notFound();
   return (
     <>
-      <Navbar />
+      <Navbar clinic={content.clinic} />
       <main className="bg-[#F3F8FD] px-6 py-16 lg:px-14">
         <div className="mx-auto max-w-[1200px]">
           <a
@@ -86,7 +88,7 @@ export default async function DoctorProfilePage({
               <ProfilePhoto doctor={doctor} />
               <div className="sticky bottom-5 mt-5">
                 <PrimaryButton
-                  href={`/?doctorId=${doctor.id}#booking`}
+                  href={`/hospital?doctorId=${doctor.id}#booking`}
                   className="w-full"
                 >
                   <CalendarDays className="h-5 w-5" />
@@ -212,7 +214,7 @@ export default async function DoctorProfilePage({
           </div>
         </div>
       </main>
-      <Footer clinic={(await getSiteContent()).clinic} />
+      <Footer clinic={content.clinic} />
     </>
   );
 }

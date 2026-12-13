@@ -3,8 +3,8 @@ import { AppToaster } from "@/components/AppToaster";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Suvida Medix — Multi-Specialty Medical Clinic",
-  description: "Expert healthcare designed around you.",
+  title: "Suvida Medix Group",
+  description: "Healthcare and services from the Suvida Medix Group.",
   icons: {
     icon: "/images/logo-mark-trimmed.png",
     apple: "/images/logo-mark-trimmed.png",

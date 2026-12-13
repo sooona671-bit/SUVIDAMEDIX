@@ -162,7 +162,7 @@ export function BookingStatus() {
     if (supabase) {
       void supabase
         .from("clinic_settings")
-        .select("whatsapp_number,appointment_phone,google_maps_link,address,city")
+        .select("*")
         .eq("id", 1)
         .maybeSingle()
         .then(({ data, error: settingsError }) => {
@@ -223,6 +223,11 @@ export function BookingStatus() {
     event.preventDefault();
     void checkStatus(code, phone);
   };
+  const whatsapp = (
+    clinic?.whatsapp_number ||
+    clinic?.appointment_phone ||
+    "+977 974-3622500"
+  ).replace(/\D/g, "");
 
   const forgotBookingId = () => {
     const savedBooking = recent.find(
@@ -236,7 +241,8 @@ export function BookingStatus() {
     const message = encodeURIComponent(
       `Hi, I forgot my Booking ID. My name is ${name} and my phone is ${phone}.`,
     );
-    window.open(`https://wa.me/9779743622500?text=${message}`, "_blank", "noopener,noreferrer");
+    if (!whatsapp) return;
+    window.open(`https://wa.me/${whatsapp}?text=${message}`, "_blank", "noopener,noreferrer");
   };
 
   const status = result ? normalizeBookingStatus(result.status) : null;
@@ -253,11 +259,6 @@ export function BookingStatus() {
   const visitType = result?.confirmed_date
     ? "Confirmed appointment"
     : "Requested appointment";
-  const whatsapp = (
-    clinic?.whatsapp_number ||
-    clinic?.appointment_phone ||
-    "+977 974-3622500"
-  ).replace(/\D/g, "");
   const mapsHref =
     clinic?.google_maps_link ||
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -267,7 +268,7 @@ export function BookingStatus() {
 
   return (
     <>
-      <Navbar />
+      <Navbar clinic={clinic} />
       <main className="relative isolate min-h-screen overflow-hidden bg-slate-50/80 px-6 pb-20 pt-32">
         <div
           aria-hidden="true"

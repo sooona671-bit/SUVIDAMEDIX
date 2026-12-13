@@ -1,4 +1,4 @@
-import { Clock3, Mail, MapPin, PhoneCall } from "lucide-react";
+import { Clock3, Mail, MapPin, MessageCircle, PhoneCall } from "lucide-react";
 import type { ClinicSettings } from "@/lib/content";
 import { Brand } from "@/components/Brand";
 
@@ -7,8 +7,9 @@ export function Footer({
 }: {
   clinic?: Partial<ClinicSettings> | null;
 }) {
-  const phone = clinic?.phone || "+977 974-3622500";
-  const email = clinic?.email || "suvidamedix@gmail.com";
+  const phone = clinic?.phone;
+  const whatsapp = (clinic?.whatsapp_number || "").replace(/\D/g, "");
+  const email = clinic?.email;
   const address = [clinic?.address, clinic?.city].filter(Boolean).join(", ");
   const social = [
     clinic?.facebook_url && ["Facebook", clinic.facebook_url],
@@ -23,28 +24,43 @@ export function Footer({
         <div>
           <Brand imageClassName="h-14 w-14" />
           <p className="mt-4 max-w-sm">
-            © {new Date().getFullYear()} Suvida Medix Multi-Specialty Clinic.
-            Expert care designed around you.
+            © {new Date().getFullYear()} Suvida Medix Group. Connected services,
+            centered around people.
           </p>
         </div>
         <div className="space-y-3">
           <p className="font-bold uppercase tracking-wider text-slate-900">
             Contact
           </p>
-          <a
-            className="flex items-center gap-2 hover:text-slate-900"
-            href={`tel:${phone.replace(/\D/g, "")}`}
-          >
-            <PhoneCall className="h-4 w-4" />
-            {phone}
-          </a>
-          <a
-            className="flex items-center gap-2 hover:text-slate-900"
-            href={`mailto:${email}`}
-          >
-            <Mail className="h-4 w-4" />
-            {email}
-          </a>
+          {phone && (
+            <a
+              className="flex items-center gap-2 hover:text-slate-900"
+              href={`tel:${phone.replace(/\D/g, "")}`}
+            >
+              <PhoneCall className="h-4 w-4" />
+              {phone}
+            </a>
+          )}
+          {email && (
+            <a
+              className="flex items-center gap-2 hover:text-slate-900"
+              href={`mailto:${email}`}
+            >
+              <Mail className="h-4 w-4" />
+              {email}
+            </a>
+          )}
+          {whatsapp && (
+            <a
+              className="flex items-center gap-2 hover:text-slate-900"
+              href={`https://wa.me/${whatsapp}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MessageCircle className="h-4 w-4" />
+              WhatsApp
+            </a>
+          )}
           {address && (
             <p className="flex items-start gap-2">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
@@ -62,23 +78,20 @@ export function Footer({
           <p className="font-bold uppercase tracking-wider text-slate-900">
             Quick links
           </p>
-          <a className="block hover:text-slate-900" href="/#services">
-            Services
+          <a className="block hover:text-slate-900" href="/">
+            Group home
           </a>
-          <a className="block hover:text-slate-900" href="/#specialties">
-            Specialties
+          <a className="block hover:text-slate-900" href="/hospital">
+            Hospital
           </a>
-          <a className="block hover:text-slate-900" href="/#doctors">
-            Doctors
+          <a className="block hover:text-slate-900" href="/medical-supplier">
+            Medical Supplier
           </a>
-          <a className="block hover:text-slate-900" href="/#contact">
-            Contact
+          <a className="block hover:text-slate-900" href="/pharmacy">
+            Pharmacy
           </a>
           <a className="block font-semibold text-[#0F9D8A] hover:underline" href="/booking-status">
             Track Booking
-          </a>
-          <a className="block hover:text-slate-900" href="#">
-            Privacy Policy
           </a>
           {social.length > 0 && (
             <div className="flex flex-wrap gap-3 pt-3">

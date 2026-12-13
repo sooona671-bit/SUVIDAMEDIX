@@ -17,7 +17,7 @@ export function DoctorCard({
 }) {
   const [photoFailed, setPhotoFailed] = useState(!doctor.photo_url);
   const profileHref = `/doctors/${doctorSlug(doctor)}`;
-  const bookingHref = `/?doctorId=${encodeURIComponent(doctor.id)}#booking`;
+  const bookingHref = `/hospital?doctorId=${encodeURIComponent(doctor.id)}#booking`;
   const description =
     doctor.about?.trim() || doctor.description?.trim() || "";
   const experience = doctor.experience_years

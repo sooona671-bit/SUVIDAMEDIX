@@ -15,6 +15,7 @@ import {
   ArrowDown,
   ArrowUp,
   Bell,
+  Building2,
   CalendarCheck2,
   CalendarDays,
   Check,
@@ -43,13 +44,16 @@ import {
 import type { LucideIcon } from "lucide-react";
 import {
   defaultAboutContent,
+  defaultGroupHomeContent,
   type AboutContent,
   type AboutWhyItem,
+  type GroupHomeContent,
 } from "@/lib/content";
 import { notifyDoctorsUpdated } from "@/components/PublicDataRefresh";
 import { specialtyIconOptions } from "@/lib/specialty-icons";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { FeatureCardsAdmin } from "@/components/admin/FeatureCardsAdmin";
+import { GroupHomeAdmin } from "@/components/admin/GroupHomeAdmin";
 import { Brand } from "@/components/Brand";
 import { optimizedLocalImage } from "@/lib/image-assets";
 import { getImageSizeWarning } from "@/lib/image-upload";
@@ -60,6 +64,7 @@ type Tab =
   | "appointments"
   | "doctors"
   | "hero"
+  | "group"
   | "features"
   | "specialties"
   | "locations"
@@ -418,6 +423,9 @@ export default function AdminDashboard() {
   const [clinic, setClinic] = useState<ClinicSettings>(emptyClinic);
   const [settings, setSettings] = useState<SiteSettings>(emptySettings);
   const [about, setAbout] = useState<AboutContent>(defaultAboutContent);
+  const [groupHome, setGroupHome] = useState<GroupHomeContent>(
+    defaultGroupHomeContent,
+  );
   const [savingDoctor, setSavingDoctor] = useState(false);
   const [uploadWarning, setUploadWarning] = useState("");
   const [userEmail, setUserEmail] = useState("");
@@ -468,7 +476,7 @@ export default function AdminDashboard() {
   const loadData = async (quiet = false) => {
     if (!quiet) setLoading(true);
     const client = createSupabaseBrowserClient();
-    const [{ data: userData }, a, d, s, l, hero, c, closed] = await Promise.all(
+    const [{ data: userData }, a, d, s, l, hero, c, closed, group] = await Promise.all(
       [
         client.auth.getUser(),
         client
@@ -481,9 +489,10 @@ export default function AdminDashboard() {
         client.from("site_settings").select("*").limit(1).maybeSingle(),
         client.from("clinic_settings").select("*").eq("id", 1).maybeSingle(),
         client.from("closed_dates").select("*").order("closed_date"),
+        client.from("group_home_content").select("*").eq("id", 1).maybeSingle(),
       ],
     );
-    const dataError = [a.error, d.error, s.error, l.error, hero.error, c.error, closed.error]
+    const dataError = [a.error, d.error, s.error, l.error, hero.error, c.error, closed.error, group.error]
       .find((error) => error !== null);
     if (dataError)
       flash("error", "Some admin data could not be loaded.", {
@@ -539,6 +548,12 @@ export default function AdminDashboard() {
         hero_mobile_image_url: h.hero_mobile_image_url || "",
         updated_at: h.updated_at || "",
       });
+    }
+    if (group.data) {
+      setGroupHome({
+        ...defaultGroupHomeContent,
+        ...group.data,
+      } as GroupHomeContent);
     }
     setLoading(false);
   };
@@ -1069,6 +1084,35 @@ export default function AdminDashboard() {
     });
     flash("success", "Hero and stats saved.");
   };
+  const saveGroupHome = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const payload = {
+      id: 1,
+      hero_headline: groupHome.hero_headline,
+      hero_tagline: groupHome.hero_tagline,
+      hero_subtext: groupHome.hero_subtext,
+      hero_image_url: groupHome.hero_image_url,
+      divisions: groupHome.divisions,
+      contact_heading: groupHome.contact_heading,
+      contact_phone: groupHome.contact_phone || null,
+      contact_whatsapp: groupHome.contact_whatsapp || null,
+      contact_email: groupHome.contact_email || null,
+      updated_at: new Date().toISOString(),
+    };
+    const result = await createSupabaseBrowserClient()
+      .from("group_home_content")
+      .upsert(payload, { onConflict: "id" })
+      .select("updated_at")
+      .single();
+    if (result.error) {
+      flash("error", "Could not save group home content.", {
+        description: result.error.message,
+      });
+      return;
+    }
+    setGroupHome({ ...groupHome, updated_at: result.data.updated_at });
+    flash("success", "Group home content saved.");
+  };
   const saveFeatureContent = async () => {
     const payload = {
       features_heading: settings.features_heading,
@@ -1118,6 +1162,7 @@ export default function AdminDashboard() {
     { id: "appointments", label: "Appointments", icon: CalendarDays },
     { id: "doctors", label: "Doctors", icon: UsersRound },
     { id: "hero", label: "Hero & Stats", icon: Sparkles },
+    { id: "group", label: "Group Home", icon: Building2 },
     { id: "features", label: "Feature Cards", icon: FileText },
     { id: "specialties", label: "Specialties", icon: Stethoscope },
     { id: "locations", label: "Locations", icon: MapPin },
@@ -1260,6 +1305,14 @@ export default function AdminDashboard() {
                   upload={uploadImage}
                   uploadWarning={uploadWarning}
                   setUploadWarning={setUploadWarning}
+                />
+              )}
+              {tab === "group" && (
+                <GroupHomeAdmin
+                  content={groupHome}
+                  setContent={setGroupHome}
+                  save={saveGroupHome}
+                  upload={uploadImage}
                 />
               )}
               {tab === "features" && (
@@ -3340,7 +3393,7 @@ function HeroSettings({
         description="Update homepage content."
       />
       <a
-        href="/"
+        href="/hospital"
         target="_blank"
         rel="noreferrer"
         className="mb-4 inline-flex text-sm font-semibold text-teal-700 underline decoration-teal-300 underline-offset-4 hover:text-teal-900"

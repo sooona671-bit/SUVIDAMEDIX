@@ -14,6 +14,7 @@ export function WhatsAppButton({ clinic }: { clinic?: ClinicSettings | null }) {
   const [welcomeVisible, setWelcomeVisible] = useState(false);
   const [welcomeHidden, setWelcomeHidden] = useState(false);
   const [inAvoidedArea, setInAvoidedArea] = useState(false);
+  const [divisionBarVisible, setDivisionBarVisible] = useState(false);
   const number = (clinic?.whatsapp_number || "+977 974-3622500").replace(/\D/g, "");
   const phone = (clinic?.phone || "+977 974-3622500").replace(/\D/g, "");
 
@@ -31,6 +32,26 @@ export function WhatsAppButton({ clinic }: { clinic?: ClinicSettings | null }) {
     }
     const timer = window.setTimeout(() => setWelcomeVisible(true), 3000);
     return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const targets = Array.from(
+      document.querySelectorAll(".division-cards, .hero-fixed-primary"),
+    );
+    if (!("IntersectionObserver" in window) || !targets.length) return;
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target);
+          else visible.delete(entry.target);
+        }
+        setDivisionBarVisible(visible.size > 0);
+      },
+      { threshold: 0.1 },
+    );
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -100,7 +121,9 @@ export function WhatsAppButton({ clinic }: { clinic?: ClinicSettings | null }) {
   return (
     <div
       className={`fixed bottom-6 right-6 z-[60] flex flex-col items-end gap-2 transition-opacity duration-200 md:bottom-6 md:right-6 md:gap-3 ${
-        formFocused ? "pointer-events-none opacity-0" : "opacity-100"
+        formFocused || divisionBarVisible
+          ? "pointer-events-none opacity-0"
+          : "opacity-100"
       }`}
     >
       {showWelcome && (
@@ -124,7 +147,7 @@ export function WhatsAppButton({ clinic }: { clinic?: ClinicSettings | null }) {
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <a
-              href="/#booking"
+              href="/hospital#booking"
               onClick={() => dismissWelcome(false)}
               className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#0f9d8a] px-3 text-xs font-semibold text-white transition hover:bg-[#0b806f]"
             >

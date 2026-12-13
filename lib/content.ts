@@ -83,6 +83,64 @@ export type AboutContent = {
   why_items: AboutWhyItem[];
   photo_url: string;
 };
+export type GroupDivision = {
+  id: "hospital" | "medical-supplier" | "pharmacy";
+  title: string;
+  description: string;
+  image_url: string;
+  icon: string;
+  link: string;
+};
+export type GroupHomeContent = {
+  hero_headline: string;
+  hero_tagline: string;
+  hero_subtext: string;
+  hero_image_url: string;
+  divisions: GroupDivision[];
+  contact_heading: string;
+  contact_phone: string;
+  contact_whatsapp: string;
+  contact_email: string;
+  updated_at: string;
+};
+export const defaultGroupHomeContent: GroupHomeContent = {
+  hero_headline: "Suvida Medix",
+  hero_tagline: "Care and services for every step.",
+  hero_subtext:
+    "Discover connected healthcare, medical supply solutions and pharmacy services from the Suvida Medix group.",
+  hero_image_url: "/images/hero-main.jpg",
+  divisions: [
+    {
+      id: "hospital",
+      title: "Hospital",
+      description: "Quality care with modern facilities",
+      image_url: "/images/hero-main.jpg",
+      icon: "Hospital",
+      link: "/hospital",
+    },
+    {
+      id: "medical-supplier",
+      title: "Medical Supplier",
+      description: "Reliable medical equipment supply",
+      image_url: "",
+      icon: "Truck",
+      link: "/medical-supplier",
+    },
+    {
+      id: "pharmacy",
+      title: "Pharmacy",
+      description: "Genuine medicines and services",
+      image_url: "",
+      icon: "Pill",
+      link: "/pharmacy",
+    },
+  ],
+  contact_heading: "Contact us today",
+  contact_phone: "",
+  contact_whatsapp: "",
+  contact_email: "",
+  updated_at: "",
+};
 export const defaultAboutContent: AboutContent = {
   heading: "Trusted care for every member of your family",
   paragraph:
@@ -335,5 +393,30 @@ export async function getSiteContent() {
         (clinicResult.data?.about_photo_url as string | null) ||
         defaultAboutContent.photo_url,
     } satisfies AboutContent,
+  };
+}
+
+export async function getGroupHomeContent(): Promise<GroupHomeContent> {
+  const client = getServerClient();
+  if (!client) return defaultGroupHomeContent;
+  const { data, error } = await client
+    .from("group_home_content")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+  if (error) {
+    console.error("[Supabase] group_home_content fetch failed:", error.message);
+    return defaultGroupHomeContent;
+  }
+  if (!data) return defaultGroupHomeContent;
+  const row = data as Partial<GroupHomeContent>;
+  return {
+    ...defaultGroupHomeContent,
+    ...row,
+    hero_image_url: row.hero_image_url || defaultGroupHomeContent.hero_image_url,
+    divisions:
+      Array.isArray(row.divisions) && row.divisions.length === 3
+        ? row.divisions
+        : defaultGroupHomeContent.divisions,
   };
 }
