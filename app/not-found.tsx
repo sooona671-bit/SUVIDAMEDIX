@@ -24,7 +24,7 @@ export default async function NotFound() {
         </h1>
         <div className="mt-8 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
           <PrimaryButton href="/">BACK TO HOME</PrimaryButton>
-          <SecondaryButton href="/hospital#booking">BOOK AN APPOINTMENT</SecondaryButton>
+          <SecondaryButton href="/#booking">BOOK AN APPOINTMENT</SecondaryButton>
         </div>
       </main>
       <Footer clinic={clinic} />

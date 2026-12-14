@@ -116,14 +116,14 @@ export function About({
         style={{ animationDelay: "460ms" }}
       >
         <PrimaryButton
-          href="/hospital#booking"
+          href="/#booking"
           className="w-full shrink-0 whitespace-nowrap px-4 min-[768px]:w-auto"
         >
           <CalendarDays className="h-3.5 w-3.5" />
           BOOK AN APPOINTMENT
         </PrimaryButton>
         <SecondaryButton
-          href="/hospital#doctors"
+          href="/#doctors"
           className="w-full shrink-0 whitespace-nowrap px-4 min-[768px]:w-auto"
         >
           <Search className="h-3.5 w-3.5" />

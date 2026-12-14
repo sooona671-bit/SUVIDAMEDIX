@@ -2,6 +2,6 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export function GET(request: NextRequest) {
   const destination = request.nextUrl.clone();
-  destination.pathname = "/hospital";
+  destination.pathname = "/";
   return NextResponse.redirect(destination, 301);
 }

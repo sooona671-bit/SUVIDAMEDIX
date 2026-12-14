@@ -62,8 +62,13 @@ const iconFor = (title: string) => {
   if (title.toLowerCase().includes("schedul")) return CalendarDays;
   return Stethoscope;
 };
-const featureHref = (link: string | null | undefined) =>
-  link?.startsWith("#") ? `/hospital${link}` : link || "/hospital#booking";
+const featureHref = (link: string | null | undefined) => {
+  if (!link) return "/#booking";
+  if (link.startsWith("#")) return `/${link}`;
+  if (link === "/hospital") return "/";
+  if (link.startsWith("/hospital#")) return link.slice("/hospital".length);
+  return link;
+};
 
 function FeatureImage({ title, src }: { title: string; src: string | null }) {
   const isDiagnostic = title.toLowerCase().includes("diagnostic");

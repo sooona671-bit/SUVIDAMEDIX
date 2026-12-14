@@ -81,7 +81,7 @@ insert into public.group_home_content (
   'Discover connected healthcare, medical supply solutions and pharmacy services from the Suvida Medix group.',
   '/images/hero-main.jpg',
   '[
-    {"id":"hospital","title":"Hospital","description":"Quality care with modern facilities","image_url":"/images/hero-main.jpg","icon":"Hospital","link":"/hospital"},
+    {"id":"hospital","title":"Hospital","description":"Quality care with modern facilities","image_url":"/images/hero-main.jpg","icon":"Hospital","link":"/"},
     {"id":"medical-supplier","title":"Medical Supplier","description":"Reliable medical equipment supply","image_url":"","icon":"Truck","link":"/medical-supplier"},
     {"id":"pharmacy","title":"Pharmacy","description":"Genuine medicines and services","image_url":"","icon":"Pill","link":"/pharmacy"}
   ]'::jsonb,

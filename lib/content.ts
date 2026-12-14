@@ -116,7 +116,7 @@ export const defaultGroupHomeContent: GroupHomeContent = {
       description: "Quality care with modern facilities",
       image_url: "/images/hero-main.jpg",
       icon: "Hospital",
-      link: "/hospital",
+      link: "/",
     },
     {
       id: "medical-supplier",

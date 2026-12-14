@@ -14,7 +14,7 @@ const sections = [
 
 export function HospitalSubnav() {
   const pathname = usePathname();
-  if (pathname !== "/hospital") return null;
+  if (pathname !== "/") return null;
   return (
     <nav
       aria-label="Hospital sections"
@@ -24,7 +24,7 @@ export function HospitalSubnav() {
         {sections.map(([label, id]) => (
           <a
             key={id}
-            href={`/hospital#${id}`}
+            href={`/#${id}`}
             className="shrink-0 rounded-full px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-[#0F9D8A]/10 hover:text-[#0F9D8A]"
           >
             {label}

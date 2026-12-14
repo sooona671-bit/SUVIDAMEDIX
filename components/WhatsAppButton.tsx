@@ -147,7 +147,7 @@ export function WhatsAppButton({ clinic }: { clinic?: ClinicSettings | null }) {
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <a
-              href="/hospital#booking"
+              href="/#booking"
               onClick={() => dismissWelcome(false)}
               className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#0f9d8a] px-3 text-xs font-semibold text-white transition hover:bg-[#0b806f]"
             >

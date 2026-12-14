@@ -15,7 +15,6 @@ import {
   ArrowDown,
   ArrowUp,
   Bell,
-  Building2,
   CalendarCheck2,
   CalendarDays,
   Check,
@@ -1162,7 +1161,6 @@ export default function AdminDashboard() {
     { id: "appointments", label: "Appointments", icon: CalendarDays },
     { id: "doctors", label: "Doctors", icon: UsersRound },
     { id: "hero", label: "Hero & Stats", icon: Sparkles },
-    { id: "group", label: "Group Home", icon: Building2 },
     { id: "features", label: "Feature Cards", icon: FileText },
     { id: "specialties", label: "Specialties", icon: Stethoscope },
     { id: "locations", label: "Locations", icon: MapPin },
@@ -3393,7 +3391,7 @@ function HeroSettings({
         description="Update homepage content."
       />
       <a
-        href="/hospital"
+        href="/"
         target="_blank"
         rel="noreferrer"
         className="mb-4 inline-flex text-sm font-semibold text-teal-700 underline decoration-teal-300 underline-offset-4 hover:text-teal-900"

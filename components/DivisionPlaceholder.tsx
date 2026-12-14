@@ -36,7 +36,7 @@ export function DivisionPlaceholder({
       ? `mailto:${email}`
       : phone
         ? `tel:${phone.replace(/\D/g, "")}`
-        : "/hospital#contact";
+        : "/#contact";
   return (
     <main id="coming-soon" className="division-placeholder-hero relative isolate">
       <div className="division-placeholder-photo absolute inset-0">

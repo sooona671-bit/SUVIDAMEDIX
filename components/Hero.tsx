@@ -92,14 +92,14 @@ export function Hero({
           )}
           <div className="mt-7 flex flex-col gap-3 min-[540px]:flex-row">
             <PrimaryButton
-              href="/hospital#booking"
+              href="/#booking"
               className="hero-fixed-primary w-full min-[540px]:w-auto"
             >
               <CalendarDays className="h-4 w-4" />
               BOOK AN APPOINTMENT
             </PrimaryButton>
             <SecondaryButton
-              href="/hospital#doctors"
+              href="/#doctors"
               className="hero-fixed-secondary w-full min-[540px]:w-auto"
             >
               <Search className="h-4 w-4" />

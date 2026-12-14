@@ -8,7 +8,7 @@ const divisionDefaults = [
   {
     id: "hospital",
     title: "Hospital",
-    link: "/hospital",
+    link: "/",
     description: "Quality care with modern facilities",
     Icon: Hospital,
   },
@@ -49,22 +49,32 @@ export function DivisionCards({
   className?: string;
 }) {
   const pathname = usePathname();
+  const visibleDivisions = divisionDefaults.filter((division) => {
+    if (pathname === "/") return division.id !== "hospital";
+    if (pathname === "/medical-supplier") {
+      return division.id !== "medical-supplier";
+    }
+    if (pathname === "/pharmacy") return division.id !== "pharmacy";
+    return true;
+  });
 
   return (
     <nav
       aria-label="Suvida Medix divisions"
-      className={`division-cards ${className}`}
+      className={`division-cards ${
+        visibleDivisions.length === 2 ? "division-cards-two" : ""
+      } ${className}`}
     >
-      {divisionDefaults.map((defaults) => {
+      {visibleDivisions.map((defaults) => {
         const division = divisions.find((item) => item.id === defaults.id);
         const title =
           !division?.title || division.title === legacyTitles[defaults.id]
             ? defaults.title
             : division.title;
         const href =
-          pathname === defaults.link
-            ? `${defaults.link}#${defaults.id === "hospital" ? "home" : "coming-soon"}`
-            : division?.link || defaults.link;
+          defaults.id === "hospital"
+            ? "/#home"
+            : defaults.link;
         const description =
           !division?.description ||
           division.description === legacyDescriptions[defaults.id] ||
@@ -72,13 +82,11 @@ export function DivisionCards({
             ? defaults.description
             : division.description;
         const Icon = defaults.Icon;
-        const isActive = pathname === href || pathname === defaults.link;
         return (
           <a
             key={defaults.id}
             href={href}
-            aria-current={isActive ? "page" : undefined}
-            className={`division-card ${isActive ? "is-active" : ""}`}
+            className="division-card"
           >
             <span className="division-card-icon">
               <Icon aria-hidden="true" />
@@ -86,9 +94,6 @@ export function DivisionCards({
             <span className="division-card-content">
               <span className="division-card-heading">
                 <span className="division-card-title">{title}</span>
-                {isActive && (
-                  <span className="division-card-current">You are here</span>
-                )}
               </span>
               <span className="division-card-description">{description}</span>
             </span>

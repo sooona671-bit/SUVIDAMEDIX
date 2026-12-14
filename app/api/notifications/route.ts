@@ -155,7 +155,7 @@ function makePatientContent(
     };
   }
   if (event === "cancelled") {
-    const bookingUrl = `${siteUrl}/hospital#booking`;
+    const bookingUrl = `${siteUrl}/#booking`;
     return {
       subject: `Suvida Medix appointment cancelled - ${code}`,
       title: "Your appointment has been cancelled",

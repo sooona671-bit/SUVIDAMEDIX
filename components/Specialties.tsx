@@ -72,13 +72,13 @@ export function Specialties({ specialties }: { specialties: Specialty[] }) {
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <PrimaryButton href="/hospital#booking">
+            <PrimaryButton href="/#booking">
               <CalendarDays className="h-4 w-4" />
               Book an Appointment
               <ArrowRight className="h-4 w-4" />
             </PrimaryButton>
             <SecondaryButton
-              href="/hospital#doctors"
+              href="/#doctors"
             >
               <Search className="h-4 w-4" />
               Find a Doctor

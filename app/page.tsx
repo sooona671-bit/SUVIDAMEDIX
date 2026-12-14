@@ -1,28 +1,48 @@
 import type { Metadata } from "next";
+import { About } from "@/components/About";
+import { Booking } from "@/components/Booking";
+import { Doctors } from "@/components/Doctors";
+import { Features } from "@/components/Features";
 import { Footer } from "@/components/Footer";
-import { GroupHome } from "@/components/GroupHome";
+import { Hero } from "@/components/Hero";
 import { HomeHeader } from "@/components/HomeHeader";
-import { LegacyHospitalHashRedirect } from "@/components/LegacyHospitalHashRedirect";
+import { PublicDataRefresh } from "@/components/PublicDataRefresh";
+import { ScrollReveal } from "@/components/ScrollReveal";
+import { Specialties } from "@/components/Specialties";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { ContactDetails } from "@/components/ContactDetails";
 import { getGroupHomeContent, getSiteContent } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Suvida Medix Group | Healthcare and Services",
+  title: "Suvida Medix Hospital | Compassionate Multi-Specialty Care",
   description:
-    "Explore Suvida Medix Hospital, Medical Supplier and Pharmacy services.",
+    "Book appointments and explore services, specialties and doctors at Suvida Medix Hospital.",
 };
 
-export default async function GroupHomePage() {
-  const [site, group] = await Promise.all([
+export default async function HomePage() {
+  const [site, groupHome] = await Promise.all([
     getSiteContent(),
     getGroupHomeContent(),
   ]);
+  const { settings, features, doctors, specialties, locations, clinic, about } =
+    site;
   return (
     <div className="public-site-shell">
-      <LegacyHospitalHashRedirect />
-      <HomeHeader clinic={site.clinic} />
-      <GroupHome content={group} clinic={site.clinic} />
-      <Footer clinic={site.clinic} />
+      <HomeHeader clinic={clinic} />
+      <PublicDataRefresh />
+      <ScrollReveal />
+      <main className="pb-24 md:pb-0">
+        <Hero settings={settings} divisions={groupHome.divisions} />
+        <Features settings={settings} cards={features} />
+        <Specialties specialties={specialties} />
+        <About content={about} settings={settings} />
+        <Doctors doctors={doctors} />
+        <Booking specialties={specialties} doctors={doctors} clinic={clinic} />
+        <ContactDetails clinic={clinic} locations={locations} />
+      </main>
+      <Footer clinic={clinic} />
+      <WhatsAppButton clinic={clinic} />
     </div>
   );
 }

@@ -14,7 +14,7 @@ import { Brand } from "@/components/Brand";
 import type { ClinicSettings } from "@/lib/content";
 
 const divisions = [
-  ["Hospital", "/hospital"],
+  ["Hospital", "/"],
   ["Medical Supplier", "/medical-supplier"],
   ["Pharmacy", "/pharmacy"],
 ];
@@ -54,35 +54,23 @@ export function Navbar({
   const email = clinic?.email || "";
   const isSupplier = pathname === "/medical-supplier";
   const isPharmacy = pathname === "/pharmacy";
-  const isHospital = pathname === "/hospital";
+  const isHospital = pathname === "/";
   const isDivisionLanding = isSupplier || isPharmacy;
-  const divisionLinks = isHospital
-    ? [
-        ["Home (all divisions)", "/"],
-        ["Medical Supplier", "/medical-supplier"],
-        ["Pharmacy", "/pharmacy"],
-      ]
-    : [
-        ["Hospital", "/hospital"],
-        ["Medical Supplier", "/medical-supplier"],
-        ["Pharmacy", "/pharmacy"],
-      ];
+  const divisionLinks = divisions;
   const contactHref =
-    pathname === "/"
-      ? "#contact"
-      : pathname === "/hospital"
-        ? "/hospital#contact"
+    isHospital
+        ? "#contact"
         : isSupplier || isPharmacy
           ? whatsapp
             ? `https://wa.me/${whatsapp}`
             : email
               ? `mailto:${email}`
-              : "/hospital#contact"
+              : "/#contact"
           : whatsapp
             ? `https://wa.me/${whatsapp}`
             : email
               ? `mailto:${email}`
-              : "/hospital#contact";
+              : "/#contact";
   const contactTarget = contactHref.startsWith("https://") ? "_blank" : undefined;
   const navigation = isDivisionLanding
     ? [
@@ -91,17 +79,13 @@ export function Navbar({
       ]
       : hospitalNavigation.map(([label, section]) => [
           label,
-          label === "Contact" && pathname === "/"
-            ? "#contact"
-            : label === "Home"
-              ? pathname === "/hospital"
-                ? "#home"
-                : "/"
-              : pathname === "/hospital"
-                ? `#${section}`
-                : `/hospital#${section}`,
+          label === "Home"
+            ? "#home"
+            : isHospital
+              ? `#${section}`
+              : `/#${section}`,
         ]);
-  const actionHref = isSupplier || isPharmacy ? contactHref : "/hospital#booking";
+  const actionHref = isSupplier || isPharmacy ? contactHref : "#booking";
   const actionLabel = isSupplier || isPharmacy ? "CONTACT US" : "BOOK APPOINTMENT";
 
   const closeDrawer = () => setOpen(false);
@@ -203,7 +187,7 @@ export function Navbar({
       const targetPath = path || pathname;
       return (
         pathname === targetPath &&
-        (currentHash ? currentHash === hash : hash === "home" && pathname === "/hospital")
+        (currentHash ? currentHash === hash : hash === "home" && isHospital)
       );
     }
     return pathname === href || pathname.startsWith(`${href}/`);

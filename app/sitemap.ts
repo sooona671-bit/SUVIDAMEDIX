@@ -7,7 +7,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
   return [
     "",
-    "/hospital",
     "/medical-supplier",
     "/pharmacy",
     "/doctors",
@@ -15,7 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ].map((path) => ({
     url: `${siteUrl}${path}`,
     lastModified,
-    changeFrequency: path === "" || path === "/hospital" ? "weekly" : "monthly",
-    priority: path === "" ? 1 : path === "/hospital" ? 0.9 : 0.6,
+    changeFrequency: path === "" ? "weekly" : "monthly",
+    priority: path === "" ? 1 : 0.6,
   }));
 }

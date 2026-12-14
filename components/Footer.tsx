@@ -79,9 +79,6 @@ export function Footer({
             Quick links
           </p>
           <a className="block hover:text-slate-900" href="/">
-            Group home
-          </a>
-          <a className="block hover:text-slate-900" href="/hospital">
             Hospital
           </a>
           <a className="block hover:text-slate-900" href="/medical-supplier">
