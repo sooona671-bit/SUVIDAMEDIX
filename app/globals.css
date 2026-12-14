@@ -446,6 +446,12 @@
 }
 .division-placeholder-overlay {
   background:
+    radial-gradient(
+      ellipse at 50% 46%,
+      rgba(23, 45, 70, 0.3) 0%,
+      rgba(23, 45, 70, 0.12) 42%,
+      transparent 72%
+    ),
     linear-gradient(
       0deg,
       rgba(23, 45, 70, 0.48) 0%,
@@ -467,10 +473,128 @@
   min-height: inherit;
   flex-direction: column;
   align-items: stretch;
-  justify-content: space-between;
+  justify-content: center;
   gap: 40px;
   padding-top: calc(var(--site-header-height) + 32px);
-  padding-bottom: 40px;
+  padding-bottom: 192px;
+}
+.division-placeholder-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  max-width: 760px;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 32px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.28),
+    rgba(255, 255, 255, 0.1)
+  );
+  padding: 48px 40px;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 2px 12px rgba(15, 23, 42, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 24px 60px rgba(15, 35, 70, 0.28);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  animation: division-placeholder-reveal 700ms
+    cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.division-placeholder-card::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.06) 34%,
+    transparent 64%
+  );
+  content: "";
+  pointer-events: none;
+}
+.division-placeholder-card > * {
+  position: relative;
+  z-index: 1;
+}
+.division-placeholder-icon {
+  display: flex;
+  width: 68px;
+  height: 68px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  color: #d7fff8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+.division-placeholder-icon svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.8;
+}
+.division-placeholder-label {
+  margin-top: 20px;
+  color: #c8fff5;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+.division-placeholder-card h1 {
+  margin-top: 10px;
+  color: #fff;
+  font-size: clamp(40px, 4vw, 56px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-shadow: 0 2px 14px rgba(15, 23, 42, 0.32);
+}
+.division-placeholder-coming-soon {
+  margin-top: 14px;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 600;
+}
+.division-placeholder-description {
+  max-width: 540px;
+  margin-top: 10px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.7;
+}
+.division-placeholder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+.division-placeholder-actions > a {
+  width: auto;
+}
+.division-placeholder-actions .hero-fixed-secondary {
+  color: #fff !important;
+}
+.division-placeholder-cards {
+  z-index: 2;
+}
+@keyframes division-placeholder-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .division-placeholder-copy {
   color: #fff;
@@ -674,8 +798,8 @@
     padding-top: calc(var(--site-header-height) + 32px);
     padding-bottom: 40px;
   }
-  .division-placeholder-copy {
-    max-width: 720px;
+  .division-placeholder-card {
+    margin-top: max(0px, calc((100vh - var(--site-header-height) - 520px) / 2));
   }
   .division-cards {
     grid-template-columns: minmax(0, 1fr);
@@ -699,11 +823,38 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 767px) {
+  .division-placeholder-card {
+    width: calc(100% + 24px);
+    max-width: none;
+    margin-top: 0;
+    margin-left: -12px;
+    border-radius: 28px;
+    padding: 28px 20px;
+  }
+  .division-placeholder-icon {
+    width: 60px;
+    height: 60px;
+  }
+  .division-placeholder-card h1 {
+    font-size: clamp(36px, 10vw, 48px);
+  }
+  .division-placeholder-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+  .division-placeholder-actions > a {
+    width: 100% !important;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .hero-fixed *,
   .hero-fixed {
     animation: none !important;
     transition: none !important;
+  }
+  .division-placeholder-card {
+    animation: none;
   }
 }
 

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowRight, PhoneCall, Mail } from "lucide-react";
+import { ArrowRight, Clock3, PhoneCall, Mail } from "lucide-react";
 import type {
   ClinicSettings,
   GroupDivision,
@@ -52,27 +52,22 @@ export function DivisionPlaceholder({
         <div className="division-placeholder-overlay absolute inset-0" />
       </div>
       <div className="division-placeholder-content relative z-10 mx-auto w-full max-w-[1600px] px-[clamp(20px,5vw,80px)]">
-        <section className="division-placeholder-copy w-full max-w-[720px] text-white">
-          <Image
-            src="/images/logo-mark-trimmed.png"
-            alt="Suvida Medix logo"
-            width={150}
-            height={150}
-            unoptimized
-            priority
-            className="mb-5 h-[clamp(72px,6vw,120px)] w-[clamp(72px,6vw,120px)] overflow-visible object-contain drop-shadow-[0_4px_24px_rgba(255,255,255,0.28)]"
-          />
-          <span className="mb-3 block text-[11px] font-bold uppercase tracking-[0.2em] text-white/90 sm:text-xs">
+        <section className="division-placeholder-card">
+          <span className="division-placeholder-icon" aria-hidden="true">
+            <Clock3 />
+          </span>
+          <span className="division-placeholder-label">
             SUVIDA MEDIX GROUP
           </span>
-          <h1 className="max-w-[740px] text-[clamp(40px,4.4vw,76px)] font-extrabold leading-[1.03] tracking-tight text-white drop-shadow-md">
+          <h1>
             {division}
           </h1>
-          <p className="mt-5 max-w-[560px] text-[clamp(15px,1.15vw,18px)] font-medium leading-relaxed text-white/90 drop-shadow-sm">
-            Coming soon. We&apos;re preparing this division. Contact our team and
-            we&apos;ll be happy to help.
+          <p className="division-placeholder-coming-soon">Coming soon</p>
+          <p className="division-placeholder-description">
+            We&apos;re preparing this division. Contact our team and we&apos;ll be
+            happy to help.
           </p>
-          <div className="mt-7 flex flex-col gap-3 min-[540px]:flex-row">
+          <div className="division-placeholder-actions">
             <PrimaryButton
               href={contactHref}
               target={whatsapp ? "_blank" : undefined}
