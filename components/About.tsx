@@ -70,20 +70,20 @@ export function About({
           style={{ animationDelay: `${560 + index * 80}ms` }}
         >
           <article
-            className="about-clean-card relative h-full overflow-hidden rounded-[20px] border border-[#EEF2F6] bg-white p-5 text-[var(--theme-text)] sm:p-6"
+            className="about-clean-card about-glass-card relative h-full rounded-[24px] p-7"
           >
             <div className="about-card-content">
               <div className="flex items-center gap-3">
                 <span
-                  className="about-statement-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#0F9D8A]/15 bg-[#0F9D8A]/10 text-[#0F9D8A]"
+                  className="about-statement-icon about-glass-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
                 >
                   <Icon className="h-5 w-5" strokeWidth={1.8} />
                 </span>
-                <h3 className="about-card-title text-base font-bold text-[var(--theme-text)]">
+                <h3 className="about-card-title text-base font-bold">
                   {title}
                 </h3>
               </div>
-              <p className="mt-4 text-sm leading-relaxed text-slate-600">{text}</p>
+              <p className="mt-4 text-sm leading-relaxed">{text}</p>
             </div>
           </article>
         </div>
@@ -167,52 +167,55 @@ export function About({
           </div>
         </div>
 
-        <div className="mt-10 lg:mt-14">
-          {renderStatements()}
-        </div>
-
-        <div className="relative isolate mt-12 overflow-hidden rounded-[28px] px-4 py-8 md:mt-16 md:px-8 md:py-10">
+        <div className="about-glass-section relative isolate mt-10 overflow-hidden rounded-[32px] p-5 sm:p-7 md:mt-14 md:p-10 lg:mt-16">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -left-20 top-0 -z-10 h-64 w-64 rounded-full bg-[#0F9D8A]/[0.08] blur-3xl"
+            className="about-glass-blob about-glass-blob-teal"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-16 bottom-0 -z-10 h-72 w-72 rounded-full bg-sky-300/20 blur-3xl"
+            className="about-glass-blob about-glass-blob-blue"
           />
-          <h3 className="text-2xl font-bold tracking-tight text-[var(--theme-text)] md:text-3xl">
-            Why choose Suvida Medix
-          </h3>
-          <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {content.why_items.slice(0, 6).map((item, index) => {
-              const Icon = whyIcons[index];
-              return (
-                <div
-                  key={`${item.title}-${index}`}
-                  className="about-card-reveal"
-                  style={{ animationDelay: `${index * 80}ms` }}
-                >
-                  <article
-                    className="about-clean-card relative flex items-start gap-4 rounded-[20px] border border-[#EEF2F6] bg-white p-5"
-                  >
-                    <span
-                      className="about-why-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0F9D8A]/10 text-[#0F9D8A]"
-                      style={{ animationDelay: `${160 + index * 80}ms` }}
+          <div
+            aria-hidden="true"
+            className="about-glass-blob about-glass-blob-peach"
+          />
+          <div className="relative z-[1]">
+            {renderStatements()}
+            <div className="mt-10 md:mt-12">
+              <h3 className="text-2xl font-bold tracking-tight text-[var(--theme-text)] md:text-3xl">
+                Why choose Suvida Medix
+              </h3>
+              <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {content.why_items.slice(0, 6).map((item, index) => {
+                  const Icon = whyIcons[index];
+                  return (
+                    <div
+                      key={`${item.title}-${index}`}
+                      className="about-card-reveal"
+                      style={{ animationDelay: `${index * 80}ms` }}
                     >
-                      <Icon className="about-card-icon h-5 w-5" strokeWidth={1.8} />
-                    </span>
-                    <div className="min-w-0">
-                      <h4 className="about-card-title text-sm font-bold text-[var(--theme-text)]">
-                        {item.title}
-                      </h4>
-                      <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                        {item.description}
-                      </p>
+                      <article className="about-clean-card about-glass-card relative flex items-start gap-4 rounded-[24px] p-5">
+                        <span
+                          className="about-why-icon about-glass-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+                          style={{ animationDelay: `${160 + index * 80}ms` }}
+                        >
+                          <Icon className="about-card-icon h-5 w-5" strokeWidth={1.8} />
+                        </span>
+                        <div className="min-w-0">
+                          <h4 className="about-card-title text-sm font-bold">
+                            {item.title}
+                          </h4>
+                          <p className="mt-1 text-sm leading-relaxed">
+                            {item.description}
+                          </p>
+                        </div>
+                      </article>
                     </div>
-                  </article>
-                </div>
-              );
-            })}
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
       </div>

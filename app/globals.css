@@ -1671,12 +1671,118 @@ body {
     border-color 250ms ease-out,
     box-shadow 250ms ease-out;
 }
+.about-glass-section {
+  background: linear-gradient(
+    135deg,
+    #e6f4f1 0%,
+    #dcebfa 50%,
+    #f3eee6 100%
+  );
+}
+.about-glass-blob {
+  position: absolute;
+  z-index: 0;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+}
+.about-glass-blob-teal {
+  top: -80px;
+  left: -60px;
+  background: rgba(15, 157, 138, 0.28);
+}
+.about-glass-blob-blue {
+  top: 20%;
+  right: -100px;
+  background: rgba(47, 123, 200, 0.26);
+}
+.about-glass-blob-peach {
+  bottom: -120px;
+  left: 36%;
+  background: rgba(232, 183, 154, 0.24);
+}
+.about-glass-card {
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.62),
+    rgba(255, 255, 255, 0.28)
+  );
+  color: #0b1b33;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 14px 34px rgba(30, 58, 95, 0.12);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  transition:
+    transform 250ms ease-out,
+    border-color 250ms ease-out,
+    background 250ms ease-out,
+    box-shadow 250ms ease-out;
+}
+.about-glass-card::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.35) 0%,
+    rgba(255, 255, 255, 0.12) 36%,
+    transparent 68%
+  );
+  content: "";
+  pointer-events: none;
+}
+.about-glass-card > * {
+  position: relative;
+  z-index: 1;
+}
+.about-glass-card .about-card-title {
+  color: #0b1b33;
+}
+.about-glass-card p {
+  color: #3f4b5f;
+}
+.about-glass-icon {
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.7);
+  color: #0f9d8a;
+  transition:
+    color 250ms ease-out,
+    background-color 250ms ease-out,
+    transform 250ms ease-out;
+}
 @media (hover: hover) {
   .about-clean-card:hover {
     transform: translateY(-3px);
     border-color: rgba(15, 157, 138, 0.22);
     box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
   }
+  .about-glass-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255, 255, 255, 0.9);
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.75),
+      rgba(255, 255, 255, 0.42)
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 20px 42px rgba(30, 58, 95, 0.18);
+  }
+  .about-glass-card:hover .about-glass-icon {
+    background: #0f9d8a;
+    color: #fff;
+  }
+}
+.about-glass-card:active {
+  transform: scale(0.98);
+  transition-duration: 120ms;
 }
 .about-stats-glass {
   overflow: hidden;
