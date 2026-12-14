@@ -9,22 +9,27 @@ import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
 import { optimizedLocalImage } from "@/lib/image-assets";
 
 const defaultImages: Record<string, string> = {
-  "internal medicine": "/images/specialties/internal-medicine.webp",
-  "family medicine": "/images/specialties/family-medicine.webp",
-  cardiology: "/images/specialties/cardiology.webp",
-  orthopedics: "/images/specialties/orthopedics.webp",
-  dermatology: "/images/specialties/dermatology.webp",
-  pediatrics: "/images/specialties/pediatrics.webp",
-  neurology: "/images/specialties/neurology.webp",
-  "pathology & imaging": "/images/specialties/pathology-imaging.webp",
+  "internal medicine": "/images/specialties/internal-medicine.jpg",
+  "family medicine": "/images/specialties/family-medicine.jpg",
+  cardiology: "/images/specialties/cardiology.jpg",
+  orthopedics: "/images/specialties/orthopedics.jpg",
+  dermatology: "/images/specialties/dermatology.jpg",
+  pediatrics: "/images/specialties/pediatrics.jpg",
+  neurology: "/images/specialties/neurology.jpg",
+  "pathology & imaging": "/images/specialties/pathology-imaging.jpg",
 };
 
 function SpecialtyImage({ specialty }: { specialty: Specialty }) {
   const [failed, setFailed] = useState(false);
   const Icon = getSpecialtyIcon(specialty.icon);
   const image =
-    specialty.image_url || defaultImages[specialty.name.toLowerCase()];
-  const optimizedImage = image ? optimizedLocalImage(image) : null;
+    defaultImages[specialty.name.trim().toLowerCase()] ||
+    specialty.image_url;
+  const optimizedImage = image
+    ? defaultImages[specialty.name.trim().toLowerCase()]
+      ? image
+      : optimizedLocalImage(image)
+    : null;
 
   if (!optimizedImage || failed) {
     return (
@@ -40,7 +45,7 @@ function SpecialtyImage({ specialty }: { specialty: Specialty }) {
       alt={specialty.name}
       fill
       quality={90}
-      sizes="(max-width: 640px) calc(100vw - 3rem), (max-width: 768px) calc(50vw - 1.5rem), 25vw"
+      sizes="(max-width: 768px) 100vw, 25vw"
       className="object-cover"
       onError={() => setFailed(true)}
     />
