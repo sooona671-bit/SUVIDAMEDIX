@@ -1757,6 +1757,28 @@ body {
     background-color 250ms ease-out,
     transform 250ms ease-out;
 }
+.specialties-glass-section {
+  min-width: 0;
+}
+.specialties-glass-section .about-glass-blob-teal {
+  background: rgba(15, 157, 138, 0.26);
+}
+.specialties-glass-section .about-glass-blob-blue {
+  background: rgba(47, 123, 200, 0.24);
+}
+.specialties-glass-section .about-glass-blob-peach {
+  background: rgba(232, 183, 154, 0.22);
+}
+.specialties-glass-grid {
+  grid-auto-rows: 1fr;
+}
+.specialty-glass-card {
+  min-width: 0;
+}
+.specialty-glass-photo > img,
+.specialty-glass-photo > div {
+  transition: transform 250ms ease-out;
+}
 @media (hover: hover) {
   .about-clean-card:hover {
     transform: translateY(-3px);
@@ -1778,6 +1800,10 @@ body {
   .about-glass-card:hover .about-glass-icon {
     background: #0f9d8a;
     color: #fff;
+  }
+  .specialty-glass-card:hover .specialty-glass-photo > img,
+  .specialty-glass-card:hover .specialty-glass-photo > div {
+    transform: scale(1.04);
   }
 }
 .about-glass-card:active {

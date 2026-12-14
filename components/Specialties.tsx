@@ -51,62 +51,73 @@ export function Specialties({ specialties }: { specialties: Specialty[] }) {
   return (
     <section
       id="specialties"
-      className="relative overflow-hidden bg-slate-50 py-20 md:py-24"
+      className="relative bg-white py-16 md:py-20 lg:py-24"
     >
-      <div className="pointer-events-none absolute -right-32 -top-40 h-[500px] w-[650px] rounded-full bg-white/80 blur-3xl" />
       <div className="relative mx-auto max-w-[1600px] px-[clamp(16px,4vw,64px)]">
-        <div className="mb-12 flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
-          <div>
-            <div className="mb-4 flex items-center gap-4 text-sm font-semibold uppercase tracking-wide text-[var(--theme-muted)]">
-              <span>Our specialties</span>
-              <span className="h-px w-14 bg-[var(--theme-muted)]" />
-            </div>
-            <h2 className="text-3xl font-bold leading-[1.08] tracking-tight text-[var(--theme-text)] md:text-5xl">
-              Expert care across
-              <br />
-              Every major specialty
-            </h2>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-500 md:text-base">
-              Access experienced physicians across a wide range of disciplines
-              without the hassle of coordinating between multiple providers.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <PrimaryButton href="/#booking">
-              <CalendarDays className="h-4 w-4" />
-              Book an Appointment
-              <ArrowRight className="h-4 w-4" />
-            </PrimaryButton>
-            <SecondaryButton
-              href="/#doctors"
-            >
-              <Search className="h-4 w-4" />
-              Find a Doctor
-            </SecondaryButton>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {specialties.map((specialty) => (
-            <article
-              key={specialty.id}
-              className="overflow-hidden rounded-[20px] bg-white transition-transform duration-200 ease-out hover:-translate-y-0.5"
-            >
-              <div className="relative aspect-[2.35] overflow-hidden">
-                <SpecialtyImage specialty={specialty} />
-              </div>
-              <div className="p-4">
-                <div>
-                  <h3 className="text-base font-bold text-[var(--theme-text)]">
-                    {specialty.name}
-                  </h3>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {specialty.subtitle || "Specialist care"}
-                  </p>
+        <div className="specialties-glass-section about-glass-section relative isolate overflow-hidden rounded-[32px] p-5 sm:p-7 md:p-10">
+          <div
+            aria-hidden="true"
+            className="about-glass-blob about-glass-blob-teal"
+          />
+          <div
+            aria-hidden="true"
+            className="about-glass-blob about-glass-blob-blue"
+          />
+          <div
+            aria-hidden="true"
+            className="about-glass-blob about-glass-blob-peach"
+          />
+          <div className="relative z-[1]">
+            <div className="mb-10 flex flex-col justify-between gap-7 lg:mb-12 lg:flex-row lg:items-end">
+              <div>
+                <div className="mb-4 flex items-center gap-4 text-sm font-semibold uppercase tracking-wide text-[var(--theme-muted)]">
+                  <span>Our specialties</span>
+                  <span className="h-px w-14 bg-[var(--theme-muted)]" />
                 </div>
+                <h2 className="text-3xl font-bold leading-[1.08] tracking-tight text-[var(--theme-text)] md:text-5xl">
+                  Expert care across
+                  <br />
+                  Every major specialty
+                </h2>
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-600 md:text-base">
+                  Access experienced physicians across a wide range of disciplines
+                  without the hassle of coordinating between multiple providers.
+                </p>
               </div>
-            </article>
-          ))}
+              <div className="flex flex-wrap gap-3">
+                <PrimaryButton href="/#booking" className="hero-fixed-primary">
+                  <CalendarDays className="h-4 w-4" />
+                  Book an Appointment
+                  <ArrowRight className="h-4 w-4" />
+                </PrimaryButton>
+                <SecondaryButton href="/#doctors">
+                  <Search className="h-4 w-4" />
+                  Find a Doctor
+                </SecondaryButton>
+              </div>
+            </div>
+
+            <div className="specialties-glass-grid grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {specialties.map((specialty) => (
+                <article
+                  key={specialty.id}
+                  className="specialty-glass-card about-glass-card flex h-full flex-col rounded-[24px]"
+                >
+                  <div className="specialty-glass-photo relative mx-2 mt-2 aspect-[16/10] overflow-hidden rounded-[18px]">
+                    <SpecialtyImage specialty={specialty} />
+                  </div>
+                  <div className="specialty-glass-text flex min-h-[88px] flex-1 flex-col justify-center px-4 py-4">
+                    <h3 className="text-base font-semibold leading-snug text-[#0B1B33]">
+                      {specialty.name}
+                    </h3>
+                    <p className="mt-1 text-sm leading-relaxed text-[#3F4B5F]">
+                      {specialty.subtitle || "Specialist care"}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>
