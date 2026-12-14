@@ -434,22 +434,57 @@
   margin-inline: auto;
 }
 .division-placeholder-hero {
-  min-height: max(640px, calc(100vh - var(--site-header-height)));
-  padding-top: calc(var(--site-header-height) + 32px);
-  padding-bottom: 192px;
+  display: flex;
+  min-height: calc(100vh - var(--site-header-height));
+  align-items: stretch;
+  overflow: visible;
+  background: #2e4a6b;
+}
+.division-placeholder-photo {
+  z-index: -1;
+  overflow: hidden;
+}
+.division-placeholder-overlay {
+  background:
+    linear-gradient(
+      0deg,
+      rgba(23, 45, 70, 0.48) 0%,
+      rgba(23, 45, 70, 0.12) 24%,
+      transparent 48%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(46, 74, 107, 0.78) 0%,
+      rgba(46, 74, 107, 0.7) 36%,
+      rgba(46, 74, 107, 0.42) 50%,
+      rgba(46, 74, 107, 0) 60%
+    );
 }
 .division-placeholder-content {
   position: relative;
   z-index: 1;
+  display: flex;
+  min-height: inherit;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 40px;
+  padding-top: calc(var(--site-header-height) + 32px);
+  padding-bottom: 40px;
+}
+.division-placeholder-copy {
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(15, 23, 42, 0.28);
 }
 .division-placeholder-cards {
   position: absolute;
   right: clamp(20px, 5vw, 80px);
-  bottom: 40px;
+  bottom: 32px;
   left: clamp(20px, 5vw, 80px);
   width: auto;
   max-width: 1400px;
   margin-inline: auto;
+  padding-right: 96px;
 }
 [data-site-reveal="pending"] {
   opacity: 0;
@@ -622,14 +657,25 @@
   }
   .division-placeholder-hero {
     min-height: 0;
-    padding-top: calc(var(--site-header-height) + 32px);
-    padding-bottom: 40px;
+    display: block;
+    padding-bottom: 0;
   }
   .division-placeholder-cards {
     position: relative;
     inset: auto;
     width: 100%;
     margin-top: 40px;
+    padding-right: 0;
+  }
+  .division-placeholder-content {
+    min-height: 0;
+    justify-content: flex-start;
+    gap: 0;
+    padding-top: calc(var(--site-header-height) + 32px);
+    padding-bottom: 40px;
+  }
+  .division-placeholder-copy {
+    max-width: 720px;
   }
   .division-cards {
     grid-template-columns: minmax(0, 1fr);

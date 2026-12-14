@@ -10,19 +10,20 @@ export const metadata: Metadata = {
 };
 
 export default async function PharmacyPage() {
-  const [{ clinic }, groupHome] = await Promise.all([
+  const [site, groupHome] = await Promise.all([
     getSiteContent(),
     getGroupHomeContent(),
   ]);
   return (
     <div className="public-site-shell">
-      <HomeHeader clinic={clinic} />
+      <HomeHeader clinic={site.clinic} />
       <DivisionPlaceholder
         division="Pharmacy"
-        clinic={clinic}
+        clinic={site.clinic}
         divisions={groupHome.divisions}
+        settings={site.settings}
       />
-      <Footer clinic={clinic} />
+      <Footer clinic={site.clinic} />
     </div>
   );
 }

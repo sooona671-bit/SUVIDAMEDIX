@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import {
@@ -55,11 +55,18 @@ export function Navbar({
   const isSupplier = pathname === "/medical-supplier";
   const isPharmacy = pathname === "/pharmacy";
   const isHospital = pathname === "/hospital";
-  const divisionLinks = [
-    ["Home (all divisions)", "/"],
-    ["Medical Supplier", "/medical-supplier"],
-    ["Pharmacy", "/pharmacy"],
-  ];
+  const isDivisionLanding = isSupplier || isPharmacy;
+  const divisionLinks = isHospital
+    ? [
+        ["Home (all divisions)", "/"],
+        ["Medical Supplier", "/medical-supplier"],
+        ["Pharmacy", "/pharmacy"],
+      ]
+    : [
+        ["Hospital", "/hospital"],
+        ["Medical Supplier", "/medical-supplier"],
+        ["Pharmacy", "/pharmacy"],
+      ];
   const contactHref =
     pathname === "/"
       ? "#contact"
@@ -77,18 +84,11 @@ export function Navbar({
               ? `mailto:${email}`
               : "/hospital#contact";
   const contactTarget = contactHref.startsWith("https://") ? "_blank" : undefined;
-  const navigation = isSupplier
+  const navigation = isDivisionLanding
     ? [
         ["Home", "/"],
-        ["Products", "/medical-supplier#coming-soon"],
         ["Contact", contactHref],
       ]
-    : isPharmacy
-      ? [
-          ["Home", "/"],
-          ["Services", "/pharmacy#coming-soon"],
-          ["Contact", contactHref],
-        ]
       : hospitalNavigation.map(([label, section]) => [
           label,
           label === "Contact" && pathname === "/"
@@ -102,7 +102,7 @@ export function Navbar({
                 : `/hospital#${section}`,
         ]);
   const actionHref = isSupplier || isPharmacy ? contactHref : "/hospital#booking";
-  const actionLabel = isSupplier || isPharmacy ? "Contact us" : "Book appointment";
+  const actionLabel = isSupplier || isPharmacy ? "CONTACT US" : "BOOK APPOINTMENT";
 
   const closeDrawer = () => setOpen(false);
 
@@ -220,6 +220,58 @@ export function Navbar({
       {actionLabel}
     </a>
   );
+  const divisionMenu = (
+    <div
+      className="site-services-menu"
+      onBlur={(event) => {
+        if (
+          !event.currentTarget.contains(
+            event.relatedTarget as Node | null,
+          )
+        ) {
+          setDivisionMenuOpen(false);
+        }
+      }}
+    >
+      <button
+        type="button"
+        className="site-nav-link site-divisions-trigger"
+        aria-haspopup="true"
+        aria-expanded={divisionMenuOpen}
+        onClick={() => setDivisionMenuOpen((current) => !current)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setDivisionMenuOpen(true);
+          }
+        }}
+      >
+        OUR DIVISIONS
+        <ChevronDown
+          aria-hidden="true"
+          className={divisionMenuOpen ? "is-rotated" : ""}
+        />
+      </button>
+      <div
+        className={`site-services-dropdown ${
+          divisionMenuOpen ? "is-open" : ""
+        }`}
+        role="menu"
+      >
+        {divisionLinks.map(([label, href]) => (
+          <a
+            key={href}
+            href={href}
+            role="menuitem"
+            tabIndex={divisionMenuOpen ? 0 : -1}
+            onClick={() => setDivisionMenuOpen(false)}
+          >
+            {label}
+          </a>
+        ))}
+      </div>
+    </div>
+  );
 
   return (
     <>
@@ -239,67 +291,18 @@ export function Navbar({
           />
           <nav aria-label="Main navigation" className="site-nav-links ml-auto items-center gap-1">
             {navigation.map(([label, href]) => (
-              <a
-                key={href}
-                href={href}
-                aria-current={active(href) ? "page" : undefined}
-                className={`site-nav-link ${active(href) ? "is-active" : ""}`}
-              >
-                {label}
-              </a>
+              <Fragment key={href}>
+                {isDivisionLanding && label === "Contact" && divisionMenu}
+                <a
+                  href={href}
+                  aria-current={active(href) ? "page" : undefined}
+                  className={`site-nav-link ${active(href) ? "is-active" : ""}`}
+                >
+                  {label}
+                </a>
+              </Fragment>
             ))}
-            {isHospital && (
-              <div
-                className="site-services-menu"
-                onBlur={(event) => {
-                  if (
-                    !event.currentTarget.contains(
-                      event.relatedTarget as Node | null,
-                    )
-                  ) {
-                    setDivisionMenuOpen(false);
-                  }
-                }}
-              >
-                <button
-                  type="button"
-                  className="site-nav-link site-divisions-trigger"
-                  aria-haspopup="true"
-                  aria-expanded={divisionMenuOpen}
-                  onClick={() => setDivisionMenuOpen((current) => !current)}
-                  onKeyDown={(event) => {
-                    if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      setDivisionMenuOpen(true);
-                    }
-                  }}
-                >
-                  Our Divisions
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={divisionMenuOpen ? "is-rotated" : ""}
-                  />
-                </button>
-                <div
-                  className={`site-services-dropdown ${
-                    divisionMenuOpen ? "is-open" : ""
-                  }`}
-                  role="menu"
-                >
-                  {divisionLinks.map(([label, href]) => (
-                    <a
-                      key={href}
-                      href={href}
-                      role="menuitem"
-                      tabIndex={divisionMenuOpen ? 0 : -1}
-                      onClick={() => setDivisionMenuOpen(false)}
-                    >
-                      {label}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
+            {isHospital && divisionMenu}
             {actionButton()}
           </nav>
           <button
@@ -384,7 +387,7 @@ export function Navbar({
                   </a>
                 ))}
               </div>
-              {isHospital ? (
+              {isHospital || isDivisionLanding ? (
                 <div className="navbar-drawer-divisions">
                   <button
                     type="button"
