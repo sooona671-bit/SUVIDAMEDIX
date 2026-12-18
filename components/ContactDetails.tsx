@@ -15,6 +15,7 @@ import {
 import { useState } from "react";
 import { ClinicSettings, Location } from "@/lib/content";
 import { PrimaryButton } from "@/components/ui/Buttons";
+import { LogoWatermark } from "@/components/ui/LogoWatermark";
 import { notify } from "@/lib/notify";
 
 const fallback: ClinicSettings = {
@@ -191,9 +192,10 @@ export function ContactDetails({
       </section>
       <section
         id="contact"
-        className="border-t border-slate-200 bg-white py-20"
+        className="logo-watermark-mobile-hidden relative isolate overflow-clip border-t border-slate-200 bg-white py-20"
       >
-      <div className="mx-auto max-w-[1600px] px-[clamp(16px,4vw,64px)]">
+      <LogoWatermark side="right" />
+      <div className="relative z-[1] mx-auto max-w-[1600px] px-[clamp(16px,4vw,64px)]">
         <div className="mb-10 max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
             Contact &amp; Emergency

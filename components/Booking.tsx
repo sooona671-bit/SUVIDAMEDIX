@@ -31,6 +31,7 @@ import {
 import { ClinicSettings, Doctor, Specialty } from "@/lib/content";
 import { supabase } from "@/lib/supabase";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
+import { LogoWatermark } from "@/components/ui/LogoWatermark";
 import { Brand } from "@/components/Brand";
 import {
   readRecentBookings,
@@ -620,7 +621,7 @@ export function Booking({
     <section
       ref={sectionRef}
       id="booking"
-      className="relative isolate bg-white/20 py-16 text-[var(--theme-text)] md:py-24"
+      className="relative isolate overflow-clip bg-white/20 py-16 text-[var(--theme-text)] md:py-24"
     >
       <div
         aria-hidden="true"
@@ -647,8 +648,9 @@ export function Booking({
         aria-hidden="true"
         className="absolute -right-20 bottom-10 -z-10 h-80 w-80 rounded-full bg-sky-200/25 blur-3xl"
       />
+      <LogoWatermark side="left" />
       <div
-        className={`booking-enter mx-auto max-w-[1440px] px-6 transition-all duration-700 ease-out lg:px-14 ${
+        className={`booking-enter relative z-[1] mx-auto max-w-[1440px] px-6 transition-all duration-700 ease-out lg:px-14 ${
           sectionVisible ? "booking-enter-visible" : ""
         }`}
       >

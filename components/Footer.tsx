@@ -1,6 +1,7 @@
 import { Clock3, Mail, MapPin, MessageCircle, PhoneCall } from "lucide-react";
 import type { ClinicSettings } from "@/lib/content";
 import { Brand } from "@/components/Brand";
+import { LogoWatermark } from "@/components/ui/LogoWatermark";
 
 export function Footer({
   clinic,
@@ -19,8 +20,9 @@ export function Footer({
   ].filter(Boolean) as string[][];
 
   return (
-    <footer className="border-t border-slate-200 bg-white py-12 pb-24 text-xs text-slate-500 md:pb-12">
-      <div className="mx-auto grid max-w-[1600px] gap-8 px-[clamp(16px,4vw,64px)] lg:grid-cols-[1.3fr_1fr_1fr]">
+    <footer className="logo-watermark-mobile-hidden relative isolate overflow-clip border-t border-slate-200 bg-white py-12 pb-24 text-xs text-slate-500 md:pb-12">
+      <LogoWatermark side="left" opacity={0.05} />
+      <div className="relative z-[1] mx-auto grid max-w-[1600px] gap-8 px-[clamp(16px,4vw,64px)] lg:grid-cols-[1.3fr_1fr_1fr]">
         <div>
           <Brand imageClassName="h-14 w-14" />
           <p className="mt-4 max-w-sm">

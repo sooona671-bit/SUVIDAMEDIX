@@ -16,6 +16,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { AboutContent, SiteSettings } from "@/lib/content";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/Buttons";
+import { LogoWatermark } from "@/components/ui/LogoWatermark";
 import { optimizedLocalImage } from "@/lib/image-assets";
 
 const whyIcons = [
@@ -136,9 +137,10 @@ export function About({
     <section
       id="about"
       ref={sectionRef}
-      className={`about-reveal ${visible ? "about-reveal-visible" : ""} scroll-mt-20 bg-white py-16 md:py-20 lg:py-24`}
+      className={`about-reveal ${visible ? "about-reveal-visible" : ""} relative isolate overflow-clip scroll-mt-20 bg-white py-16 md:py-20 lg:py-24`}
     >
-      <div className="mx-auto max-w-[1600px] px-[clamp(16px,4vw,64px)]">
+      <LogoWatermark side="right" />
+      <div className="relative z-[1] mx-auto max-w-[1600px] px-[clamp(16px,4vw,64px)]">
         <div className="about-feature-grid grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
           <div className="about-photo-wrap relative order-1 lg:order-2">
             <div
@@ -180,6 +182,7 @@ export function About({
             aria-hidden="true"
             className="about-glass-blob about-glass-blob-peach"
           />
+          <LogoWatermark side="left" />
           <div className="relative z-[1]">
             {renderStatements()}
             <div className="mt-10 md:mt-12">

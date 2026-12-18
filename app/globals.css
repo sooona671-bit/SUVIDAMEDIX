@@ -3,6 +3,51 @@
 @tailwind components;
 @tailwind utilities;
 
+.logo-watermark {
+  position: absolute;
+  z-index: 0;
+  width: var(--logo-watermark-size, clamp(360px, 42vw, 720px));
+  height: var(--logo-watermark-size, clamp(360px, 42vw, 720px));
+  pointer-events: none;
+  user-select: none;
+}
+.logo-watermark-logo {
+  position: absolute;
+  inset: 0;
+  opacity: var(--logo-watermark-opacity, 0.07);
+  transform: rotate(var(--logo-watermark-rotation, -12deg));
+}
+.logo-watermark-blob {
+  position: absolute;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  filter: blur(90px);
+  pointer-events: none;
+}
+.logo-watermark-blob-teal {
+  top: 5%;
+  left: 0;
+  background-color: rgba(15, 157, 138, 0.14);
+}
+.logo-watermark-blob-blue {
+  right: 0;
+  bottom: 5%;
+  background-color: rgba(47, 123, 200, 0.12);
+}
+@media (max-width: 767px) {
+  .logo-watermark {
+    width: 320px;
+    height: 320px;
+  }
+  .logo-watermark-logo {
+    opacity: 0.05;
+  }
+  .logo-watermark-mobile-hidden .logo-watermark {
+    display: none;
+  }
+}
+
 .notify-toast {
   position: relative;
   display: flex;

@@ -5,6 +5,7 @@ import useEmblaCarousel from "embla-carousel-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Doctor } from "@/lib/content";
 import { DoctorCard } from "@/components/DoctorCard";
+import { LogoWatermark } from "@/components/ui/LogoWatermark";
 
 function openBooking(doctor: Doctor) {
   window.dispatchEvent(
@@ -81,9 +82,10 @@ export function Doctors({ doctors }: { doctors: Doctor[] }) {
     <section
       ref={sectionRef}
       id="doctors"
-      className="bg-white py-20 md:py-24"
+      className="relative isolate overflow-clip bg-white py-20 md:py-24"
     >
-      <div className="mx-auto max-w-[1100px] px-6">
+      <LogoWatermark side="right" />
+      <div className="relative z-[1] mx-auto max-w-[1100px] px-6">
         <div className="mx-auto mb-11 max-w-2xl text-center">
           <p className="text-xs font-semibold uppercase tracking-[.18em] text-slate-500">
             OUR DOCTORS
